@@ -1,0 +1,15 @@
+loom {
+    runs {
+        client {
+            client()
+            ideConfigGenerated(true)
+            runDir('run/client')
+        }
+        server {
+            server()
+            ideConfigGenerated(true)
+            runDir('run/server')
+            programArg '--nogui'
+        }
+    }
+}

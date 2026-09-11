@@ -1,0 +1,10 @@
+plugins {
+    id 'net.fabricmc.fabric-loom'
+}
+apply from: rootProject.file('build-logic/target.gradle')
+dependencies {
+    minecraft "com.mojang:minecraft:${target.minecraft}"
+    implementation "net.fabricmc:fabric-loader:${target.loaderVersion}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${target.apiVersion}"
+}
+apply from: rootProject.file('build-logic/fabric-runs.gradle')

@@ -1,0 +1,21 @@
+plugins {
+    id 'net.neoforged.moddev'
+}
+apply from: rootProject.file('build-logic/target.gradle')
+neoForge {
+    version = target.loaderVersion
+    runs {
+        client { client() }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        configureEach {
+            gameDirectory = project.file("run/${name}")
+            ideName = "${project.name} ${name}"
+        }
+    }
+    mods {
+        slcattrafficlights { sourceSet sourceSets.main }
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "Multi-version skeleton; gameplay migration has not started.",
+  "license": "${mod_license}",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["top.nanhaiblog.slcattrafficlights.platform.fabric.FabricEntrypoint"],
+    "client": ["top.nanhaiblog.slcattrafficlights.platform.fabric.FabricClientEntrypoint"]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "=${minecraft}",
+    "java": ">=${java_version}",
+    "fabric-api": ">=${api_version}"
+  }
+}

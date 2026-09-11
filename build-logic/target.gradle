@@ -1,0 +1,28 @@
+// 每目标只编译共享源码及自己的平台入口，不共享绑定某一游戏版本的字节码。
+ext.target = new groovy.json.JsonSlurper().parse(rootProject.file('targets.json')).find { it.id == project.name }
+if (target == null) { throw new GradleException("Unknown target: ${project.name}") }
+group = mod_group
+version = mod_version
+base.archivesName = "${mod_id}-${target.id}"
+java.toolchain.languageVersion = JavaLanguageVersion.of(target.java as int)
+sourceSets.main.java.srcDir(rootProject.file("platform/${target.loader}/src/main/java"))
+sourceSets.main.resources.srcDir(rootProject.file("platform/${target.loader}/src/main/resources"))
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = target.java as int
+}
+def metadata = [mod_id: mod_id, mod_version: mod_version, mod_name: mod_name, mod_license: mod_license,
+                minecraft: target.minecraft, java_version: target.java, loader_version: target.loaderVersion,
+                api_version: target.apiVersion ?: '']
+tasks.named('processResources', ProcessResources) {
+    inputs.properties(metadata)
+    filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) { expand(metadata) }
+}
+tasks.withType(Jar).configureEach {
+    from(rootProject.file('licenses')) { into 'META-INF/licenses' }
+}
+
+// 将终端输入交给开发游戏进程，使独立服务端检查能发送 stop 并正常保存退出。
+tasks.withType(JavaExec).configureEach {
+    standardInput = System.in
+}

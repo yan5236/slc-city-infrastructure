@@ -1,0 +1,14 @@
+plugins {
+    id 'dev.kikugie.stonecutter'
+}
+stonecutter.active '1.21.11-neoforge'
+
+// 输出本次构建实际采用的路径，方便核对 IDE 或命令行环境是否正确隔离。
+tasks.register('verifyEnvironment') {
+    doLast {
+        println "GRADLE_USER_HOME=${gradle.gradleUserHomeDir}"
+        println "JAVA_HOME=${System.getProperty('java.home')}"
+        println "USER_HOME=${System.getProperty('user.home')}"
+        println "TEMP=${System.getProperty('java.io.tmpdir')}"
+    }
+}
