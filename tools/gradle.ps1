@@ -39,6 +39,19 @@ if ($taskConfig.proxy) {
     $taskJvmArgs += $taskProxyArgs
     $env:JAVA_TOOL_OPTIONS += ' ' + ($taskProxyArgs -join ' ')
 }
+# 生成本机 Gradle 属性，使 IDEA 的工具接口与命令行使用相同工具链和 JVM 路径。
+$taskProperties = Get-Content (Join-Path $taskRoot 'gradle/project.properties') -Encoding UTF8 | Where-Object { $_ -notmatch '^org.gradle.jvmargs=' }
+$taskProperties += @(
+    "org.gradle.jvmargs=$($taskJvmArgs -join ' ')",
+    "org.gradle.java.home=$taskJava25",
+    "systemProp.user.home=$taskHome",
+    "systemProp.java.io.tmpdir=$taskTemp",
+    'org.gradle.java.installations.auto-detect=false',
+    "org.gradle.java.installations.paths=$taskJava17,$taskJava21,$taskJava25"
+)
+[IO.File]::WriteAllText((Join-Path $taskRoot 'gradle.properties'), (($taskProperties -join "`n").Replace('\', '/') + "`n"), [Text.UTF8Encoding]::new($false))
+New-Item -ItemType Directory -Force (Join-Path $taskRoot '.gradle') | Out-Null
+[IO.File]::WriteAllText((Join-Path $taskRoot '.gradle/config.properties'), ('java.home=' + $taskJava25.Replace('\', '/') + "`n"), [Text.UTF8Encoding]::new($false))
 $taskWrapperArgs += @('-classpath', (Join-Path $taskRoot 'gradle/wrapper/gradle-wrapper.jar'), 'org.gradle.wrapper.GradleWrapperMain')
 $taskWrapperArgs += @('-g', $taskCache, "-Dorg.gradle.jvmargs=$($taskJvmArgs -join ' ')", '-Porg.gradle.java.installations.auto-detect=false', '-Porg.gradle.java.installations.auto-download=false', "-Porg.gradle.java.installations.paths=$taskJava17,$taskJava21,$taskJava25")
 Push-Location $taskRoot

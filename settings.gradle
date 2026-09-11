@@ -29,6 +29,6 @@ stonecutter {
 // 拒绝以系统盘缓存或临时目录配置工程，提示使用已隔离的入口。
 [gradle.gradleUserHomeDir.absolutePath, System.getProperty('user.home'), System.getProperty('java.io.tmpdir')].each { path ->
     if (path ==~ /(?i)^c:[\\\/].*/) {
-        throw new GradleException('C drive build paths are forbidden. Use gradlew.bat or configure IDE Gradle/JVM paths.')
+        throw new GradleException("C drive build path is forbidden: ${path}. Use gradlew.bat or configure IDEA local Gradle properties.")
     }
 }

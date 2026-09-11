@@ -10,6 +10,8 @@ sourceSets.main.resources.srcDir(rootProject.file("platform/${target.loader}/src
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = target.java as int
+    // 编译工具链进程同样使用已隔离的用户目录与临时目录。
+    options.forkOptions.jvmArgs.addAll(["-Duser.home=${System.getProperty('user.home')}", "-Djava.io.tmpdir=${System.getProperty('java.io.tmpdir')}", '-XX:-UsePerfData'].collect { it.toString() })
 }
 def metadata = [mod_id: mod_id, mod_version: mod_version, mod_name: mod_name, mod_license: mod_license,
                 minecraft: target.minecraft, java_version: target.java, loader_version: target.loaderVersion,
@@ -25,4 +27,16 @@ tasks.withType(Jar).configureEach {
 // 将终端输入交给开发游戏进程，使独立服务端检查能发送 stop 并正常保存退出。
 tasks.withType(JavaExec).configureEach {
     standardInput = System.in
+    // IDEA 不继承批处理的环境，显式将守护进程的非系统盘路径传给游戏和下载工具。
+    def localHome = System.getProperty('user.home')
+    def localTemp = System.getProperty('java.io.tmpdir')
+    def javaOptions = ["-Duser.home=${localHome}", "-Djava.io.tmpdir=${localTemp}", '-XX:-UsePerfData']
+    ['http.proxyHost', 'http.proxyPort', 'https.proxyHost', 'https.proxyPort', 'http.nonProxyHosts'].each { key ->
+        if (System.getProperty(key)) { javaOptions.add("-D${key}=${System.getProperty(key)}") }
+    }
+    environment 'JAVA_TOOL_OPTIONS', javaOptions.join(' ')
+    environment 'TEMP', localTemp
+    environment 'TMP', localTemp
+    environment 'APPDATA', "${localHome}/AppData/Roaming"
+    environment 'LOCALAPPDATA', "${localHome}/AppData/Local"
 }

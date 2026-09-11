@@ -4,7 +4,7 @@
 
 ## 本机启动
 
-Windows 必须从本目录的 `gradlew.bat` 进入。它先设置磁盘隔离，再调用实际拉取的 Gradle Wrapper。
+Windows 首次配置或更新 `.local/environment.json` 后，先运行一次 `gradlew.bat --version`。启动器从 `gradle/project.properties` 和本地环境生成 Git 忽略的根 `gradle.properties` 及 `.gradle/config.properties`；之后 IDEA 可直接导入或构建。命令行仍使用 `gradlew.bat`。
 
 ```powershell
 .\gradlew.bat --version
@@ -36,7 +36,7 @@ smoke_client 检查真实入口与图集后关闭它启动的窗口。smoke_serv
 
 代理可置空以直连；本机沿用已有代理，不设置镜像。启动器不改系统环境变量。
 Gradle 分发包、依赖、守护进程及本地库缓存写入指定 E 盘目录；JVM 临时目录、user.home、APPDATA、LOCALAPPDATA 位于本工程 `.local/`。
-禁止绕过启动器直接运行保留的上游批处理。IDE 导入前同样应显式配置 Gradle User Home、JDK 和 VM 的 user.home/java.io.tmpdir，避免 IDE 在脚本执行前使用自己的默认路径。
+IDEA 的 Gradle JVM 使用 `GRADLE_LOCAL_JAVA_HOME`，读取 `.gradle/config.properties` 中的 Java 25；Gradle User Home 使用 `E:/gr123`。本机项目已设置。若已打开项目仍保留旧配置，关闭再重新打开项目并重新加载 Gradle。根 `gradle.properties` 为生成文件，共享属性请修改 `gradle/project.properties` 后重新运行启动器；本地绝对路径不会提交。禁止直接运行保留的上游批处理。
 
 ## 结构与来源
 

@@ -42,3 +42,9 @@
 P1 骨架八目标构建、发布包检查、客户端与独立服务端启动已全部通过。本记录所在的独立骨架检查点使用本地标签 skeleton-p1 标记。没有配置远端或发布模组。
 
 本轮到骨架为止；后续应先建立基线行为对照，得到迁移授权后再进入 P2。旧存档额外兼容、跨加载器联机和发布范围仍按 P0.7 讨论，不能把骨架通过当成这些功能已实现。
+
+## IDEA 导入修复（2026-09-11）
+
+原检查只覆盖 gradlew.bat 环境，IDEA Tooling API 会覆盖 user.home，导致 C 盘路径检查失败。现在生成本机 gradle.properties，同时设置 JVM 启动参数与 systemProp 用户目录；IDEA 使用 GRADLE_LOCAL_JAVA_HOME 指向本地 Java 25。
+
+通过独立 Java 21 客户端调用 Gradle Tooling API，未经过 gradlew.bat：八子项目模型导入通过，verifyEnvironment 与八目标 build 通过（12 秒，58 项任务）。缓存 E:/gr123，JDK/用户目录/临时目录均为 D 盘。日志：.local/idea-import-probe.log。此验证使用同类工具接口，不代替人工点击 IDEA UI。
