@@ -1,0 +1,10 @@
+{
+  "parent": "slcattrafficlights:block/horizontal_uturn_green",
+  "transform": {
+    "translation": [
+      0,
+      0,
+      0.746875
+    ]
+  }
+}

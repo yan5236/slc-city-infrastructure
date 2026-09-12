@@ -1,0 +1,67 @@
+// 测试断言随 26.1 官方更名生成，不复制业务预期或写入正常发布源码。
+if (target.minecraft == '26.1' && providers.gradleProperty('signalClientTests').isPresent()) {
+    def generated = layout.buildDirectory.dir('generated/clientChecks26')
+    def prepare = tasks.register('prepareClientChecks26') {
+        inputs.dir(rootProject.file('src/clientTest/java'))
+        inputs.file(rootProject.file('build-logic/version-api.gradle'))
+        outputs.dir(generated)
+        doLast {
+            project.sync {
+                from rootProject.file('src/clientTest/java')
+                if (target.loader == 'fabric') from rootProject.file('src/fabricClientTest/java')
+                into generated
+            }
+            def mappings = []
+            def rules = rootProject.file('build-logic/version-api.gradle').getText('UTF-8').split('replacements.regex')[0]
+            (rules =~ /replace '([^']*)', '([^']*)'/).each { match -> mappings.add([match[1], match[2]]) }
+            mappings.sort { a, b -> b[0].length() <=> a[0].length() }
+            project.fileTree(generated).matching { include '**/*.java' }.each { file ->
+                def source = file.getText('UTF-8').replace('\r\n', '\n')
+                if (target.loader == 'fabric') {
+                    source = source.replaceAll(/(?m)^import net\.neoforged\..*\r?\n/, '')
+                        .replaceAll(/(?m)^@EventBusSubscriber\([^\n]*\)\r?\n/, '').replace('@SubscribeEvent', '')
+                        .replace('ClientTickEvent.Post event', 'Object event').replace('RenderFrameEvent.Post event', 'Object event')
+                        .replace('sprite.getPixelRGBA(0, x, y)', 'sprite.contents().originalImage.getPixel(x, y)')
+                    if (file.name == 'ClientModelTests.java') source = source.replace('quad.shade() || quad.hasAmbientOcclusion()', 'quad.shade()')
+                        .replace(' + " ao=" + quad.hasAmbientOcclusion()', '')
+                        .replace('        int litFaces = 0;', '        top.nanhaiblog.slcattrafficlights.client.FabricLightingChecks.verify(model, state);\n        int litFaces = 0;')
+                }
+                mappings.each { pair -> source = source.replace(pair[0], pair[1]) }
+                source = source.replace('.resizeDisplay()', '.resizeGui()')
+                    .replace('.getBlockRenderer().getBlockModel(', '.getModelManager().getBlockStateModelSet().get(')
+                    .replace('net.minecraft.world.level.EmptyBlockAndTintGetter', 'net.minecraft.client.renderer.block.BlockAndTintGetter')
+                    .replace('EmptyBlockAndTintGetter.INSTANCE', 'BlockAndTintGetter.EMPTY')
+                    .replace('q.lightEmission()', 'q.materialInfo().lightEmission()')
+                source = source.replace('model.collectParts(RandomSource.create(0))', 'top.nanhaiblog.slcattrafficlights.client.ModelParts26.parts(model)')
+                    .replace('minecraft.getModelManager().getBlockStateModelSet().get(state).collectParts(RandomSource.create(0))', 'top.nanhaiblog.slcattrafficlights.client.ModelParts26.parts(minecraft.getModelManager().getBlockStateModelSet().get(state))')
+                file.setText(source, 'UTF-8')
+            }
+            new File(generated.get().asFile, 'top/nanhaiblog/slcattrafficlights/client/ModelParts26.java').setText('''package top.nanhaiblog.slcattrafficlights.client;
+/** 读取 26.1 真实模型部件，不重新构造几何数据。 */
+public final class ModelParts26 {
+    /** 测试转换不创建实例。 */
+    private ModelParts26() {}
+    /** 把原生输出参数转换成原断言遍历的列表。 */
+    public static java.util.List<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart> parts(net.minecraft.client.renderer.block.dispatch.BlockStateModel model) {
+        var result = new java.util.ArrayList<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart>();
+        model.collectParts(net.minecraft.util.RandomSource.create(0), result);
+        return result;
+    }
+}
+''', 'UTF-8')
+        }
+    }
+    sourceSets.main.java.srcDir(generated)
+    tasks.named('compileJava') { dependsOn prepare }
+    if (target.loader == 'fabric') {
+        loom.runs.client.runDir('build/client-tests')
+        tasks.named('processResources') {
+            doLast {
+                def file = new File(destinationDir, 'fabric.mod.json')
+                def metadata = new groovy.json.JsonSlurper().parse(file)
+                metadata.entrypoints.client.add('top.nanhaiblog.slcattrafficlights.FabricClientChecks')
+                file.setText(groovy.json.JsonOutput.toJson(metadata), 'UTF-8')
+            }
+        }
+    } else neoForge.runs.client.gameDirectory = project.file('build/client-tests')
+}

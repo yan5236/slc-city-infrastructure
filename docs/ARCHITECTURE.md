@@ -1,10 +1,23 @@
 # 架构
 
-- targets.json 是八目标的唯一清单，settings.gradle 据此建立 Stonecutter 子项目。
-- 三类构建脚本只选择工具链；build-logic 复用编译、源码和元数据配置。
-- src/main 是按目标重新编译的共享源码。platform/fabric 与 platform/neoforge 仅放各加载器入口与元数据，互不引用。
-- 骨架只记录公共初始化与客户端初始化标记，不注册业务内容。客户端代码由加载器客户端入口隔离。
-- 每目标 build、run/client、run/server 隔离；共享代码保持 Java 17 兼容。复杂 API 差异将来另建实际需要的适配文件。
-- 默认编辑目标为 1.21.11-neoforge。不得在同一目录并发切换 Stonecutter 编辑版本。
+- targets.json 是八目标的唯一清单，Stonecutter 按目标重新编译共享源码，平台源码互不引用。
+- src/main/java 保留原业务模块：block、control、group、item、network、client。阶段方案游戏序列化由 TimingPlanCodec 承担；CompiledTiming 使用 Java 17 集合操作。
+- registry 中的设施定义只有一份，使用 Supplier 与 EntityFactory 契约。平台 ContentRegistration 仅适配注册，不持有设备或玩家运行状态。
+- platform 中的 ServerTransport、ClientTransport 仅收发原协议五载荷；权限、会话、预算、分块、修订冲突及原子保存仍在共享 network 内。
+- 入口分别装配内容、客户端及生命周期。Fabric 通过实际实体加载事件登记弱引用；拆灯只在原生移除步骤替换为空杆，后续工具和掉落流程继续由游戏执行。
+- NeoForge 模型扩展与 Fabric 模型加载插件分别烘焙灯面。Fabric 发射面另关闭亮灯图案的环境遮蔽，原灰底和灯壳保持照明；数字管线及 GUI 保持共享。
+- src/main/resources 与 models 是固定来源，docs/migration-source.json 记录原始 SHA-256。build-logic/resources.gradle 按目标生成资源，Fabric 将安装平移合入几何后交给原生旋转烘焙，不改 PNG 或制作源。
+- 构建生成资源、源码和运行目录按目标隔离。默认编辑目标为 1.21.11-neoforge，不并发切换 Stonecutter 编辑基准。
+- tools/gradle.ps1 从共享属性及本地配置生成 IDEA/命令行一致的 Gradle 路径，缓存使用 E:/gr123，JDK/临时目录位于非 C 盘；机器路径不提交。
+- 原规则和客户端/游戏断言只维护一份。Fabric 测试构建仅生成加载器事件适配，环境遮蔽另通过真实 emitQuads 检查；测试入口不进入正常发布包。
 
-- 本机 Gradle 配置由 tools/gradle.ps1 从 gradle/project.properties 与 .local/environment.json 生成；IDEA 与命令行共用生成的根 gradle.properties，机器路径不进入仓库。Java 编译和 JavaExec 子进程显式继承隔离目录。
+版本适配按实际 API 分界组织：`storage` 处理旧 NBT 与新版 ValueInput/Output、SavedData，并补齐旧版新建数据的首次保存标记，按原生维度/命名空间规则定位损坏保护所需文件；`compat` 只处理标识符、交互距离、形状旋转等差异。业务模块不复制为八套。
+
+`SignalFaceGeometry` 保留原像素裁切算法，旧 BakedModel、新 BlockStateModel 与 26.1 材质接口分别解码和编码四边形；Fabric 通过原生发射面材质关闭彩色亮灯的漫反射和环境遮蔽。`SignalGeometrySink` 将原数字与连线算法接到旧即时缓冲和新延迟提交，旧版附加着色器保持满亮而不改变规范贴图。
+
+同源游戏测试覆盖实体序列化、拆装、控制周期和网络拒绝条件。客户端断言读取实际烘焙四边形及缓冲。`signalNetworkTests` 仅在专用构建加入真实联机夹具，独立服务器与客户端使用生产收发器完成长方案分块往返。所有测试夹具由正常发布包检查排除。
+
+CI 从同一目标清单生成独立工作目录中的构建任务，安装三个 Java 工具链并检查产物。当前实测范围以 VERIFICATION.md 与迁移任务表为准。
+
+
+平台 Java 源码也位于共享预处理源集 `src/main/java`，在 `platform/fabric`、`platform/neoforge` 包内通过加载器条件隔离。这样版本条件同时覆盖注册、传输、入口与 Mixin，避免外部源集跳过 Stonecutter；`platform/<loader>/src/main/resources` 只保存加载器元数据。

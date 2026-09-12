@@ -1,0 +1,122 @@
+// 旧测试框架复用原业务断言，只转换发现方式、标识符与实体存档 API。
+if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProperty('signalGameTests').isPresent()) {
+    def generatedChecks = layout.buildDirectory.dir('generated/legacyGameChecks')
+    def generatedData = layout.buildDirectory.dir('generated/legacyGameData')
+    def names = ['ControlGameTests', 'DoublePoleGameTests', 'ModernConfigGameTests', 'PlacementGameTests', 'SignalGameTests', 'YellowFlashGameTests']
+    def prepare = tasks.register('prepareLegacyGameChecks') {
+        inputs.dir(rootProject.file('src/gameTest/java'))
+        inputs.property('target', target.id)
+        outputs.dirs(generatedChecks, generatedData)
+        doLast {
+            project.sync { from rootProject.file('src/gameTest/java'); into generatedChecks }
+            project.fileTree(generatedChecks).matching { include '**/*.java' }.each { file ->
+                def source = file.getText('UTF-8')
+                source = source.replaceAll(/(?m)^import net\.neoforged\..*\r?\n/, '')
+                    .replaceAll(/(?m)^@EventBusSubscriber\([^\n]*\)\r?\n/, '').replace('@SubscribeEvent', '')
+                    .replaceAll(/(?m)^import net\.minecraft\.gametest\.framework\.(FunctionGameTestInstance|TestData);\r?\n/, '')
+                    .replaceAll(/(?m)^.*private static final ResourceKey<Consumer<GameTestHelper>> FUNCTION.*\r?\n/, '')
+                def matcher = source =~ /public static void register\w*\([^)]*\)\s*\{/
+                while (matcher.find()) {
+                    int start = matcher.start(), end = matcher.end(), depth = 1
+                    while (depth > 0 && end < source.length()) {
+                        def character = source.charAt(end++)
+                        if (character == '{' as char) depth++
+                        if (character == '}' as char) depth--
+                    }
+                    source = source.substring(0, start) + source.substring(end)
+                    matcher = source =~ /public static void register\w*\([^)]*\)\s*\{/
+                }
+                def name = file.name.replace('.java', '')
+                source = source.replace("private ${name}()", "public ${name}()")
+                def methods = name == 'PlacementGameTests' ? ['verifyArm', 'verifyMount', 'verifyController'] : ['verify']
+                def template = target.loader == 'neoforge' ? 'empty' : 'slcattrafficlights:empty'
+                def ticks = name == 'ControlGameTests' ? 400 : name == 'YellowFlashGameTests' ? 160 : 100
+                methods.each { method ->
+                    source = source.replace("private static void ${method}(GameTestHelper", """@net.minecraft.gametest.framework.GameTest(template = "${template}", timeoutTicks = ${ticks})\n    public void ${method}(GameTestHelper""")
+                }
+                if (target.loader == 'neoforge') source = source.replace("public final class ${name}", '@net.neoforged.neoforge.gametest.GameTestHolder("slcattrafficlights")\n@net.neoforged.neoforge.gametest.PrefixGameTestTemplate(false)\n' + "public final class ${name}")
+                source = source.replace('Identifier', 'ResourceLocation').replace('.identifier()', '.location()')
+                    .replace('.getUnitVec3i()', '.getNormal()')
+                    .replace('helper.assertValueEqual(1, count, "拆除一次只能掉落一个控制柜")', 'helper.assertValueEqual(count, 1, "拆除一次只能掉落一个控制柜，序号=" + index)')
+                    .replace('helper.assertBlockState(relative, expected)', 'helper.assertValueEqual(helper.getBlockState(relative), expected, "方块状态必须完全一致")')
+                if (target.minecraft != '1.21.1') {
+                    source = source.replace('helper.assertValueEqual(', 'LegacyGameAssertions.equal(').replace('h.assertValueEqual(', 'LegacyGameAssertions.equal(')
+                        .replace('ResourceLocation.fromNamespaceAndPath(', 'new ResourceLocation(')
+                        .replace('.saveWithFullMetadata(registries)', '.saveWithFullMetadata()')
+                        .replace('.saveWithFullMetadata(level.registryAccess())', '.saveWithFullMetadata()')
+                        .replace('.getUpdateTag(level.registryAccess())', '.getUpdateTag()')
+                        .replace(', level.registryAccess())', ')')
+                        .replace('.getOrThrow()', '.result().orElseThrow()')
+                        .replace('.makeMockPlayer(GameType.CREATIVE)', '.makeMockPlayer()')
+                        .replace(', registries)', ')')
+                }
+                if (name == 'PlacementGameTests') source = source.replace('helper.makeMockServerPlayerInLevel()', 'LegacyGamePlayers.create(helper)')
+                file.setText(source, 'UTF-8')
+            }
+            def cookie = target.minecraft != '1.20.1'
+            def information = target.minecraft != '1.20.1'
+            def playerSource = new File(generatedChecks.get().asFile, 'top/nanhaiblog/slcattrafficlights/LegacyGamePlayers.java')
+            playerSource.setText("""package top.nanhaiblog.slcattrafficlights;
+/** 旧原生模拟玩家固定为创造模式；本适配使用真实玩家模式供拆除回归验证。 */
+public final class LegacyGamePlayers {
+    /** 测试工厂不创建实例。 */
+    private LegacyGamePlayers() {}
+    /** 接入测试服务器的内存连接，原生游戏模式和掉落流程均保留。 */
+    public static net.minecraft.server.level.ServerPlayer create(net.minecraft.gametest.framework.GameTestHelper helper) {
+        var level = helper.getLevel();
+        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "survival-check");
+        ${cookie ? 'var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(profile' + (target.minecraft == '1.21.1' ? ', false' : '') + ');' : ''}
+        var player = new net.minecraft.server.level.ServerPlayer(level.getServer(), level, profile${information ? ', net.minecraft.server.level.ClientInformation.createDefault()' : ''});
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        var channel = new io.netty.channel.embedded.EmbeddedChannel(connection);
+        ${target.minecraft == '1.20.4' ? 'channel.attr(net.minecraft.network.Connection.ATTRIBUTE_SERVERBOUND_PROTOCOL).set(net.minecraft.network.ConnectionProtocol.PLAY.codec(net.minecraft.network.protocol.PacketFlow.SERVERBOUND));' : ''}
+        level.getServer().getPlayerList().placeNewPlayer(connection, player${cookie ? ', cookie' : ''});
+        return player;
+    }
+}
+""", 'UTF-8')
+            def folder = target.minecraft == '1.21.1' ? 'structure' : 'structures'
+            def structure = new File(generatedData.get().asFile, "data/slcattrafficlights/${folder}/empty.nbt")
+            structure.parentFile.mkdirs()
+            // 写入只有尺寸和空列表的标准 NBT，不包含外部世界或模板内容。
+            structure.withOutputStream { raw ->
+                def data = new DataOutputStream(new java.util.zip.GZIPOutputStream(raw))
+                data.writeByte(10); data.writeUTF('')
+                data.writeByte(3); data.writeUTF('DataVersion'); data.writeInt(3465)
+                data.writeByte(9); data.writeUTF('size'); data.writeByte(3); data.writeInt(3)
+                [16, 8, 16].each { data.writeInt(it) }
+                ['blocks', 'entities', 'palette'].each { key -> data.writeByte(9); data.writeUTF(key); data.writeByte(10); data.writeInt(0) }
+                data.writeByte(0); data.close()
+            }
+        }
+    }
+    if (target.minecraft != '1.21.1') sourceSets.main.java.srcDir(rootProject.file('src/legacyGameTest/java'))
+    sourceSets.main.java.srcDir(generatedChecks)
+    sourceSets.main.resources.srcDir(generatedData)
+    tasks.named('compileJava') { dependsOn prepare }
+    tasks.named('processResources') { dependsOn prepare }
+    if (target.loader == 'fabric') {
+        loom.runs {
+            gameTestServer {
+                server(); runDir('run/gameTestServer')
+                vmArg '-Dfabric-api.gametest'
+                vmArg "-Dfabric-api.gametest.report-file=${project.file('build/gametest-results.xml').absolutePath}"
+            }
+        }
+        tasks.named('processResources') {
+            doLast {
+                def file = new File(destinationDir, 'fabric.mod.json')
+                def metadata = new groovy.json.JsonSlurper().parse(file)
+                metadata.entrypoints['fabric-gametest'] = names.collect { 'top.nanhaiblog.slcattrafficlights.' + it }
+                file.setText(groovy.json.JsonOutput.toJson(metadata), 'UTF-8')
+            }
+        }
+    } else {
+        neoForge.runs {
+            gameTestServer {
+                type = 'gameTestServer'
+                systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+            }
+        }
+    }
+}

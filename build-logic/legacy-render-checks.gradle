@@ -1,0 +1,94 @@
+// 将原动态几何和界面断言接到旧版原生缓冲；不改变断言预期。
+ext.adaptLegacyRenderChecks = { File folder ->
+    def base = new File(folder, 'top/nanhaiblog/slcattrafficlights/client')
+    ['ControlClientTests.java', 'FolderBrowserClientTests.java', 'ModernScreenCaptures.java'].each { name ->
+        def source = rootProject.file('src/clientTest/java/top/nanhaiblog/slcattrafficlights/client/' + name).getText('UTF-8').replace('\r\n', '\n')
+        source = source.replaceAll(/(?m)^import net\.minecraft\.client\.renderer\.(SubmitNodeCollector|SubmitNodeStorage|state.CameraRenderState);\n/, '')
+            .replace('import com.mojang.blaze3d.vertex.ByteBufferBuilder;', '')
+            .replace('net.minecraft.client.renderer.rendertype.RenderType', 'net.minecraft.client.renderer.RenderType')
+            .replace('net.minecraft.resources.Identifier.fromNamespaceAndPath(', 'top.nanhaiblog.slcattrafficlights.compat.Ids.of(')
+            .replace('.init(320, 240)', '.init(net.minecraft.client.Minecraft.getInstance(), 320, 240)')
+            .replace('.onPress(null)', '.onPress()').replace('.handle()', '.getWindow()')
+            .replace('minecraft.getMainRenderTarget(), 1,', 'minecraft.getMainRenderTarget(),')
+            .replace('extends SubmitNodeStorage', 'implements SignalGeometrySink')
+            .replace('SubmitNodeCollector.CustomGeometryRenderer renderer', 'java.util.function.BiConsumer<PoseStack.Pose, com.mojang.blaze3d.vertex.VertexConsumer> renderer')
+            .replace('renderer.render(poses.last(), buffer)', 'renderer.accept(poses.last(), buffer)')
+            .replace('new ByteBufferBuilder(4096)', 'new LegacyRenderBuffers(type)')
+            .replace('new BufferBuilder(allocator, type.mode(), type.format())', 'allocator.buffer')
+            .replace('buffer.buildOrThrow()', 'allocator.build()')
+            .replace('mesh.drawState().vertexCount()', 'mesh.vertices()')
+        source = source.replaceAll(/renderer\.submit\(state, new PoseStack\(\), (\w+), new CameraRenderState\(\)\)/, 'LegacyRenderBuffers.submit(state, new PoseStack(), $1)')
+        source = source.replaceAll(/type\.format\(\)\.getOffset\(VertexFormatElement\.(\w+)\)/, 'LegacyRenderBuffers.offset(type.format(), "$1")')
+        source = source.replaceAll(/(?s)                        var flags = type\.pipeline\(\).*?throw new AssertionError\("Digit lighting differs from unshaded full-bright signal: " \+ flags\);/, '                        LegacyRenderBuffers.verifyShader(type);')
+        if (name == 'FolderBrowserClientTests.java') {
+            source = source.replaceAll(/(?m)^import net\.minecraft\.client\.input\..*\n/, '')
+                .replaceAll(/screen\.mouseClicked\(mouse\(([^)]*)\), false\)/, 'screen.mouseClicked($1, 0)')
+                .replaceAll(/screen\.mouseReleased\(mouse\(([^)]*)\)\)/, 'screen.mouseReleased($1, 0)')
+                .replaceAll(/screen\.mouseDragged\(mouse\(([^)]*)\),/, 'screen.mouseDragged($1, 0,')
+                .replaceAll(/(?m)^    private static MouseButtonEvent mouse.*\n/, '')
+            if (target.minecraft == '1.20.1') source = source.replace('screen.mouseScrolled(50, 30, 0, -1)', 'screen.mouseScrolled(50, 30, -1)')
+        }
+        if (target.loader == 'fabric') source = source.replaceAll(/(?m)^import net\.neoforged\..*\n/, '')
+            .replaceAll(/(?m)^@EventBusSubscriber\([^\n]*\)\n/, '').replace('@SubscribeEvent', '')
+            .replace('ClientTickEvent.Post event', 'Object event').replace('RenderFrameEvent.Post event', 'Object event')
+        new File(base, name).setText(source, 'UTF-8')
+    }
+    boolean modernBuffer = target.minecraft == '1.21.1'
+    new File(base, 'LegacyRenderBuffers.java').setText("""package top.nanhaiblog.slcattrafficlights.client;
+import com.mojang.blaze3d.vertex.*;
+import net.minecraft.client.renderer.RenderType;
+/** 为原断言提供旧版真实顶点缓冲，并检查实际绑定的数字着色器。 */
+final class LegacyRenderBuffers implements AutoCloseable {
+    ${modernBuffer ? 'private final ByteBufferBuilder allocator = new ByteBufferBuilder(4096);' : ''}
+    final BufferBuilder buffer;
+    /** 按生产渲染层的顶点格式和绘制模式初始化原生缓冲。 */
+    LegacyRenderBuffers(RenderType type) {
+        ${modernBuffer ? 'buffer = new BufferBuilder(allocator, type.mode(), type.format());' : 'buffer = new BufferBuilder(4096); buffer.begin(type.mode(), type.format());'}
+    }
+    /** 完成真实缓冲，不模拟顶点字段填充。 */
+    Mesh build() { return new Mesh(${modernBuffer ? 'buffer.buildOrThrow()' : 'buffer.end()'}); }
+    /** 释放本次检查拥有的缓冲。 */
+    public void close() { ${modernBuffer ? 'allocator.close();' : ''} }
+    /** 原样提供原生网格数据供原断言读取。 */
+    record Mesh(${modernBuffer ? 'MeshData' : 'BufferBuilder.RenderedBuffer'} nativeMesh) implements AutoCloseable {
+        /** 返回原生字节序顶点数据。 */
+        java.nio.ByteBuffer vertexBuffer() { return nativeMesh.vertexBuffer(); }
+        /** 返回实际提交顶点数。 */
+        int vertices() { return nativeMesh.drawState().vertexCount(); }
+        /** 每个检查及时释放网格。 */
+        public void close() { nativeMesh.${modernBuffer ? 'close' : 'release'}(); }
+    }
+    /** 按原生格式查找位置、纹理、叠加与亮度字段偏移。 */
+    static int offset(VertexFormat format, String field) {
+        ${modernBuffer ? 'return format.getOffset(switch(field) { case "POSITION" -> VertexFormatElement.POSITION; case "UV0" -> VertexFormatElement.UV0; case "UV1" -> VertexFormatElement.UV1; case "UV2" -> VertexFormatElement.UV2; default -> throw new AssertionError(field); });' : /int offset = 0;
+        for (var element : format.getElements()) {
+            if (field.equals("POSITION") && element.getUsage() == VertexFormatElement.Usage.POSITION
+                    || field.startsWith("UV") && element.getUsage() == VertexFormatElement.Usage.UV && element.getIndex() == field.charAt(2)-'0') return offset;
+            offset += element.getByteSize();
+        }
+        return -1;/}
+    }
+    /** 复用生产的唯一几何提交函数；反射仅限测试，不扩大生产可见性。 */
+    static void submit(SignalDisplayRenderer.State state, PoseStack poses, SignalGeometrySink sink) {
+        state.blockPos = net.minecraft.core.BlockPos.ZERO;
+        try {
+            var method = SignalDisplayRenderer.class.getDeclaredMethod("submitSignal", SignalDisplayRenderer.State.class, PoseStack.class, SignalGeometrySink.class);
+            method.setAccessible(true); method.invoke(null, state, poses, sink);
+        } catch (ReflectiveOperationException error) { throw new AssertionError(error); }
+    }
+    /** 检查实际渲染状态绑定的是已编译专用着色器，且其源程序没有方向光乘法。 */
+    static void verifyShader(RenderType type) {
+        type.setupRenderState();
+        try {
+            var shader = com.mojang.blaze3d.systems.RenderSystem.getShader();
+            if (shader == null || !shader.getName().equals("slcattrafficlights:signal_digit")) throw new AssertionError("Wrong active digit shader");
+            var id = top.nanhaiblog.slcattrafficlights.compat.Ids.of("slcattrafficlights", "shaders/core/signal_digit.vsh");
+            try (var reader = net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(id).orElseThrow().openAsReader()) {
+                String text = reader.lines().collect(java.util.stream.Collectors.joining(System.lineSeparator()));
+                if (!text.contains("vertexColor = Color;") || text.contains("minecraft_mix_light(")) throw new AssertionError("Digit shader changes cardinal lighting");
+            } catch (java.io.IOException error) { throw new AssertionError(error); }
+        } finally { type.clearRenderState(); }
+    }
+}
+""", 'UTF-8')
+}

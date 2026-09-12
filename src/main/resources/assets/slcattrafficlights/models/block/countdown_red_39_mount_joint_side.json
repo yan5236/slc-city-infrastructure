@@ -1,0 +1,10 @@
+{
+  "parent": "slcattrafficlights:block/countdown_red_39",
+  "transform": {
+    "translation": [
+      0,
+      0,
+      0.73125
+    ]
+  }
+}

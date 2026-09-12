@@ -1,0 +1,15 @@
+// 旧版数字着色器保留原生裁切、雾与光照贴图，仅关闭方向光混合。
+if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1']) {
+    sourceSets.main.resources.srcDir(rootProject.file('platform/legacy-render/resources'))
+    tasks.named('processResources', ProcessResources) {
+        if (target.minecraft != '1.21.1') {
+            filesMatching('**/signal_digit.vsh') {
+                filter { line -> line.replace('uniform int FogShape;', 'uniform int FogShape;\nuniform mat3 IViewRotMat;')
+                    .replace('fog_distance(Position, FogShape)', 'fog_distance(ModelViewMat, IViewRotMat * Position, FogShape)') }
+            }
+            filesMatching('**/signal_digit.json') {
+                filter { line -> line.replace('"uniforms": [', '"uniforms": [{"name":"IViewRotMat","type":"matrix3x3","count":9,"values":[1,0,0,0,1,0,0,0,1]},') }
+            }
+        }
+    }
+}

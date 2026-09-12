@@ -1,0 +1,37 @@
+// 客户端断言只有一份来源；这里仅转换测试事件和加载器可见属性，生成文件不进入正常发布包。
+if (target.id == '1.21.11-fabric' && providers.gradleProperty('signalClientTests').isPresent()) {
+    def generatedChecks = layout.buildDirectory.dir('generated/clientChecks')
+    def prepareChecks = tasks.register('prepareClientChecks') {
+        inputs.dir(rootProject.file('src/clientTest/java'))
+        outputs.dir(generatedChecks)
+        doLast {
+            project.sync { from rootProject.file('src/clientTest/java'); into generatedChecks }
+            project.fileTree(generatedChecks).matching { include '**/*.java' }.each { file ->
+                def source = file.getText('UTF-8')
+                source = source.replaceAll(/(?m)^import net\.neoforged\..*\r?\n/, '')
+                source = source.replaceAll(/(?m)^@EventBusSubscriber\([^\n]*\)\r?\n/, '').replace('@SubscribeEvent', '')
+                source = source.replace('ClientTickEvent.Post event', 'Object event').replace('RenderFrameEvent.Post event', 'Object event')
+                source = source.replace('sprite.getPixelRGBA(0, x, y)', 'sprite.contents().originalImage.getPixel(x, y)')
+                if (file.name == 'ClientModelTests.java') {
+                    // Fabric 的环境遮蔽属于最终发射面，另以真实模型 emitQuads 验证，不从不存在的烘焙字段推断。
+                    source = source.replace('quad.shade() || quad.hasAmbientOcclusion()', 'quad.shade()')
+                    source = source.replace(' + " ao=" + quad.hasAmbientOcclusion()', '')
+                    source = source.replace('        int litFaces = 0;', '        top.nanhaiblog.slcattrafficlights.client.FabricLightingChecks.verify(model, state);\n        int litFaces = 0;')
+                }
+                file.setText(source, 'UTF-8')
+            }
+        }
+    }
+    sourceSets.main.java.srcDir(generatedChecks)
+    sourceSets.main.java.srcDir(rootProject.file('src/fabricClientTest/java'))
+    tasks.named('compileJava') { dependsOn prepareChecks }
+    loom.runs.client.runDir('build/client-tests')
+    tasks.named('processResources') {
+        doLast {
+            def metadataFile = new File(destinationDir, 'fabric.mod.json')
+            def metadata = new groovy.json.JsonSlurper().parse(metadataFile)
+            metadata.entrypoints.client.add('top.nanhaiblog.slcattrafficlights.FabricClientChecks')
+            metadataFile.setText(groovy.json.JsonOutput.toJson(metadata), 'UTF-8')
+        }
+    }
+}

@@ -1,6 +1,6 @@
-# 骨架验证记录
+# 验证记录
 
-日期：2026-09-11。范围：模板、八目标无业务骨架，不是迁移功能验收。
+2026-09-12：八目标完整业务移植、本地运行与发布包验收已完成，详见下方完整业务移植验证。以下首先保留 2026-09-11 的模板与空骨架历史记录。
 
 ## 工具与路径
 
@@ -41,10 +41,61 @@
 
 P1 骨架八目标构建、发布包检查、客户端与独立服务端启动已全部通过。本记录所在的独立骨架检查点使用本地标签 skeleton-p1 标记。没有配置远端或发布模组。
 
-本轮到骨架为止；后续应先建立基线行为对照，得到迁移授权后再进入 P2。旧存档额外兼容、跨加载器联机和发布范围仍按 P0.7 讨论，不能把骨架通过当成这些功能已实现。
+以上是迁移前的骨架检查点记录；用户随后已授权完整业务迁移。旧存档额外兼容、跨加载器联机和发布范围仍按 P0.7 讨论，不能把骨架通过当成这些功能已实现。
 
 ## IDEA 导入修复（2026-09-11）
 
 原检查只覆盖 gradlew.bat 环境，IDEA Tooling API 会覆盖 user.home，导致 C 盘路径检查失败。现在生成本机 gradle.properties，同时设置 JVM 启动参数与 systemProp 用户目录；IDEA 使用 GRADLE_LOCAL_JAVA_HOME 指向本地 Java 25。
 
 通过独立 Java 21 客户端调用 Gradle Tooling API，未经过 gradlew.bat：八子项目模型导入通过，verifyEnvironment 与八目标 build 通过（12 秒，58 项任务）。缓存 E:/gr123，JDK/用户目录/临时目录均为 D 盘。日志：.local/idea-import-probe.log。此验证使用同类工具接口，不代替人工点击 IDEA UI。
+
+## 完整业务移植验证（2026-09-12）
+
+骨架先提交为 `3cef41f`；固定迁移输入为原工程 `f9213db8408748695f3f31214ecc507ce25fc14a`。原工程保持干净，只读取跟踪文件及已有测试截图，未打开玩家存档。
+
+### 共同证据
+
+- `docs/migration-source.json` 固定输入清单；5331 个规范资源与建模文件 SHA-256 与原提交一致；Git 暂存区字节也逐一核对通过，属性禁用这些文件的换行转换。Fabric 模型平移和旧数据目录转换只写构建目录；1.21.1 NeoForge 只去除新版模型加载器字段。
+- 八目标完整业务构建、配时和目录规则已通过 `.local/migration-all-build.log`。最终正常发布包检查以本节最终记录为准，测试构建不能用于发布。
+- 每个客户端检查 26276 个实际烘焙状态，覆盖四向、安装平移、柜体边界、实际 PNG 像素与灯面亮度、数字/连线顶点、界面控件和滚动。资源枚举的总状态 26296 还包括非信号设施，二者统计口径不同。
+- 三个旧版 Fabric 通过原生 Indigo 变换栈再次发射真实模型，逐面验证满亮、漫反射和环境遮蔽；未使用模拟材质实现。日志 `.local/migration-final-fabric-lighting.log`（1.21.1）与 `.local/migration-old-lighting-final.log`（1.20.1、1.20.4）。
+- 原 GameTest 断言复用至全部目标：安装拆卸、生存扣除/掉落、控制周期、黄闪、实体和目录序列化、旧字段映射、权限/过期/修订冲突、长方案原子保存。旧游戏版本的原生测试假玩家始终报告创造模式，因此生存测试改用真实 ServerPlayer；未据此更改生产掉落机制。
+
+### 实际运行矩阵
+
+| 目标 | 游戏测试 | 完整客户端 | 真实 TCP 上传/下载 |
+|---|---|---|---|
+| 1.20.1-fabric | 8 项通过 | 通过 | 通过 |
+| 1.20.4-fabric | 8 项通过 | 通过 | 通过 |
+| 1.21.1-fabric | 8 项通过 | 通过 | 通过 |
+| 1.21.1-neoforge | 8 项通过 | 通过 | 通过 |
+| 1.21.11-fabric | 9 项通过 | 通过 | 通过 |
+| 1.21.11-neoforge | 9 项通过 | 通过 | 通过 |
+| 26.1-fabric | 9 项通过 | 通过 | 通过 |
+| 26.1-neoforge | 9 项通过 | 通过 | 通过 |
+
+游戏测试日志：`.local/migration-real-survival.log`、`migration-1204-gametest.log`、`migration-modern-regression.log`、`migration-game-matrix.log`。最后一个日志记录 26.1 通过和当时旧版本失败；旧版本后来由前两个日志的实际重跑结果替代，不能将整份历史失败日志称为成功。
+
+客户端完整矩阵日志：`.local/migration-full-client.log`、`migration-latest-client.log`、`migration-fabric-client.log`。截图与最新客户端复跑见 `migration-capture-modern-final.log`、`migration-capture-legacy-final.log`，旧背景修复再跑见 `migration-background-final.log`。
+
+联机日志：`.local/migration-network-final.log` 的 1.21.11 NeoForge 和 `migration-network-remaining.log` 的其余七目标。独立 Java 客户端、服务器通过本机 TCP 连接，客户端实际 EditorSession 上传 384 阶段的多块正文，服务器比较完整方案及开关后重新打开页面，客户端验证重新下载内容并正常退出。服务端随后保存世界并正常退出。专用启动器只提取官方 Gradle 任务的启动参数，不替换生产协议。
+
+### 视觉对照与修复
+
+原工程已有 `build/client-tests/screenshots/modern-{0,1,2}.png`；新工程每目标对应的 `build/client-tests/screenshots` 或 `build/legacy-client-tests/screenshots` 使用相同夹具和 GUI 缩放。控制柜、信号灯、目录三个页面逐一对照。主菜单全景属于不同 Minecraft 版本背景，不作为模组面板差异。
+
+实际核对过程中修复了以下问题：旧精灵 getU/getV 的单位分界导致 UV 偏差，改为依据原生 UV 边界插值；1.20.4/1.21.1 父类 Screen.render 重复绘制背景导致面板被覆盖或模糊，限定版本关闭这次重复绘制。截图夹具同时等待资源遮罩消失，先前误抓引导页的截图不再用于验收。
+
+真实进程重启还发现旧版 SavedData 新建对象不自动标脏，未修改过的默认目录没有落盘，导致预设灯组身份重建。已在旧版适配工厂补齐首次保存标记，保持现代原生语义；这一修复通过完整联机保存与新服务器进程读取验证。失败期间只保留和检查独立测试世界，没有触及玩家世界。
+
+### 最终交付检查
+
+八目标磁盘重载已通过：`.local/migration-network-disk-final.log` 的 1.21.11 NeoForge、`migration-network-disk-remaining.log` 的 1.21.11 Fabric，以及 `migration-storage-final.log` 的其余六目标。首次保存修复后，四个旧版均从新服务器进程读回相同方案、预设灯组身份和开关。
+
+26.1 使用按维度和命名空间划分的数据目录，损坏保护通过原生 DimensionType 与 Identifier 规则定位文件，不再使用旧固定路径。损坏文件回归已通过最老 Fabric、基准 NeoForge 和 26.1 双加载器，日志 `.local/migration-corrupt-final.log`；拒绝静默重建，原文件字节未被服务器覆盖，测试结束后已恢复。最终 `build` 全部通过，8 次目录检查和 8 次配时检查通过，93 个任务，耗时 3 分 45 秒；补齐着色器函数注释后增量 `assemble` 通过。日志 `.local/migration-release-final.log`、`migration-assemble-final.log`。
+
+`tools/verify_artifacts.py` 对八个正常 JAR 全部通过：类版本、加载器隔离、中文元数据、规范资源与测试入口排除，日志 `.local/migration-artifacts-final.log`。八包已汇总到 `dist/` 并附 `SHA256SUMS.txt`，复制前后哈希一致。最终原工程 HEAD 未变且工作区干净；Git 暂存区 5331 文件字节与清单一致，完整差异格式检查通过。
+
+CI 已配置从 targets.json 生成矩阵；没有远端运行记录，不声称 GitHub Actions 已实际运行。源代码最大文件 230 行，测试源码最大文件 252 行。Python 工具语法检查通过。
+
+本次保留原序列化机制并验证测试世界保存恢复；未用玩家正式世界做升级或降级实验。不同加载器混连、不同 Minecraft 版本混连、第三方渲染模组组合和远端发布不在本次验收范围。中文输入继续采用原生 EditBox，真实输入法窗口未单独自动化验证。

@@ -1,0 +1,61 @@
+// 26.1 保留 GUI 与显示算法，只处理官方 API 的类型、包和提取方法更名。
+stonecutter {
+    replacements.string(current.parsed.matches('>=26.1')) {
+        replace 'net.fabricmc.fabric.api.renderer.v1', 'net.fabricmc.fabric.api.client.renderer.v1'
+        replace 'net.minecraft.client.renderer.block.model.BlockStateModel', 'net.minecraft.client.renderer.block.dispatch.BlockStateModel'
+        replace 'net.minecraft.world.level.BlockAndTintGetter', 'net.minecraft.client.renderer.block.BlockAndTintGetter'
+        replace 'PayloadTypeRegistry.playC2S()', 'PayloadTypeRegistry.serverboundPlay()'
+        replace 'PayloadTypeRegistry.playS2C()', 'PayloadTypeRegistry.clientboundPlay()'
+        replace 'DimensionDataStorage', 'SavedDataStorage'
+        replace 'GuiGraphics', 'GuiGraphicsExtractor'
+        replace 'renderContents(', 'extractContents('
+        replace 'renderWidget(', 'extractWidgetRenderState('
+        replace 'renderBackground(', 'extractBackground('
+        replace 'render(GuiGraphics ', 'extractRenderState(GuiGraphicsExtractor '
+        replace 'super.render(g,', 'super.extractRenderState(g,'
+        replace '.drawString(', '.text('
+        replace '.drawCenteredString(', '.centeredText('
+        replace '.drawWordWrap(', '.textWithWordWrap('
+        replace 'net.minecraft.client.renderer.LightTexture', 'net.minecraft.util.LightCoordsUtil'
+        replace 'quad.sprite()', 'quad.materialInfo().sprite()'
+        replace 'quad.tintIndex()', 'quad.materialInfo().tintIndex()'
+        replace 'quad.shade()', 'quad.materialInfo().shade()'
+        replace 'quad.lightEmission()', 'quad.materialInfo().lightEmission()'
+        replace 'quad.hasAmbientOcclusion()', 'quad.materialInfo().ambientOcclusion()'
+        replace '.displayClientMessage(', '.sendSystemMessage('
+        replace 'net.minecraft.client.renderer.state.CameraRenderState', 'net.minecraft.client.renderer.state.level.CameraRenderState'
+        replace 'net.minecraft.client.renderer.block.model.BakedQuad', 'net.minecraft.client.resources.model.geometry.BakedQuad'
+        replace 'net.minecraft.client.renderer.block.model.TextureSlots', 'net.minecraft.client.resources.model.sprite.TextureSlots'
+        replace 'net.minecraft.client.resources.model.ModelState', 'net.minecraft.client.renderer.block.dispatch.ModelState'
+        replace 'net.minecraft.client.resources.model.QuadCollection', 'net.minecraft.client.resources.model.geometry.QuadCollection'
+        replace 'net.minecraft.client.resources.model.UnbakedGeometry', 'net.minecraft.client.resources.model.geometry.UnbakedGeometry'
+        replace 'net.minecraft.client.renderer.block.model.BlockModel', 'net.minecraft.client.resources.model.cuboid.CuboidModel'
+    }
+    replacements.regex(current.parsed.matches('>=26.1')) {
+        replace '\\bBlockModel\\b', 'CuboidModel', '\\bCuboidModel\\b', 'BlockModel'
+    }
+}
+
+// 旧版标识符名称不同，注册身份仍保持相同。
+stonecutter {
+    replacements.string(current.parsed.matches('<1.21.11')) {
+        replace 'Identifier', 'ResourceLocation'
+        replace 'Shapes.rotateHorizontal(', 'top.nanhaiblog.slcattrafficlights.block.HorizontalShapes.rotate('
+        replace '.isWithinBlockInteractionRange(', '.canInteractWithBlock('
+        replace '.identifier()', '.location()'
+        replace 'net.minecraft.util.Util', 'net.minecraft.Util'
+        replace 'net.minecraft.client.renderer.rendertype.RenderType', 'net.minecraft.client.renderer.RenderType'
+        replace 'RenderTypes.lines()', 'net.minecraft.client.renderer.RenderType.lines()'
+    }
+}
+
+// 旧通道只需要薄编解码封装，消息字段与预算检查仍共享。
+stonecutter {
+    replacements.string(current.parsed.matches('<1.21.1')) {
+        replace 'net.minecraft.network.protocol.common.custom.CustomPacketPayload', 'top.nanhaiblog.slcattrafficlights.network.LegacyPayload'
+        replace 'net.minecraft.network.codec.StreamCodec', 'top.nanhaiblog.slcattrafficlights.network.LegacyPacketCodec'
+        replace 'CustomPacketPayload', 'LegacyPayload'
+        replace 'StreamCodec<', 'LegacyPacketCodec<'
+        replace 'info.resourceId()', 'info.id()'
+    }
+}

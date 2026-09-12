@@ -5,7 +5,6 @@ group = mod_group
 version = mod_version
 base.archivesName = "${mod_id}-${target.id}"
 java.toolchain.languageVersion = JavaLanguageVersion.of(target.java as int)
-sourceSets.main.java.srcDir(rootProject.file("platform/${target.loader}/src/main/java"))
 sourceSets.main.resources.srcDir(rootProject.file("platform/${target.loader}/src/main/resources"))
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
@@ -18,7 +17,12 @@ def metadata = [mod_id: mod_id, mod_version: mod_version, mod_name: mod_name, mo
                 api_version: target.apiVersion ?: '']
 tasks.named('processResources', ProcessResources) {
     inputs.properties(metadata)
+    inputs.property('signalLegacyModelTests', providers.gradleProperty('signalLegacyModelTests').isPresent())
+    inputs.property('signalNetworkTests', providers.gradleProperty('signalNetworkTests').isPresent())
+    inputs.property('signalClientTests', providers.gradleProperty('signalClientTests').isPresent())
+    inputs.property('signalGameTests', providers.gradleProperty('signalGameTests').isPresent())
     filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) { expand(metadata) }
+    if (target.id == '26.1-fabric') filesMatching('slcattrafficlights.accesswidener') { filter { line -> line.replace('v2 named', 'v2 official') } }
 }
 tasks.withType(Jar).configureEach {
     from(rootProject.file('licenses')) { into 'META-INF/licenses' }
@@ -39,4 +43,35 @@ tasks.withType(JavaExec).configureEach {
     environment 'TMP', localTemp
     environment 'APPDATA', "${localHome}/AppData/Roaming"
     environment 'LOCALAPPDATA', "${localHome}/AppData/Local"
+}
+
+// 只在真实 API 差异处使用条件编译，业务规则不引入目标判断。
+stonecutter {
+    constants['neoforge'] = target.loader == 'neoforge'
+    constants['fabric'] = target.loader == 'fabric'
+}
+
+apply from: rootProject.file('build-logic/resources.gradle')
+
+// 全目标运行同一套业务检查入口，避免复制测试或被 Gradle 误识别为无测试。
+tasks.register('verifyControlRules', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
+    mainClass = 'top.nanhaiblog.slcattrafficlights.TimingChecks'
+}
+tasks.named('test') { exclude '**/*Checks.class' }
+tasks.named('check') { dependsOn 'verifyControlRules' }
+
+
+
+apply from: rootProject.file('build-logic/version-api.gradle')
+
+apply from: rootProject.file('build-logic/legacy-render.gradle')
+
+// 发布包的访问声明必须与当前目标的编译声明一致。
+if (target.loader == 'fabric' && target.minecraft in ['1.20.1', '1.20.4', '1.21.1']) {
+    tasks.named('processResources') {
+    inputs.property('signalLegacyModelTests', providers.gradleProperty('signalLegacyModelTests').isPresent())
+        doLast { new File(destinationDir, 'slcattrafficlights.accesswidener').text = rootProject.file('platform/fabric/slcattrafficlights-legacy.accesswidener').getText('UTF-8') }
+    }
 }

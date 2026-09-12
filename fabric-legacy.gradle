@@ -9,3 +9,15 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${target.apiVersion}"
 }
 apply from: rootProject.file('build-logic/fabric-runs.gradle')
+
+loom { accessWidenerPath = rootProject.file(target.minecraft == "1.21.11" ? "platform/fabric/src/main/resources/slcattrafficlights.accesswidener" : "platform/fabric/slcattrafficlights-legacy.accesswidener") }
+
+apply from: rootProject.file('build-logic/fabric-checks.gradle')
+
+apply from: rootProject.file('build-logic/fabric-game-checks.gradle')
+
+apply from: rootProject.file('build-logic/legacy-game-checks.gradle')
+
+apply from: rootProject.file('build-logic/legacy-client-checks.gradle')
+
+apply from: rootProject.file('build-logic/network-checks.gradle')

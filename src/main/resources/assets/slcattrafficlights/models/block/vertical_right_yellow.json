@@ -1,0 +1,8 @@
+{
+  "parent": "slcattrafficlights:block/vertical",
+  "textures": {
+    "lamp0": "slcattrafficlights:block/off",
+    "lamp1": "slcattrafficlights:block/right_yellow",
+    "lamp2": "slcattrafficlights:block/off"
+  }
+}

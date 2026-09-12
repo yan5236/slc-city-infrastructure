@@ -1,0 +1,40 @@
+// 基准回归直接复用原检查入口，测试源码仅在显式请求时进入开发运行。
+if (target.id == '1.21.11-neoforge') {
+    sourceSets.test.java.srcDir(rootProject.file('src/test/java'))
+    if (providers.gradleProperty('signalGameTests').isPresent()) {
+        sourceSets.main.java.srcDir(rootProject.file('src/gameTest/java'))
+    }
+    if (providers.gradleProperty('signalClientTests').isPresent()) {
+        sourceSets.main.java.srcDir(rootProject.file('src/clientTest/java'))
+        neoForge.runs.client.gameDirectory = project.file('build/client-tests')
+    }
+    neoForge.runs {
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+        }
+    }
+}
+
+// 26.1 使用同一组服务端断言，仅生成版本 API 更名后的测试源码。
+if (target.id == '26.1-neoforge' && providers.gradleProperty('signalGameTests').isPresent()) {
+    def generated = layout.buildDirectory.dir('generated/gameChecks26')
+    def prepare = tasks.register('prepareGameChecks26') {
+        inputs.dir(rootProject.file('src/gameTest/java'))
+        outputs.dir(generated)
+        doLast {
+            project.sync { from rootProject.file('src/gameTest/java'); into generated }
+            project.fileTree(generated).matching { include '**/*.java' }.each { file ->
+                file.setText(file.getText('UTF-8').replace('.displayClientMessage(', '.sendSystemMessage('), 'UTF-8')
+            }
+        }
+    }
+    sourceSets.main.java.srcDir(generated)
+    tasks.named('compileJava') { dependsOn prepare }
+    neoForge.runs {
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+        }
+    }
+}

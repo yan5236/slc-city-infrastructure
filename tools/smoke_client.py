@@ -1,6 +1,7 @@
 """运行单个真实开发客户端，按日志确认启动并在完成检查后关闭专属进程树。"""
 import argparse
 import json
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -28,7 +29,7 @@ def run_client(target_id, timeout):
                 text = log_path.read_text(encoding="utf-8", errors="replace")
                 if game_log.exists() and game_log.stat().st_mtime >= started:
                     text += game_log.read_text(encoding="utf-8", errors="replace")
-                loaded = "SLCAT_SKELETON_LOADED" in text and "environment=client" in text
+                loaded = re.search(r"(?:- slcattrafficlights\s+[0-9]|[0-9]\.[0-9]\.[0-9] \(slcattrafficlights\))", text) is not None
                 graphics_ready = "Created:" in text and "atlas" in text
                 if loaded and graphics_ready:
                     time.sleep(8)

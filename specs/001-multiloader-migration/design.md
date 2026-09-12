@@ -1,6 +1,6 @@
 # 技术设计：独立项目多版本多加载器迁移
 
-状态：2026-09-11 用户已授权拉取模板、配置版本并搭建 P1 骨架；业务迁移未授权。
+状态：2026-09-11 用户已授权从固定模板完整移植，要求机制、行为、模型与素材保持一致。骨架修复已提交 3cef41f；八目标完整移植及本地验收已完成：构建、同源规则和游戏测试、真实客户端、联机分块传输、磁盘重载、视觉对照及正常发布包检查通过。
 
 ## 1. 概述与证据
 
@@ -11,7 +11,7 @@
 - 已查看原 README、ARCHITECTURE、SECURITY、STYLE 及关键代码；主源码 58 个 Java 文件。
 - 2026-09-11 重新执行 gradlew.bat build --console=plain：构建、Catalog checks、Timing checks 通过。
 - 同日 python -X utf8 tools/verify_resources.py：14 方块、15 物品、26,296 状态映射、5,210 模型及纹理通过。
-- 本轮未重跑 GameTest、客户端与多人验收。原 VERIFICATION 文档是历史证据。
+- 上述是规划时的基线快照。完整迁移阶段已逐目标重跑 GameTest、客户端及独立联机；最新实测见新工程 docs/VERIFICATION.md。
 - JDK 包内 release：Azul Zulu、Java 25.0.4.1、Windows x86_64；已在 P1 解压并运行 java/javac 25.0.4.1，Gradle 9.2.1 与八目标构建通过；未额外校验供应商签名。
 
 ## 2. Why：取舍
@@ -195,6 +195,12 @@ Fabric 不能仅删除 NeoForge loader 字段而丢失照明；资源转换和�
 
 ## 9. 本轮骨架落实（2026-09-11）
 
-用户本轮明确授权拉取模板、配置对应版本并搭建骨架。按关联方案落实 Stonecutter 与两种原生构建工具，不重复开启选型讨论。实际模板提交见 TEMPLATE.md；目标精确版本见 targets.json。跨加载器联机、旧存档额外兼容和发布范围仍在迁移前确认，不阻塞无业务骨架。
+用户最初明确授权拉取模板、配置对应版本并搭建骨架；骨架提交后又明确授权完整移植。按关联方案落实 Stonecutter 与两种原生构建工具，不重复开启选型讨论。实际模板提交见 TEMPLATE.md；目标精确版本见 targets.json。跨加载器混连、正式玩家存档升级/降级和远端发布作为额外范围保留，本次实现与验收原有功能及序列化机制。
 
 Gradle 用户目录固定使用 E:/gr123；JDK 25 解压在新工程 .local/jdks，Java 17 复用 E 盘，Java 21 复用 G 盘。启动器在 JVM 启动前设置非 C 盘临时目录与用户目录，只改变子进程环境。依赖通过本机代理访问官方源，不设置镜像。
+
+## 10. 实际移植边界（2026-09-12）
+
+共享业务位于 src/main/java；平台代码也进入 Stonecutter 源集，以免平台外部源集漏掉版本条件。storage 处理 SavedData、NBT 与 ValueInput/Output 分界；SignalFaceGeometry 复用像素裁切，SignalGeometrySink 连接旧即时渲染和新延迟提交。模型与 PNG 的规范来源不修改，生成目录承担资源格式转换。
+
+1.20.4/1.21.1 原生 Screen.render 会重复画背景，版本适配只关闭这次调用；其它页面布局沿用原实现。旧精灵 UV 用原生边界插值以消除 getU 单位差异。具体模块契约见 docs/ARCHITECTURE.md，运行和视觉证据见 docs/VERIFICATION.md。

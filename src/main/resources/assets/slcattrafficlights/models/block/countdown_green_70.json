@@ -1,0 +1,7 @@
+{
+  "parent": "slcattrafficlights:block/countdown",
+  "textures": {
+    "digit0": "slcattrafficlights:block/digit_green_7",
+    "digit1": "slcattrafficlights:block/digit_green_0"
+  }
+}

@@ -1,0 +1,73 @@
+// 单一来源资源按目标生成；只有加载器格式变化才转换，原 PNG 与模型工程不改写。
+def sourceResources = rootProject.file('src/main/resources')
+def generatedResources = layout.buildDirectory.dir('generated/modResources')
+def generateResources = tasks.register('generateModResources') {
+    inputs.dir(sourceResources)
+    inputs.property('loader', target.loader)
+    inputs.property('minecraft', target.minecraft)
+    outputs.dir(generatedResources)
+    doLast {
+        def output = generatedResources.get().asFile
+        project.sync {
+            from sourceResources; into output; exclude '**/*.bbmodel'
+            if (target.minecraft in ['1.20.1', '1.20.4']) {
+                // 数据目录从 1.21 起改为单数；只改生成路径，内容仍来自同一资源。
+                eachFile { entry ->
+                    if (entry.path.startsWith('data/')) entry.path = entry.path.replace('/loot_table/', '/loot_tables/').replace('/tags/block/', '/tags/blocks/')
+                }
+                includeEmptyDirs = false
+            }
+        }
+        if (target.loader != 'fabric') {
+            if (target.minecraft == '1.21.1') {
+                // 旧版在原生烘焙完成后包装结果，不使用新版几何加载器接口。
+                project.fileTree(new File(output, 'assets/slcattrafficlights/models')).matching { include '**/*.json' }.each { file ->
+                    def model = new groovy.json.JsonSlurper().parse(file)
+                    if (model.remove('loader') != null) file.setText(groovy.json.JsonOutput.toJson(model), 'UTF-8')
+                }
+            }
+            return
+        }
+        def models = new File(output, 'assets/slcattrafficlights/models')
+        def parser = new groovy.json.JsonSlurper()
+        def cache = [:]
+        // 解析本命名空间父模型，纹理继承与平移累计后仍交由游戏完成面烘焙。
+        Closure resolve
+        resolve = { String name ->
+            if (cache.containsKey(name)) return cache[name]
+            def value = parser.parse(new File(models, name + '.json'))
+            def parent = value.parent?.startsWith('slcattrafficlights:') ? resolve(value.parent.split(':', 2)[1]) : [:]
+            def translation = [0.0, 0.0, 0.0]
+            if (parent.translation) translation = parent.translation.collect { it }
+            if (value.transform) {
+                if (value.transform.keySet() != ['translation'] as Set) throw new GradleException("Unsupported model transform: ${name}")
+                (0..2).each { axis -> translation[axis] += value.transform.translation[axis] }
+            }
+            def result = [elements: value.elements ?: parent.elements, textures: (parent.textures ?: [:]) + (value.textures ?: [:]), translation: translation]
+            cache[name] = result
+            return result
+        }
+        def files = project.fileTree(models).matching { include '**/*.json' }.files
+        // 先解析所有输入，再写输出，避免父模型被转换后重复应用位移。
+        files.each { file -> resolve(models.toPath().relativize(file.toPath()).toString().replace('\\', '/').replaceAll(/\.json$/, '')) }
+        files.each { file ->
+            def value = parser.parse(file)
+            def name = models.toPath().relativize(file.toPath()).toString().replace('\\', '/').replaceAll(/\.json$/, '')
+            def resolved = cache[name]
+            value.remove('loader'); value.remove('render_type')
+            if (value.remove('transform') != null) {
+                if (!resolved.elements) throw new GradleException("Missing transformed geometry: ${name}")
+                value.elements = parser.parseText(groovy.json.JsonOutput.toJson(resolved.elements))
+                value.textures = resolved.textures
+                value.parent = 'minecraft:block/block'
+                value.elements.each { element ->
+                    ['from', 'to'].each { point -> (0..2).each { axis -> element[point][axis] += resolved.translation[axis] * 16 } }
+                    if (element.rotation?.origin) (0..2).each { axis -> element.rotation.origin[axis] += resolved.translation[axis] * 16 }
+                }
+            }
+            file.setText(groovy.json.JsonOutput.toJson(value), 'UTF-8')
+        }
+    }
+}
+sourceSets.main.resources.setSrcDirs([generatedResources, rootProject.file("platform/${target.loader}/src/main/resources")])
+tasks.named('processResources') { dependsOn generateResources }

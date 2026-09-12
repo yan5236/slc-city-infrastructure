@@ -1,0 +1,10 @@
+{
+  "parent": "slcattrafficlights:block/vertical_uturn_red",
+  "transform": {
+    "translation": [
+      0,
+      0,
+      0.746875
+    ]
+  }
+}

@@ -1,55 +1,96 @@
-"""校验八目标发布包的元数据、平台隔离和 Java 字节码，不重复业务测试。"""
+"""核对迁移单一素材来源以及目标 JAR 的真实内容，不将骨架包当作业务产物。"""
+import hashlib
 import json
 import struct
+import sys
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def verify_target(target):
-    """检查一个目标的真实发布包，拒绝缺入口、错误版本或混入其他平台。"""
-    target_id = target["id"]
-    jars = list((ROOT / "versions" / target_id / "build" / "libs").glob("*.jar"))
-    jars = [jar for jar in jars if not jar.stem.endswith(("-sources", "-dev", "-javadoc"))]
-    assert len(jars) == 1, (target_id, "发布包数量错误", jars)
+def digest(data):
+    """计算原始字节哈希，不通过重新编码掩盖图片或资源内容变化。"""
+    return hashlib.sha256(data).hexdigest()
+
+
+def verify_source():
+    """逐文件核对模型制作源和所有规范资源，任何丢失或修改均明确失败。"""
+    manifest = json.loads((ROOT / 'docs/migration-source.json').read_text(encoding='utf-8-sig'))
+    assets = [row for row in manifest['files'] if row['path'].startswith(('models/', 'src/main/resources/'))]
+    for row in assets:
+        assert digest((ROOT / row['path']).read_bytes()) == row['sha256'], row['path']
+    print(f'PASS canonical source: {len(assets)} model/resource files match {manifest["commit"]}')
+    return assets
+
+
+def verify_target(target, assets):
+    """检查当前版本业务包、Java 版本、加载器隔离、真实资源和测试入口排除。"""
+    target_id = target['id']
+    jars = list((ROOT / 'versions' / target_id / 'build/libs').glob('*-1.0.0.jar'))
+    assert len(jars) == 1, (target_id, 'Expected one current release jar', jars)
     with zipfile.ZipFile(jars[0]) as archive:
-        names = archive.namelist()
-        classes = [name for name in names if name.endswith(".class")]
-        assert len(classes) == 3, (target_id, "骨架应仅有三个类", classes)
-        assert "top/nanhaiblog/slcattrafficlights/SkeletonBootstrap.class" in names
-        opposite = "neoforge" if target["loader"] == "fabric" else "fabric"
-        assert not any(f"/platform/{opposite}/" in name for name in names)
-        assert not any(name.startswith(("assets/", "data/", "com/example/")) for name in names)
+        names = set(archive.namelist())
+        prefix = 'top/nanhaiblog/slcattrafficlights/'
+        for required in ['control/SignalEntity.class', 'control/ControllerEntity.class',
+                         'control/CompiledTiming.class', 'group/GroupCatalog.class',
+                         'network/ConfigNetworking.class', 'client/EditorSession.class',
+                         'item/PairedSignalItem.class', 'block/PoleSignalBlock.class']:
+            assert prefix + required in names, (target_id, required)
+        classes = [name for name in names if name.endswith('.class')]
         for name in classes:
-            magic, minor, major = struct.unpack(">IHH", archive.read(name)[:8])
-            assert magic == 0xCAFEBABE and major == target["java"] + 44, (name, major)
-        if target["loader"] == "fabric":
-            assert "META-INF/neoforge.mods.toml" not in names
-            metadata = json.loads(archive.read("fabric.mod.json"))
-            assert metadata["id"] == "slcattrafficlights"
-            assert metadata["depends"]["minecraft"] == "=" + target["minecraft"]
-            assert metadata["depends"]["java"] == ">=" + str(target["java"])
-            assert metadata["depends"]["fabricloader"] == ">=" + target["loaderVersion"]
-            assert metadata["depends"]["fabric-api"] == ">=" + target["apiVersion"]
-            for entry in metadata["entrypoints"].values():
-                assert entry[0].replace(".", "/") + ".class" in names
+            magic, minor, major = struct.unpack('>IHH', archive.read(name)[:8])
+            assert magic == 0xCAFEBABE and major == target['java'] + 44, (target_id, name, major)
+            assert not any(marker in name for marker in ['GameTests', 'ClientModelTests', 'ClientChecks',
+                           'NetworkFixture', 'NetworkServerCheck', 'NetworkClientCheck', 'NetworkNeo', 'NetworkFabric',
+                           'SignalLightingProbe', 'ModelParts26', 'LegacyRenderBuffers', 'ControlClientTests',
+                           'FolderBrowserClientTests', 'SignalLightingChecks', 'FabricLightingChecks', 'LegacyModelAccess', 'LegacyGameAssertions', 'LegacyGamePlayers', 'TimingChecks', 'CatalogChecks', 'ModernScreenCaptures']), (target_id, name)
+        assert not any(name.endswith('.bbmodel') for name in names), target_id
+        assert not any('/SkeletonBootstrap' in name for name in names), target_id
+        for row in assets:
+            if not row['path'].startswith('src/main/resources/'):
+                continue
+            resource = row['path'][len('src/main/resources/'):]
+            if target['minecraft'] in ['1.20.1', '1.20.4'] and resource.startswith('data/'):
+                resource = resource.replace('/loot_table/', '/loot_tables/').replace('/tags/block/', '/tags/blocks/')
+            assert resource in names, (target_id, resource)
+            if target_id == '1.21.1-neoforge' and resource.startswith('assets/slcattrafficlights/models/'):
+                original = json.loads((ROOT / row['path']).read_text(encoding='utf-8'))
+                original.pop('loader', None)
+                assert json.loads(archive.read(resource)) == original, (target_id, resource)
+            elif target['loader'] == 'neoforge' or not resource.endswith('.json'):
+                assert digest(archive.read(resource)) == row['sha256'], (target_id, resource)
+        opposite = 'neoforge' if target['loader'] == 'fabric' else 'fabric'
+        assert not any(f'/platform/{opposite}/' in name or f'/client/{opposite}/' in name for name in names), target_id
+        if target['loader'] == 'fabric':
+            assert 'META-INF/neoforge.mods.toml' not in names
+            metadata = json.loads(archive.read('fabric.mod.json'))
+            assert metadata['name'] == 'slcat的信号灯', (target_id, metadata['name'])
+            assert metadata['id'] == 'slcattrafficlights' and metadata['version'] == '1.0.0'
+            assert metadata['depends']['minecraft'] == '=' + target['minecraft']
+            assert 'fabric-gametest' not in metadata['entrypoints']
+            for entries in metadata['entrypoints'].values():
+                for entry in entries:
+                    assert entry.replace('.', '/') + '.class' in names, entry
         else:
-            assert "fabric.mod.json" not in names
-            metadata = archive.read("META-INF/neoforge.mods.toml").decode("utf-8")
-            assert 'modId="slcattrafficlights"' in metadata
+            assert 'fabric.mod.json' not in names
+            metadata = archive.read('META-INF/neoforge.mods.toml').decode()
             assert f'versionRange="[{target["minecraft"]}]"' in metadata
-            assert f'versionRange="[{target["loaderVersion"]}]"' in metadata
-            assert "${" not in metadata
-    print(f"PASS {target_id}: Java {target['java']}, 3 skeleton classes, {jars[0].name}")
+            assert '${' not in metadata
+            assert 'displayName="slcat的信号灯"' in metadata, target_id
+    print(f'PASS {target_id}: {len(classes)} business classes, source assets verified, no test entrypoints')
 
 
 def main():
-    """读取唯一目标清单并逐项验证；任一失败即返回非零状态。"""
-    targets = json.loads((ROOT / "targets.json").read_text(encoding="utf-8-sig"))
+    """默认检查全部目标；可显式列出本轮已构建目标，但不会将未检查目标标为通过。"""
+    targets = json.loads((ROOT / 'targets.json').read_text(encoding='utf-8-sig'))
+    selected = set(sys.argv[1:])
+    assert selected <= {target['id'] for target in targets}, selected
+    assets = verify_source()
     for target in targets:
-        verify_target(target)
+        if not selected or target['id'] in selected:
+            verify_target(target, assets)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

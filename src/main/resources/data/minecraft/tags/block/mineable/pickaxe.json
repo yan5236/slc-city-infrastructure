@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "slcattrafficlights:arm_segment",
+    "slcattrafficlights:countdown",
+    "slcattrafficlights:horizontal",
+    "slcattrafficlights:ped_pole",
+    "slcattrafficlights:pedestrian",
+    "slcattrafficlights:pole_base",
+    "slcattrafficlights:pole_segment",
+    "slcattrafficlights:pole_top",
+    "slcattrafficlights:traffic_controller",
+    "slcattrafficlights:vertical",
+    "slcattrafficlights:pedestrian_countdown_top",
+    "slcattrafficlights:pedestrian_countdown_bottom",
+    "slcattrafficlights:double_signal_pole",
+    "slcattrafficlights:pole_signal"
+  ]
+}

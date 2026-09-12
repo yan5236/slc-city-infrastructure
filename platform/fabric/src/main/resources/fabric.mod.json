@@ -3,17 +3,25 @@
   "id": "${mod_id}",
   "version": "${mod_version}",
   "name": "${mod_name}",
-  "description": "Multi-version skeleton; gameplay migration has not started.",
+  "description": "Traffic signals with independent mounting, timing plans and configuration.",
   "license": "${mod_license}",
   "environment": "*",
+  "accessWidener": "slcattrafficlights.accesswidener",
   "entrypoints": {
-    "main": ["top.nanhaiblog.slcattrafficlights.platform.fabric.FabricEntrypoint"],
-    "client": ["top.nanhaiblog.slcattrafficlights.platform.fabric.FabricClientEntrypoint"]
+    "main": [
+      "top.nanhaiblog.slcattrafficlights.platform.fabric.FabricEntrypoint"
+    ],
+    "client": [
+      "top.nanhaiblog.slcattrafficlights.platform.fabric.FabricClientEntrypoint"
+    ]
   },
   "depends": {
     "fabricloader": ">=${loader_version}",
     "minecraft": "=${minecraft}",
     "java": ">=${java_version}",
     "fabric-api": ">=${api_version}"
-  }
+  },
+  "mixins": [
+    "slcattrafficlights.mixins.json"
+  ]
 }

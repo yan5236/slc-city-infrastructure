@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "slcattrafficlights:item/traffic_controller"
+  }
+}

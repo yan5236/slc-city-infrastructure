@@ -1,0 +1,54 @@
+// Fabric 游戏测试复用原断言，仅转换加载器注册方式，正常构建没有这些源码和入口。
+if (target.id in ['1.21.11-fabric', '26.1-fabric'] && providers.gradleProperty('signalGameTests').isPresent()) {
+    def generatedChecks = layout.buildDirectory.dir('generated/gameChecks')
+    def checkNames = ['ControlGameTests', 'DoublePoleGameTests', 'ModernConfigGameTests', 'PlacementGameTests', 'SignalGameTests', 'YellowFlashGameTests']
+    def prepareChecks = tasks.register('prepareGameChecks') {
+        inputs.dir(rootProject.file('src/gameTest/java'))
+        outputs.dir(generatedChecks)
+        doLast {
+            project.sync { from rootProject.file('src/gameTest/java'); into generatedChecks }
+            project.fileTree(generatedChecks).matching { include '**/*.java' }.each { file ->
+                def source = file.getText('UTF-8')
+                source = source.replaceAll(/(?m)^import net\.neoforged\..*\r?\n/, '')
+                source = source.replaceAll(/(?m)^@EventBusSubscriber\([^\n]*\)\r?\n/, '').replace('@SubscribeEvent', '')
+                // 仅移除原总线注册函数，方法体通过平衡花括号截取，不触碰测试断言。
+                def matcher = source =~ /public static void register\w*\([^)]*\)\s*\{/
+                while (matcher.find()) {
+                    int start = matcher.start(), end = matcher.end(), depth = 1
+                    while (depth > 0 && end < source.length()) {
+                        def character = source.charAt(end++)
+                        if (character == '{' as char) depth++
+                        if (character == '}' as char) depth--
+                    }
+                    source = source.substring(0, start) + source.substring(end)
+                    matcher = source =~ /public static void register\w*\([^)]*\)\s*\{/
+                }
+                def name = file.name.replace('.java', '')
+                source = source.replace("private ${name}()", "public ${name}()")
+                def methods = name == 'PlacementGameTests' ? ['verifyArm', 'verifyMount', 'verifyController'] : ['verify']
+                def ticks = name == 'ControlGameTests' ? 400 : name == 'YellowFlashGameTests' ? 160 : 100
+                methods.each { method -> source = source.replace("private static void ${method}(GameTestHelper", "@net.fabricmc.fabric.api.gametest.v1.GameTest(maxTicks = ${ticks}, skyAccess = true)\n    public void ${method}(GameTestHelper") }
+                file.setText(source, 'UTF-8')
+            }
+        }
+    }
+    sourceSets.main.java.srcDir(generatedChecks)
+    tasks.named('compileJava') { dependsOn prepareChecks }
+    loom.runs {
+        gameTestServer {
+            server()
+            runDir('run/gameTestServer')
+            vmArg '-Dfabric-api.gametest'
+            if (providers.gradleProperty('signalTestFilter').isPresent()) vmArg "-Dfabric-api.gametest.filter=${providers.gradleProperty('signalTestFilter').get()}"
+            vmArg "-Dfabric-api.gametest.report-file=${project.file('build/gametest-results.xml').absolutePath}"
+        }
+    }
+    tasks.named('processResources') {
+        doLast {
+            def file = new File(destinationDir, 'fabric.mod.json')
+            def metadata = new groovy.json.JsonSlurper().parse(file)
+            metadata.entrypoints['fabric-gametest'] = checkNames.collect { 'top.nanhaiblog.slcattrafficlights.' + it }
+            file.setText(groovy.json.JsonOutput.toJson(metadata), 'UTF-8')
+        }
+    }
+}

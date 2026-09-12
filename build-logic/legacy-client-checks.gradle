@@ -1,0 +1,75 @@
+apply from: rootProject.file('build-logic/legacy-render-checks.gradle')
+// 旧版先复用全部模型和像素断言；动态几何及 GUI 由独立客户端检查覆盖。
+if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProperty('signalLegacyModelTests').isPresent()) {
+    def generated = layout.buildDirectory.dir('generated/legacyClientChecks')
+    def prepare = tasks.register('prepareLegacyClientChecks') {
+        inputs.dir(rootProject.file('src/clientTest/java'))
+        inputs.dir(rootProject.file('src/legacyClientTest/java'))
+        inputs.dir(rootProject.file('src/legacyFabricClientTest/java'))
+        inputs.property('target', target.id)
+        inputs.file(rootProject.file('build-logic/legacy-render-checks.gradle'))
+        outputs.dir(generated)
+        doLast {
+            project.sync {
+                from(rootProject.file('src/clientTest/java')) { include '**/ClientModelTests.java', '**/SignalLightingChecks.java' }
+                from rootProject.file('src/legacyClientTest/java')
+                if (target.loader == 'fabric') from rootProject.file('src/legacyFabricClientTest/java')
+                into generated
+            }
+            project.fileTree(generated).matching { include '**/*.java' }.each { file ->
+                def source = file.getText('UTF-8').replace('\r\n', '\n')
+                if (file.name in ['ClientModelTests.java', 'SignalLightingChecks.java']) {
+                    source = source.replace('import net.minecraft.client.renderer.block.model.BakedQuad;', 'import top.nanhaiblog.slcattrafficlights.client.LegacyModelAccess.Quad;')
+                        .replace('BakedQuad', 'Quad').replace('import net.minecraft.client.model.geom.builders.UVPair;', '')
+                        .replace('UVPair.unpackU(quad.packedUV(i))', 'quad.u(i)').replace('UVPair.unpackV(quad.packedUV(i))', 'quad.v(i)')
+                        .replace('minecraft.getBlockRenderer()', 'new top.nanhaiblog.slcattrafficlights.client.LegacyModelAccess(minecraft)')
+                        .replace('.getUnitVec3i()', '.getNormal()')
+                    if (target.loader == 'neoforge') source = source.replace('quad.hasAmbientOcclusion()', 'quad.nativeQuad().hasAmbientOcclusion()')
+                    else source = source.replace('quad.shade() || quad.hasAmbientOcclusion()', 'quad.shade()').replace(' + " ao=" + quad.hasAmbientOcclusion()', '')
+                    if (file.name == 'SignalLightingChecks.java') {
+                        def read = target.loader == 'neoforge' ? 'sprite.getPixelRGBA(0, x, y)' : 'sprite.contents().originalImage.getPixelRGBA(x, y)'
+                        source = source.replace('int pixel = sprite.getPixelRGBA(0, x, y);', 'int abgr = ' + read + ';\n            int pixel = (abgr & 0xff00ff00) | ((abgr & 255) << 16) | ((abgr >>> 16) & 255);')
+                    }
+                }
+                if (target.loader == 'fabric') {
+                    if (file.name == 'SignalLightingProbe.java' && target.minecraft != '1.21.1') {
+                        source = source.replace('SignalLightingProbe.this);', 'SignalLightingProbe.this, getEmitter());')
+                    }
+                    if (file.name == 'ClientModelTests.java') source = source.replace('        int litFaces = 0;', '        net.fabricmc.fabric.impl.client.indigo.renderer.render.SignalLightingProbe.verify(model.model(), state);\n        int litFaces = 0;')
+                    source = source.replaceAll(/(?m)^import net\.neoforged\..*\r?\n/, '')
+                        .replaceAll(/(?m)^@EventBusSubscriber\([^\n]*\)\r?\n/, '').replace('@SubscribeEvent', '')
+                        .replace('ClientTickEvent.Post event', 'Object event')
+                }
+                file.setText(source, 'UTF-8')
+            }
+            adaptLegacyRenderChecks(generated.get().asFile)
+            if (target.loader == 'fabric') {
+                def entry = new File(generated.get().asFile, 'top/nanhaiblog/slcattrafficlights/LegacyClientChecks.java')
+                entry.setText('''package top.nanhaiblog.slcattrafficlights;
+/** 将同源模型断言接入真实旧版客户端。 */
+public final class LegacyClientChecks implements net.fabricmc.api.ClientModInitializer {
+    /** 等待图集完成后执行检查并关闭专用客户端。 */
+    public void onInitializeClient() {
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            try { ClientModelTests.tick(null); top.nanhaiblog.slcattrafficlights.client.ModernScreenCaptures.tick(null); top.nanhaiblog.slcattrafficlights.client.ModernScreenCaptures.frame(null); } catch (Exception error) { throw new IllegalStateException(error); }
+        });
+    }
+}
+''', 'UTF-8')
+            }
+        }
+    }
+    sourceSets.main.java.srcDir(generated)
+    tasks.named('compileJava') { dependsOn prepare }
+    if (target.loader == 'fabric') {
+        loom.runs.client.runDir('build/legacy-client-tests')
+        tasks.named('processResources') {
+            doLast {
+                def file = new File(destinationDir, 'fabric.mod.json')
+                def metadata = new groovy.json.JsonSlurper().parse(file)
+                metadata.entrypoints.client.add('top.nanhaiblog.slcattrafficlights.LegacyClientChecks')
+                file.setText(groovy.json.JsonOutput.toJson(metadata), 'UTF-8')
+            }
+        }
+    } else neoForge.runs.client.gameDirectory = project.file('build/legacy-client-tests')
+}

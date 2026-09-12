@@ -1,6 +1,7 @@
 """按已获授权的 EULA 运行独立测试服务端，验证世界启动后正常发送 stop。"""
 import argparse
 import json
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -38,7 +39,7 @@ def run_server(target_id, timeout):
         try:
             while time.time() - started < timeout:
                 text = log_path.read_text(encoding="utf-8", errors="replace")
-                if "SLCAT_SKELETON_LOADED" in text and "Done (" in text:
+                if re.search(r"(?:- slcattrafficlights\s+[0-9]|[0-9]\.[0-9]\.[0-9] \(slcattrafficlights\))", text) and "Done (" in text:
                     assert "environment=client" not in text, "独立服务端错误加载了客户端入口"
                     process.stdin.write(b"stop\n")
                     process.stdin.flush()

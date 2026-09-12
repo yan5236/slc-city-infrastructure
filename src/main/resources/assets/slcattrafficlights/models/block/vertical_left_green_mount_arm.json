@@ -1,0 +1,10 @@
+{
+  "parent": "slcattrafficlights:block/vertical_left_green",
+  "transform": {
+    "translation": [
+      0,
+      0,
+      0.78125
+    ]
+  }
+}

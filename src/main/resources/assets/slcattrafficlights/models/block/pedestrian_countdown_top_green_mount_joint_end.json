@@ -1,0 +1,10 @@
+{
+  "parent": "slcattrafficlights:block/pedestrian_countdown_top_green",
+  "transform": {
+    "translation": [
+      0,
+      0,
+      0.746875
+    ]
+  }
+}

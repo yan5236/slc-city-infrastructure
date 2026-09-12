@@ -1,0 +1,99 @@
+// 联机回归仅显式启用，独立客户端通过生产收发器完成方案编辑。
+if (providers.gradleProperty('signalNetworkTests').isPresent()) {
+    def generated = layout.buildDirectory.dir('generated/networkChecks')
+    def prepare = tasks.register('prepareNetworkChecks') {
+        inputs.dir(rootProject.file('src/networkTest/java'))
+        inputs.property('loader', target.loader)
+        outputs.dir(generated)
+        doLast {
+            project.sync { from rootProject.file('src/networkTest/java'); into generated }
+            def root = new File(generated.get().asFile, 'top/nanhaiblog/slcattrafficlights')
+            if (target.loader == 'fabric') {
+                new File(root, 'NetworkFabricEntry.java').setText('''package top.nanhaiblog.slcattrafficlights;
+/** 将独立联机夹具接到实际服务器生命周期。 */
+public final class NetworkFabricEntry implements net.fabricmc.api.ModInitializer {
+    /** 只在专用回归构建注册。 */
+    public void onInitialize() { net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(NetworkServerCheck::tick); }
+}
+''', 'UTF-8')
+                new File(root, 'client/NetworkFabricClientEntry.java').setText('''package top.nanhaiblog.slcattrafficlights.client;
+/** 将真实网络客户端断言接入客户端循环。 */
+public final class NetworkFabricClientEntry implements net.fabricmc.api.ClientModInitializer {
+    /** 生产接收器完成处理后观察实际页面会话。 */
+    public void onInitializeClient() { net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> NetworkClientCheck.tick()); }
+}
+''', 'UTF-8')
+            } else {
+                new File(root, 'NetworkNeoEntry.java').setText('''package top.nanhaiblog.slcattrafficlights;
+/** 联机回归专用服务端事件入口。 */
+@net.neoforged.fml.common.EventBusSubscriber(modid="slcattrafficlights")
+public final class NetworkNeoEntry {
+    /** 只连接测试夹具，不改变生产事件分派。 */
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) { NetworkServerCheck.tick(event.getServer()); }
+}
+''', 'UTF-8')
+                new File(root, 'client/NetworkNeoClientEntry.java').setText('''package top.nanhaiblog.slcattrafficlights.client;
+/** 联机回归专用客户端事件入口。 */
+@net.neoforged.fml.common.EventBusSubscriber(modid="slcattrafficlights", value=net.neoforged.api.distmarker.Dist.CLIENT)
+public final class NetworkNeoClientEntry {
+    /** 真实网络接收后的页面状态在客户端线程检查。 */
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) { NetworkClientCheck.tick(); }
+}
+''', 'UTF-8')
+            }
+        }
+    }
+    sourceSets.main.java.srcDir(generated)
+    tasks.named('compileJava') { dependsOn prepare }
+    def port = providers.gradleProperty('signalNetworkPort').getOrElse('25585')
+    if (target.loader == 'fabric') {
+        loom.runs {
+            networkServer { server(); runDir('build/network-server'); programArgs('--nogui') }
+            networkClient { client(); runDir('build/network-client'); programArgs('--quickPlayMultiplayer', "127.0.0.1:${port}") }
+        }
+        tasks.named('processResources') {
+            doLast {
+                def file = new File(destinationDir, 'fabric.mod.json')
+                def metadata = new groovy.json.JsonSlurper().parse(file)
+                metadata.entrypoints.main.add('top.nanhaiblog.slcattrafficlights.NetworkFabricEntry')
+                metadata.entrypoints.client.add('top.nanhaiblog.slcattrafficlights.client.NetworkFabricClientEntry')
+                file.setText(groovy.json.JsonOutput.toJson(metadata), 'UTF-8')
+            }
+        }
+    } else {
+        neoForge.runs {
+            networkServer { server(); gameDirectory = project.file('build/network-server'); programArgument '--nogui' }
+            networkClient { client(); gameDirectory = project.file('build/network-client'); programArgument '--quickPlayMultiplayer'; programArgument "127.0.0.1:${port}" }
+        }
+    }
+    tasks.register('prepareNetworkLaunches') {
+        def runs = ['Server', 'Client'].collect { tasks.named('runNetwork' + it).get() }
+        runs.each { run -> dependsOn run.taskDependencies.getDependencies(run) }
+        doLast {
+            def launch = [:]
+            runs.each { run ->
+                def side = run.name.endsWith('Server') ? 'server' : 'client'
+                if (target.loader == 'neoforge') {
+                    run.classpath(run.classpathProvider)
+                    run.environment.putAll(run.environmentProperty.get())
+                    run.workingDir = run.gameDirectory.get().asFile
+                }
+                run.workingDir = project.file('build/network-' + side)
+                run.executable = run.javaLauncher.get().executablePath.asFile.absolutePath
+                // JavaExec 在执行时才组装完整命令；独立进程必须显式保留 JVM 参数和运行类路径。
+                def command = [run.executable]
+                command.addAll(run.allJvmArgs.collect { it.toString() })
+                if (!run.classpath.empty) command.addAll(['-classpath', run.classpath.asPath])
+                if (run.mainClass.present) command.add(run.mainClass.get())
+                command.addAll(run.args.collect { it.toString() })
+                command.addAll(run.argumentProviders.collectMany { provider -> provider.asArguments().collect { it.toString() } })
+                launch[side] = [command: command, directory: run.workingDir.absolutePath,
+                    environment: run.environment.findAll { key, value -> key in ['JAVA_TOOL_OPTIONS', 'APPDATA', 'LOCALAPPDATA', 'TMP', 'TEMP', 'TMPDIR', 'USERPROFILE'] }]
+            }
+            rootProject.file(".local/network-launch-${target.id}.json").setText(groovy.json.JsonOutput.toJson(launch), 'UTF-8')
+        }
+    }
+
+}
