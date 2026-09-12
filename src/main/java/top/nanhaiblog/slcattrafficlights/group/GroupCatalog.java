@@ -38,7 +38,7 @@ public final class GroupCatalog {
             if (!validateName(c.name()).equals(c.name()) || c.revision() < 0 || c.revision() > revision || categories.putIfAbsent(c.id(), c) != null)
                 throw new IllegalArgumentException("Invalid category");
         }
-        if (!categories.containsKey(UNCATEGORIZED) || !categories.get(UNCATEGORIZED).name().equals("未分类")
+        if (!categories.containsKey(UNCATEGORIZED)
                 || categories.values().stream().map(Category::name).distinct().count() != categories.size())
             throw new IllegalArgumentException("Invalid categories");
         Set<String> groupNames = new HashSet<>();
@@ -107,7 +107,7 @@ public final class GroupCatalog {
     /** 网络层验证玩家令牌后调用；历史引用组要求显式确认。 */
     public void deleteGroup(UUID id, long expected, boolean confirmed, long time) {
         Group old = requireGroup(id, expected);
-        if (old.everReferenced() && !confirmed) throw new IllegalArgumentException("请确认删除灯组");
+        if (old.everReferenced() && !confirmed) throw new IllegalArgumentException("error.slcattrafficlights.confirm_delete");
         groups.remove(id); deletions.put(id, new Deletion(id, time, ++revision));
     }
     /** 先预留本批不冲突原名，再分配序号，完整计算成功才提交合并。 */
@@ -117,10 +117,10 @@ public final class GroupCatalog {
         editableCategory(prepared.category(), prepared.revision());
         var moving = groups.values().stream().filter(g -> g.categoryId().equals(prepared.category())).toList();
         if (moving.size() != prepared.originals().size() || moving.stream().anyMatch(g -> !g.equals(prepared.originals().get(g.id()))))
-            throw new IllegalArgumentException("分类中的灯组已变化，请重试");
+            throw new IllegalArgumentException("error.slcattrafficlights.category_groups_changed");
         Set<String> names = new HashSet<>();
         groups.values().stream().filter(g -> g.categoryId().equals(UNCATEGORIZED)).forEach(g -> names.add(g.name()));
-        for (var group : moving) if (!names.add(prepared.names().get(group.id()))) throw new IllegalArgumentException("未分类名称已变化，请重试");
+        for (var group : moving) if (!names.add(prepared.names().get(group.id()))) throw new IllegalArgumentException("error.slcattrafficlights.uncategorized_changed");
         for (var group : moving) groups.put(group.id(), new Group(group.id(), prepared.names().get(group.id()), UNCATEGORIZED,
                 group.revision() + 1, group.everReferenced()));
         categories.remove(prepared.category()); revision++;
@@ -138,39 +138,39 @@ public final class GroupCatalog {
     /** 名称按码点计长，拒绝控制符、格式码、换行及孤立代理项。 */
     public static String validateName(String raw) {
         if (raw.codePoints().anyMatch(c -> Character.isISOControl(c) || Character.getType(c) == Character.FORMAT || c == 0x2028 || c == 0x2029))
-            throw new IllegalArgumentException("名称不能包含控制字符");
+            throw new IllegalArgumentException("error.slcattrafficlights.name_controls");
         String name = raw.strip(); int count = name.codePointCount(0, name.length());
         if (count < 1 || count > 64 || name.codePoints().anyMatch(c -> Character.isISOControl(c)
                 || Character.getType(c) == Character.FORMAT || Character.getType(c) == Character.SURROGATE
-                || c == 0x2028 || c == 0x2029)) throw new IllegalArgumentException("名称须为 1–64 个可见字符");
+                || c == 0x2028 || c == 0x2029)) throw new IllegalArgumentException("error.slcattrafficlights.name_length");
         return name;
     }
     /** 验证目标存在且对象修订匹配，否则保留原数据。 */
     public Group requireGroup(UUID id, long expected) {
         Group value = groups.get(id);
-        if (value == null) throw new IllegalArgumentException("灯组已删除，请刷新");
-        if (value.revision() != expected) throw new IllegalArgumentException("配置已修改，请刷新后重试");
+        if (value == null) throw new IllegalArgumentException("error.slcattrafficlights.group_deleted");
+        if (value.revision() != expected) throw new IllegalArgumentException("error.slcattrafficlights.config_changed");
         return value;
     }
     /** 拒绝悬空分类引用。 */
     private void requireCategory(UUID id) {
-        if (!categories.containsKey(id)) throw new IllegalArgumentException("分类已删除，请刷新");
+        if (!categories.containsKey(id)) throw new IllegalArgumentException("error.slcattrafficlights.category_deleted");
     }
     /** 保留分类不可修改，其他分类要求对象修订匹配。 */
     private Category editableCategory(UUID id, long expected) {
         requireCategory(id); Category old = categories.get(id);
-        if (id.equals(UNCATEGORIZED)) throw new IllegalArgumentException("未分类不可修改");
-        if (old.revision() != expected) throw new IllegalArgumentException("分类已修改，请刷新后重试");
+        if (id.equals(UNCATEGORIZED)) throw new IllegalArgumentException("error.slcattrafficlights.uncategorized_readonly");
+        if (old.revision() != expected) throw new IllegalArgumentException("error.slcattrafficlights.category_changed");
         return old;
     }
     /** 分类全局判重，允许目标自身保留原名。 */
     private void uniqueCategory(String name, UUID except) {
         if (categories.values().stream().anyMatch(c -> !c.id().equals(except) && c.name().equals(name)))
-            throw new IllegalArgumentException("分类名称已存在");
+            throw new IllegalArgumentException("error.slcattrafficlights.category_duplicate");
     }
     /** 灯组只在同分类内判重，跨分类同名合法。 */
     private void uniqueGroup(String name, UUID categoryId, UUID except) {
         if (groups.values().stream().anyMatch(g -> !g.id().equals(except) && g.categoryId().equals(categoryId) && g.name().equals(name)))
-            throw new IllegalArgumentException("该分类已有同名灯组");
+            throw new IllegalArgumentException("error.slcattrafficlights.group_duplicate");
     }
 }

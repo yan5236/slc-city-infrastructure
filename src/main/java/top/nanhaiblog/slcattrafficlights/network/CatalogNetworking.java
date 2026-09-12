@@ -14,11 +14,11 @@ public final class CatalogNetworking {
     /** 依据目录修订返回最多六十四行，并限制实际编码大小。 */
     public static JsonObject page(GroupCatalog catalog, JsonObject data) {
         long expected = data.get("revision").getAsLong();
-        if (expected >= 0 && expected != catalog.revision()) throw new IllegalArgumentException("目录已变化，请刷新");
+        if (expected >= 0 && expected != catalog.revision()) throw new IllegalArgumentException("error.slcattrafficlights.catalog_changed");
         int offset = data.get("offset").getAsInt();
-        if (offset < 0) throw new IllegalArgumentException("分页无效");
+        if (offset < 0) throw new IllegalArgumentException("error.slcattrafficlights.invalid_page");
         String search = data.get("search").getAsString().strip().toLowerCase(Locale.ROOT);
-        if (search.codePointCount(0, search.length()) > 64) throw new IllegalArgumentException("搜索过长");
+        if (search.codePointCount(0, search.length()) > 64) throw new IllegalArgumentException("error.slcattrafficlights.search_length");
         String category = data.get("category").getAsString();
         boolean categories = data.get("categories").getAsBoolean();
         var snapshot = catalog.snapshot();
@@ -32,13 +32,23 @@ public final class CatalogNetworking {
             JsonElement row = JSON.toJsonTree(rows.get(end));
             if (!categories) {
                 var group = (GroupCatalog.Group) rows.get(end);
-                row.getAsJsonObject().addProperty("displayName", catalog.category(group.categoryId()).name() + " / " + group.name());
+                row.getAsJsonObject().add("displayName", groupName(catalog, group));
             }
             int size = row.toString().getBytes(StandardCharsets.UTF_8).length;
             if (bytes + size > 20 * 1024) break;
             page.add(row); bytes += size; end++;
         }
         result.add("rows", page); result.addProperty("next", end < rows.size() ? end : -1); return result;
+    }
+    /** 只传分类身份及原始名称；系统分类和路径格式交给各客户端翻译。 */
+    public static JsonObject groupName(GroupCatalog catalog, GroupCatalog.Group group) {
+        JsonObject result = new JsonObject();
+        if (group != null) {
+            result.addProperty("name", group.name());
+            result.addProperty("categoryId", group.categoryId().toString());
+            result.addProperty("categoryName", catalog.category(group.categoryId()).name());
+        }
+        return result;
     }
     /** 单对象变更不比较目录总修订；删除令牌绑定玩家会话和对象版本。 */
     public static JsonObject mutate(ServerPlayer player, ConfigSessions.Session session, GroupCatalog catalog, JsonObject data) {
@@ -60,16 +70,16 @@ public final class CatalogNetworking {
                     session.deleteExpires = ConfigSessions.now(player) + 1200;
                     result.addProperty("confirmation", session.deleteToken.toString());
                     result.addProperty("message", top.nanhaiblog.slcattrafficlights.control.LoadedControlReferences.contains((net.minecraft.server.level.ServerLevel) player.level(), id)
-                            ? "当前灯组正在被引用，是否继续删除？" : "该灯组可能仍被引用，是否继续删除？");
+                            ? "error.slcattrafficlights.delete_referenced" : "error.slcattrafficlights.delete_maybe_referenced");
                 }
             }
             case "confirmDelete" -> {
                 if (session.deleteToken == null || !session.deleteToken.toString().equals(data.get("confirmation").getAsString())
                         || !Objects.equals(session.deleteGroup, id) || session.deleteRevision != expected
-                        || ConfigSessions.now(player) > session.deleteExpires) throw new IllegalArgumentException("删除确认已失效，请重试");
+                        || ConfigSessions.now(player) > session.deleteExpires) throw new IllegalArgumentException("error.slcattrafficlights.delete_expired");
                 catalog.deleteGroup(id, expected, true, ConfigSessions.now(player)); session.deleteToken = null;
             }
-            default -> throw new IllegalArgumentException("未知目录操作");
+            default -> throw new IllegalArgumentException("error.slcattrafficlights.unknown_catalog");
         }
         result.addProperty("revision", catalog.revision()); return result;
     }

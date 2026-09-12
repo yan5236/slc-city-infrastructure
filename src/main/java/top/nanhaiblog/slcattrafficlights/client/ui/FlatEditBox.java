@@ -1,5 +1,6 @@
 package top.nanhaiblog.slcattrafficlights.client.ui;
 
+import static top.nanhaiblog.slcattrafficlights.client.UiText.text;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -8,7 +9,7 @@ import net.minecraft.network.chat.Component;
 /** 原生输入框的统一背景，字符输入、选择和中文输入法仍由游戏处理。 */
 public final class FlatEditBox extends EditBox {
     /** 保留原生文字内边距，只定制控件视觉。 */
-    public FlatEditBox(Font font, int x, int y, int width) { super(font, x, y, width, 20, Component.literal("输入")); }
+    public FlatEditBox(Font font, int x, int y, int width) { super(font, x, y, width, 20, text("input")); }
     /** 数字框只接受十进制字符，其他输入框继续使用原生中文输入流程。 */
     public void digitsOnly() {
         //? if >=26.1 && fabric {

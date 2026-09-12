@@ -1,5 +1,6 @@
 package top.nanhaiblog.slcattrafficlights.client;
 
+import static top.nanhaiblog.slcattrafficlights.client.UiText.text;
 import java.util.function.Consumer;
 import top.nanhaiblog.slcattrafficlights.control.InteractionRange;
 import net.minecraft.client.gui.GuiGraphics;
@@ -13,14 +14,14 @@ public abstract class ModernScreen extends Screen {
     public final EditorSession session;
     protected int left, top, panelWidth, panelHeight, footer;
     /** 每个页面共享当前设备会话，页面内部独立保存编辑草稿。 */
-    protected ModernScreen(String title, EditorSession session) { super(Component.literal(title)); this.session = session; }
+    protected ModernScreen(Component title, EditorSession session) { super(title); this.session = session; }
     /** 以三百二十乘二百四十为最小布局基准，底栏固定可访问。 */
     @Override protected void init() {
         panelWidth = Math.min(640, width - 16); panelHeight = Math.min(440, height - 16);
         left = (width - panelWidth) / 2; top = (height - panelHeight) / 2; footer = top + panelHeight - 28;
     }
     /** 创建统一外观的文字按钮，坐标由具体页面布局提供。 */
-    protected FlatButton button(String text, int x, int y, int w, boolean accent, Runnable action) {
+    protected FlatButton button(Component text, int x, int y, int w, boolean accent, Runnable action) {
         return addRenderableWidget(new FlatButton(x, y, w, text, accent, action));
     }
     /** 原生输入处理保留中文输入法，草稿在每次输入时同步。 */
@@ -38,7 +39,7 @@ public abstract class ModernScreen extends Screen {
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         Theme.panel(g, left, top, panelWidth, panelHeight, Theme.BACKGROUND);
         g.drawString(font, title, left + 10, top + 12, Theme.TEXT, false);
-        if (!session.error.isEmpty()) g.drawString(font, Theme.elide(font, session.error, panelWidth - 20), left + 10, footer - 12, 0xFFFF9292, false);
+        if (!session.error.isEmpty()) g.drawString(font, Theme.elide(font, UiText.error(session.error).getString(), panelWidth - 20), left + 10, footer - 12, 0xFFFF9292, false);
         super.render(g, mouseX, mouseY, partialTick);
     }
     //? if >=1.20.4 && <1.21.11 {
@@ -63,5 +64,5 @@ public abstract class ModernScreen extends Screen {
     /** 配置过程中世界继续运行，与多人行为一致。 */
     @Override public boolean isPauseScreen() { return false; }
     /** 返回设备页前可使用相同草稿对象，只有最外层关闭才结束编辑。 */
-    protected void refreshPrompt() { minecraft.setScreen(new ConfirmationScreen(this, "刷新将放弃当前设备草稿", session::refresh)); }
+    protected void refreshPrompt() { minecraft.setScreen(new ConfirmationScreen(this, text("refresh_device"), session::refresh)); }
 }

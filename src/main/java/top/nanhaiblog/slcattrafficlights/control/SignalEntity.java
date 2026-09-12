@@ -70,7 +70,7 @@ public final class SignalEntity extends ControlEntity {
     /** 稳定身份保存先验证全部输入，再一次提交显示设置和组引用。 */
     public void configure(UUID id, int flags, boolean flash, SignalPhase phase) {
         var catalog = top.nanhaiblog.slcattrafficlights.group.GroupCatalogStorage.get((net.minecraft.server.level.ServerLevel) level).catalog();
-        if (id != null && catalog.group(id) == null) throw new IllegalArgumentException("灯组已删除，请刷新");
+        if (id != null && catalog.group(id) == null) throw new IllegalArgumentException("error.slcattrafficlights.group_deleted");
         if (controller == null && (!yellowFlash || !flash)) manualPhase = flash ? configuredPhase() : phase;
         boolean restore = yellowFlash && !flash && controller == null;
         groupId = id; migrated = true; this.flags = flags; yellowFlash = flash; configRevision++;

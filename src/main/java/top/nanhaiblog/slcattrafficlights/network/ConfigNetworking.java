@@ -33,7 +33,7 @@ public final class ConfigNetworking {
                 if (data.get("operation").getAsString().equals("deleteCategory") && catalog.snapshot().groups().size() > 512
                         && !session.results.containsKey(request.request())) {
                     if (request.request().equals(session.mutationRequest)) return;
-                    if (session.mutationRequest != null) throw new IllegalArgumentException("目录操作处理中，请稍候");
+                    if (session.mutationRequest != null) throw new IllegalArgumentException("error.slcattrafficlights.catalog_busy");
                     var snapshot = catalog.snapshot();
                     UUID id = UUID.fromString(data.get("id").getAsString()); long revision = data.get("revision").getAsLong();
                     reserveResult(player, session); session.mutationRequest = request.request();
@@ -43,11 +43,11 @@ public final class ConfigNetworking {
                                 ConfigResponse response;
                                 try {
                                     ConfigSessions.get(player).require(player, request.session());
-                                    if (failure != null) throw new IllegalArgumentException("分类合并失败，请刷新后重试");
+                                    if (failure != null) throw new IllegalArgumentException("error.slcattrafficlights.category_merge");
                                     GroupCatalogStorage.get((net.minecraft.server.level.ServerLevel) player.level()).catalog().applyRemoval(prepared);
                                     response = response(session, request.request(), "ok", new JsonObject());
                                 } catch (RuntimeException invalid) {
-                                    JsonObject error = new JsonObject(); error.addProperty("error", "分类或权限已变化，请刷新后重试");
+                                    JsonObject error = new JsonObject(); error.addProperty("error", "error.slcattrafficlights.category_access_changed");
                                     response = response(session, request.request(), "error", error);
                                 }
                                 session.mutationRequest = null; cache(session, request.request(), response, request.action());
@@ -67,7 +67,7 @@ public final class ConfigNetworking {
         if (identity == null) return;
         var sessions = ConfigSessions.get(player); var session = sessions.open(player, pos, identity);
         try { ServerTransport.send(player, response(session, OPEN_REQUEST, "open", device(player, session))); }
-        catch (RuntimeException invalid) { player.displayClientMessage(net.minecraft.network.chat.Component.literal("无法读取配置，请检查存档"), true); }
+        catch (RuntimeException invalid) { player.displayClientMessage(net.minecraft.network.chat.Component.translatable("error.slcattrafficlights.read_config"), true); }
     }
     /** 返回设备快照；柜体方案仅缓存在本会话并由客户端分块拉取。 */
     private static JsonObject device(ServerPlayer player, ConfigSessions.Session session) {
@@ -76,7 +76,7 @@ public final class ConfigNetworking {
         if (entity instanceof ControllerEntity c) {
             session.download = c.plan().encode().getBytes(StandardCharsets.UTF_8);
             if (session.charge() + 48 * 1024 > playerBudget() || ConfigSessions.get(player).charge() > serverBudget()) {
-                session.download = null; throw new IllegalArgumentException("配时超出当前传输预算");
+                session.download = null; throw new IllegalArgumentException("error.slcattrafficlights.plan_budget");
             }
             JsonArray presetIds = new JsonArray();
             var catalog = GroupCatalogStorage.get((net.minecraft.server.level.ServerLevel) player.level()).catalog();
@@ -90,12 +90,12 @@ public final class ConfigNetworking {
             var catalog = GroupCatalogStorage.get((net.minecraft.server.level.ServerLevel) player.level()).catalog(); UUID id = s.groupId();
             data.addProperty("kind", "signal"); data.addProperty("revision", s.configRevision());
             data.addProperty("deviceKind", kind); data.addProperty("group", catalog.group(id) == null ? "" : id.toString());
-            data.addProperty("groupName", catalog.group(id) == null ? "未分配" : catalog.category(catalog.group(id).categoryId()).name() + " / " + catalog.group(id).name());
+            data.add("groupName", CatalogNetworking.groupName(catalog, catalog.group(id)));
             data.addProperty("phase", s.configuredPhase().ordinal()); data.addProperty("flags", s.flags());
             data.addProperty("yellowFlash", s.yellowFlash()); data.addProperty("linked", s.controller() != null);
-            data.addProperty("connection", s.controller() == null ? "未连接控制柜" : "控制柜 " + s.controller().toShortString());
+            data.addProperty("connection", s.controller() == null ? "" : s.controller().toShortString());
             data.addProperty("option", kind == 0 ? state.getValue(SignalBlock.PATTERN).ordinal() : kind == 2 ? state.getValue(CountdownBlock.NUMBER) : 0);
-        } else throw new IllegalArgumentException("设备已移除");
+        } else throw new IllegalArgumentException("error.slcattrafficlights.device_removed");
         return data;
     }
     /** 校验会话后分派请求；同一请求重试返回缓存，失败不提交半份配置。 */
@@ -106,7 +106,7 @@ public final class ConfigNetworking {
             if (session.results.containsKey(request.request())) return session.results.get(request.request());
             if (session.recent.containsKey(request.request())) return session.recent.get(request.request());
             reserveResult(player, session);
-            if (request.action().equals("mutate") && session.mutationRequest != null) throw new IllegalArgumentException("目录操作处理中，请稍候");
+            if (request.action().equals("mutate") && session.mutationRequest != null) throw new IllegalArgumentException("error.slcattrafficlights.catalog_busy");
             JsonObject data = JsonParser.parseString(request.data()).getAsJsonObject();
             JsonObject result = execute(player, session, request.action(), data);
             ConfigResponse response = response(session, request.request(), "ok", result);
@@ -114,7 +114,8 @@ public final class ConfigNetworking {
         } catch (RuntimeException invalid) {
             JsonObject error = new JsonObject();
             error.addProperty("error", invalid instanceof IllegalArgumentException && invalid.getMessage() != null
-                    ? invalid.getMessage().substring(0, Math.min(160, invalid.getMessage().length())) : "配置无效，请刷新后重试");
+                    && invalid.getMessage().matches("error\\.slcattrafficlights\\.[a-z_]+")
+                    ? invalid.getMessage() : "error.slcattrafficlights.invalid_config");
             ConfigResponse response = new ConfigResponse(request.session(), request.request(), "error", error.toString());
             if (session != null) cache(session, request.request(), response, "error"); return response;
         }
@@ -130,7 +131,7 @@ public final class ConfigNetworking {
     /** 执行动作前预留响应缓存，不能先修改目录再因预算不足丢失幂等结果。 */
     private static void reserveResult(ServerPlayer player, ConfigSessions.Session session) {
         if (session.charge() + 48 * 1024 > playerBudget() || ConfigSessions.get(player).charge() + 48 * 1024 > serverBudget())
-            throw new IllegalArgumentException("编辑资源预算已满，请重新打开配置");
+            throw new IllegalArgumentException("error.slcattrafficlights.editor_budget");
     }
     /** 处理分块与目录动作，保存只在提交入口执行。 */
     private static JsonObject execute(ServerPlayer player, ConfigSessions.Session s, String action, JsonObject data) {
@@ -144,14 +145,14 @@ public final class ConfigNetworking {
             }
             case "resolve" -> {
                 UUID id = UUID.fromString(data.get("id").getAsString()); var group = catalog.group(id);
-                result.addProperty("name", group == null ? "未分配" : catalog.category(group.categoryId()).name() + " / " + group.name());
+                result.add("name", CatalogNetworking.groupName(catalog, group));
             }
             case "page" -> { return CatalogNetworking.page(catalog, data); }
             case "mutate" -> { return CatalogNetworking.mutate(player, s, catalog, data); }
             case "refresh" -> { s.upload = null; return device(player, s); }
             case "download" -> {
                 int offset = data.get("offset").getAsInt();
-                if (s.download == null || offset < 0 || offset > s.download.length) throw new IllegalArgumentException("读取位置无效");
+                if (s.download == null || offset < 0 || offset > s.download.length) throw new IllegalArgumentException("error.slcattrafficlights.invalid_offset");
                 int end = Math.min(offset + PlanTransfer.CHUNK_BYTES, s.download.length);
                 result.addProperty("chunk", Base64.getEncoder().encodeToString(Arrays.copyOfRange(s.download, offset, end)));
                 result.addProperty("next", end); result.addProperty("done", end == s.download.length);
@@ -159,13 +160,13 @@ public final class ConfigNetworking {
             }
             case "begin" -> { requireCabinet(player, s, data); s.download = null; s.upload = new PlanTransfer(); }
             case "chunk" -> {
-                if (s.upload == null) throw new IllegalArgumentException("请重新开始保存");
+                if (s.upload == null) throw new IllegalArgumentException("error.slcattrafficlights.restart_save");
                 long remaining = Math.min(playerBudget() - s.charge() - 48 * 1024, serverBudget() - ConfigSessions.get(player).charge() - 48 * 1024);
                 s.upload.append(data.get("sequence").getAsInt(), Base64.getDecoder().decode(data.get("chunk").getAsString()), remaining);
             }
             case "commit" -> {
                 ControllerEntity cabinet = requireCabinet(player, s, data);
-                if (s.upload == null) throw new IllegalArgumentException("请重新开始保存");
+                if (s.upload == null) throw new IllegalArgumentException("error.slcattrafficlights.restart_save");
                 String text = s.upload.finish(data.get("bytes").getAsInt(), data.get("hash").getAsString());
                 TimingPlan plan = TimingPlan.decode(text);
                 GroupCatalog prepared = catalog;
@@ -181,7 +182,7 @@ public final class ConfigNetworking {
                     plan = plan.mapGroups(id -> replacements.getOrDefault(id, id));
                 }
                 GroupCatalog target = prepared;
-                if (plan.groups().stream().anyMatch(id -> target.group(id) == null)) throw new IllegalArgumentException("灯组已删除，请刷新");
+                if (plan.groups().stream().anyMatch(id -> target.group(id) == null)) throw new IllegalArgumentException("error.slcattrafficlights.group_deleted");
                 if (prepared != catalog) storage.replace(prepared);
                 try { cabinet.configure(plan, data.get("running").getAsBoolean(), data.get("yellowFlash").getAsBoolean()); }
                 catch (RuntimeException invalid) { if (prepared != catalog) storage.replace(catalog); throw invalid; }
@@ -189,27 +190,27 @@ public final class ConfigNetworking {
             }
             case "signal" -> { saveSignal(player, s, data, catalog); result.addProperty("saved", true); }
             case "abort" -> { s.upload = null; s.download = null; }
-            default -> throw new IllegalArgumentException("未知配置操作");
+            default -> throw new IllegalArgumentException("error.slcattrafficlights.unknown_config");
         }
         return result;
     }
     /** 同柜编辑冲突与目标类型必须在开始和最终提交时重新校验。 */
     private static ControllerEntity requireCabinet(ServerPlayer player, ConfigSessions.Session s, JsonObject data) {
         if (!(player.level().getBlockEntity(s.pos) instanceof ControllerEntity c) || c.configRevision() != data.get("revision").getAsLong())
-            throw new IllegalArgumentException("配置已修改，请刷新后重试");
+            throw new IllegalArgumentException("error.slcattrafficlights.config_changed");
         return c;
     }
     /** 先验证完整单灯草稿和组身份，再复用设备显示配置，不信任客户端类型。 */
     private static void saveSignal(ServerPlayer player, ConfigSessions.Session s, JsonObject data, GroupCatalog catalog) {
         if (!(player.level().getBlockEntity(s.pos) instanceof SignalEntity lamp) || lamp.configRevision() != data.get("revision").getAsLong())
-            throw new IllegalArgumentException("配置已修改，请刷新后重试");
+            throw new IllegalArgumentException("error.slcattrafficlights.config_changed");
         UUID id = data.get("group").getAsString().isEmpty() ? null : UUID.fromString(data.get("group").getAsString());
-        if (id != null && catalog.group(id) == null) throw new IllegalArgumentException("灯组已删除，请刷新");
+        if (id != null && catalog.group(id) == null) throw new IllegalArgumentException("error.slcattrafficlights.group_deleted");
         int kind = lamp.getBlockState().getBlock() instanceof PedestrianBlock ? 1 : lamp.getBlockState().getBlock() instanceof CountdownBlock ? 2 : 0;
         int option = data.get("option").getAsInt(), phase = data.get("phase").getAsInt(), flags = data.get("flags").getAsInt();
         boolean flash = data.get("yellowFlash").getAsBoolean();
         var legacy = new SignalSettingsPayload(s.pos, option, phase, kind, 0, flags, false, flash);
-        if (!legacy.hasValidOptions()) throw new IllegalArgumentException("设备选项无效");
+        if (!legacy.hasValidOptions()) throw new IllegalArgumentException("error.slcattrafficlights.invalid_options");
         boolean wasFlashing = lamp.yellowFlash(); lamp.configure(id, flags, flash, SignalPhase.values()[phase]);
         var state = lamp.getBlockState(); var updated = state;
         if (lamp.controller() == null && !wasFlashing && !flash)

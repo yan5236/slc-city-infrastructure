@@ -1,5 +1,6 @@
 package top.nanhaiblog.slcattrafficlights.client.ui;
 
+import static top.nanhaiblog.slcattrafficlights.client.UiText.text;
 import java.util.function.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -29,7 +30,7 @@ public final class RowList extends AbstractWidget {
     /** 外部草稿持有像素滚动位置，页面重建和缩放后可恢复。 */
     public RowList(int x, int y, int width, int height, IntSupplier count, IntFunction<String> label,
                    IntPredicate selected, IntConsumer choose, int scroll, IntConsumer scrollChanged) {
-        super(x, y, width, height, Component.literal("列表"));
+        super(x, y, width, height, text("list"));
         this.count = count; this.label = label; this.selected = selected; this.choose = choose;
         this.scroll = scroll; this.scrollChanged = scrollChanged;
         clamp(); cursor = Math.min(scroll / ROW_HEIGHT, Math.max(0, count.getAsInt() - 1));

@@ -39,7 +39,7 @@ final class CatalogPage {
                 "search", search, "category", category, "categories", folders), result -> {
             if (current != generation) return;
             result.getAsJsonArray("rows").forEach(row -> rows.add(row.getAsJsonObject()));
-            if (!folders) rows.forEach(row -> session.groupNames.put(UUID.fromString(row.get("id").getAsString()), row.get("displayName").getAsString()));
+            if (!folders) rows.forEach(row -> session.groupNames.put(UUID.fromString(row.get("id").getAsString()), UiText.group(row.getAsJsonObject("displayName"))));
             revision = result.get("revision").getAsLong(); next = result.get("next").getAsInt();
         });
     }

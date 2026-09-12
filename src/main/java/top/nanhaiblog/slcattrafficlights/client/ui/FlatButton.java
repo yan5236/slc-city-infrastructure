@@ -9,8 +9,8 @@ import net.minecraft.network.chat.Component;
 public final class FlatButton extends Button {
     private final boolean accent;
     /** 明确尺寸和动作，强调态仅用于主要动作或选中项。 */
-    public FlatButton(int x, int y, int width, String label, boolean accent, Runnable action) {
-        super(x, y, width, 20, Component.literal(label), ignored -> action.run(), DEFAULT_NARRATION);
+    public FlatButton(int x, int y, int width, Component label, boolean accent, Runnable action) {
+        super(x, y, width, 20, label, ignored -> action.run(), DEFAULT_NARRATION);
         this.accent = accent;
     }
     /** 扁平背景配合焦点描边，禁用态仍保持可读。 */

@@ -1,5 +1,6 @@
 package top.nanhaiblog.slcattrafficlights.client;
 
+import static top.nanhaiblog.slcattrafficlights.client.UiText.text;
 import java.util.*;
 import net.minecraft.client.gui.GuiGraphics;
 import top.nanhaiblog.slcattrafficlights.block.*;
@@ -14,35 +15,35 @@ public final class SignalScreen extends ModernScreen {
     private boolean flash;
     /** 读取服务端设备类型和选项，后续仅修改本页面草稿。 */
     public SignalScreen(EditorSession session) {
-        super("信号灯 · 配置", session); var d = session.device;
+        super(text("title"), session); var d = session.device;
         kind = d.get("deviceKind").getAsInt(); linked = d.get("linked").getAsBoolean();
         option = d.get("option").getAsInt(); phase = d.get("phase").getAsInt(); flags = d.get("flags").getAsInt(); flash = d.get("yellowFlash").getAsBoolean();
         group = d.get("group").getAsString().isEmpty() ? null : UUID.fromString(d.get("group").getAsString());
-        if (group != null && d.has("groupName")) session.groupNames.put(group, d.get("groupName").getAsString());
+        if (group != null && d.has("groupName")) session.groupNames.put(group, UiText.group(d.getAsJsonObject("groupName")));
     }
     /** 紧凑双列选项确保最小窗口仍可访问保存与取消。 */
     @Override protected void init() {
         super.init(); int x = left + 10, w = panelWidth - 20, half = w / 2 - 3, y = top + 54;
-        button(group == null ? "灯组 · 未分配" : session.groupNames.getOrDefault(group, "选择灯组"), x, y, w, true, () -> minecraft.setScreen(new GroupCatalogScreen(this,
+        button(group == null ? text("unassigned_group") : session.groupNames.getOrDefault(group, text("select_group")), x, y, w, true, () -> minecraft.setScreen(new GroupCatalogScreen(this,
                 group == null ? new HashSet<>() : new HashSet<>(Set.of(group)), true, ids -> group = ids.stream().findFirst().orElse(null))));
-        if (kind == 0) button("图案 · " + net.minecraft.network.chat.Component.translatable("signal.slcattrafficlights.pattern." + SignalPattern.values()[option].getSerializedName()).getString(),
+        if (kind == 0) button(text("pattern", net.minecraft.network.chat.Component.translatable("signal.slcattrafficlights.pattern." + SignalPattern.values()[option].getSerializedName())),
                 x, y + 26, half, false, () -> { option = (option + 1) % SignalPattern.values().length; rebuildWidgets(); });
         if (kind == 2) number(option, x, y + 26, half, value -> option = value).active = !linked;
-        var color = button("灯色 · " + net.minecraft.network.chat.Component.translatable("signal.slcattrafficlights.phase." + SignalPhase.values()[phase].getSerializedName()).getString(),
+        var color = button(text("phase", net.minecraft.network.chat.Component.translatable("signal.slcattrafficlights.phase." + SignalPhase.values()[phase].getSerializedName())),
                 x + half + 6, y + 26, half, false, () -> { phase = (phase + 1) % 4; if (kind == 1 && phase == SignalPhase.YELLOW.ordinal()) phase = (phase + 1) % 4; rebuildWidgets(); });
         color.active = !linked && !flash;
         if (kind == 0) {
-            toggle("内嵌数字", 1, x, y + 52, half);
-            button(flash ? "黄闪 · 开" : "黄闪 · 关", x + half + 6, y + 52, half, flash, () -> { flash = !flash; rebuildWidgets(); });
+            toggle(text("embedded"), 1, x, y + 52, half);
+            button(UiText.toggle(text("yellow_flash"), flash), x + half + 6, y + 52, half, flash, () -> { flash = !flash; rebuildWidgets(); });
         }
-        toggle("九秒提示", 2, x, y + 78, half); toggle("三秒闪烁", 4, x + half + 6, y + 78, half);
-        button("灯组管理", x, footer - 38, half, false, () -> minecraft.setScreen(new GroupCatalogScreen(this, null, false, null)));
-        button("刷新", x + half + 6, footer - 38, half, false, this::refreshPrompt);
-        button("保存", x, footer, half, true, this::save); button("取消", x + half + 6, footer, half, false, this::onClose);
+        toggle(text("flash9"), 2, x, y + 78, half); toggle(text("flash3"), 4, x + half + 6, y + 78, half);
+        button(text("manage_groups"), x, footer - 38, half, false, () -> minecraft.setScreen(new GroupCatalogScreen(this, null, false, null)));
+        button(text("refresh"), x + half + 6, footer - 38, half, false, this::refreshPrompt);
+        button(text("save"), x, footer, half, true, this::save); button(text("cancel"), x + half + 6, footer, half, false, this::onClose);
     }
     /** 每个显示位独立切换，不改变其他开关。 */
-    private void toggle(String text, int bit, int x, int y, int w) {
-        button(text + ((flags & bit) == 0 ? " · 关" : " · 开"), x, y, w, (flags & bit) != 0, () -> { flags ^= bit; rebuildWidgets(); });
+    private void toggle(net.minecraft.network.chat.Component text, int bit, int x, int y, int w) {
+        button(UiText.toggle(text, (flags & bit) != 0), x, y, w, (flags & bit) != 0, () -> { flags ^= bit; rebuildWidgets(); });
     }
     /** 保存失败保留本地草稿；成功才结束设备编辑。 */
     private void save() {
@@ -55,13 +56,13 @@ public final class SignalScreen extends ModernScreen {
     @Override public void catalogChanged() {
         if (group == null) return; UUID requested = group;
         session.request("resolve", EditorSession.object("id", requested), result -> {
-            session.groupNames.put(requested, result.get("name").getAsString());
+            session.groupNames.put(requested, UiText.group(result.getAsJsonObject("name")));
             if (minecraft.screen == this) rebuildWidgets();
         });
     }
     /** 显示必要连接状态，较长坐标在单行内省略。 */
     @Override public void render(GuiGraphics g, int x, int y, float partialTick) {
         super.render(g, x, y, partialTick);
-        g.drawString(font, Theme.elide(font, session.device.get("connection").getAsString(), panelWidth - 20), left + 10, top + 34, Theme.MUTED, false);
+        g.drawString(font, Theme.elide(font, UiText.connection(session.device).getString(), panelWidth - 20), left + 10, top + 34, Theme.MUTED, false);
     }
 }

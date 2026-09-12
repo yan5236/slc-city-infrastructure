@@ -10,8 +10,8 @@ public final class CategoryRemoval {
     private CategoryRemoval() {}
     /** 保留未分类和本批不冲突原名，再为冲突组按稳定身份分配序号。 */
     public static Prepared prepare(GroupCatalog.Snapshot snapshot, UUID category, long expected) {
-        var old = snapshot.categories().stream().filter(c -> c.id().equals(category)).findFirst().orElseThrow(() -> new IllegalArgumentException("分类已删除，请刷新"));
-        if (category.equals(GroupCatalog.UNCATEGORIZED) || old.revision() != expected) throw new IllegalArgumentException("分类不可修改或已变化，请刷新");
+        var old = snapshot.categories().stream().filter(c -> c.id().equals(category)).findFirst().orElseThrow(() -> new IllegalArgumentException("error.slcattrafficlights.category_deleted"));
+        if (category.equals(GroupCatalog.UNCATEGORIZED) || old.revision() != expected) throw new IllegalArgumentException("error.slcattrafficlights.category_readonly_changed");
         var moving = snapshot.groups().stream().filter(g -> g.categoryId().equals(category)).sorted(Comparator.comparing(g -> g.id().toString())).toList();
         Set<String> occupied = new HashSet<>();
         snapshot.groups().stream().filter(g -> g.categoryId().equals(GroupCatalog.UNCATEGORIZED)).forEach(g -> occupied.add(g.name()));

@@ -63,7 +63,7 @@ public final class ControllerEntity extends ControlEntity {
     public void configure(TimingPlan value, boolean enabled, boolean flash) {
         value = resolveLegacy(value);
         GroupCatalog catalog = GroupCatalogStorage.get((ServerLevel) level).catalog();
-        if (value.groups().stream().anyMatch(id -> catalog.group(id) == null)) throw new IllegalArgumentException("灯组已删除，请刷新");
+        if (value.groups().stream().anyMatch(id -> catalog.group(id) == null)) throw new IllegalArgumentException("error.slcattrafficlights.group_deleted");
         timeline = new ControllerTimeline(value, now() + 40); running = enabled; yellowFlash = flash;
         migrated = true; configRevision++; value.groups().forEach(catalog::markReferenced); changed();
     }

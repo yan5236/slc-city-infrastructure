@@ -24,7 +24,7 @@ public final class EditorSession {
     public JsonObject device;
     public String error = "";
     public boolean busy;
-    public final Map<UUID, String> groupNames = new HashMap<>();
+    public final Map<UUID, net.minecraft.network.chat.Component> groupNames = new HashMap<>();
     private final Map<UUID, Consumer<JsonObject>> pending = new HashMap<>();
     /** 初始化服务端快照，令牌只用于本次设备会话。 */
     public EditorSession(UUID token, JsonObject data) { this.token = token; device = data; pos = BlockPos.of(data.get("pos").getAsLong()); }
@@ -67,10 +67,10 @@ public final class EditorSession {
             if (!result.get("done").getAsBoolean()) { download(bytes); return; }
             byte[] value = bytes.toByteArray(); busy = false;
             if (value.length != device.get("bytes").getAsInt() || !PlanTransfer.digest(value).equals(device.get("hash").getAsString())) {
-                error = "配时读取不完整，请刷新"; return;
+                error = "error.slcattrafficlights.download_incomplete"; return;
             }
             try { Minecraft.getInstance().setScreen(new ControllerScreen(this, TimingPlan.decode(new String(value, StandardCharsets.UTF_8)))); }
-            catch (IllegalArgumentException invalid) { error = "配时数据无效"; }
+            catch (IllegalArgumentException invalid) { error = "error.slcattrafficlights.invalid_plan"; }
         });
     }
     /** 刷新仅在用户确认覆盖草稿后调用。 */

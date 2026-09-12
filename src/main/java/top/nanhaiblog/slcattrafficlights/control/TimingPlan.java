@@ -36,10 +36,10 @@ public final class TimingPlan {
     /** 校验阶段身份和时长；阶段数量由传输资源预算控制，不设业务上限。 */
     public TimingPlan(List<Stage> stages, int yellow, int clearance) {
         if (stages.isEmpty() || yellow < 1 || yellow > 10 || clearance < 1 || clearance > 10)
-            throw new IllegalArgumentException("至少保留一个阶段，黄灯及清空为 1–10 秒");
+            throw new IllegalArgumentException("error.slcattrafficlights.plan_stages");
         Set<UUID> ids = new HashSet<>();
         for (Stage s : stages) if (s.seconds() < 1 || s.seconds() > 600 || !ids.add(s.id()))
-            throw new IllegalArgumentException("阶段时长须为 1–600 秒，阶段身份不可重复");
+            throw new IllegalArgumentException("error.slcattrafficlights.plan_duration");
         this.stages = List.copyOf(stages); this.yellow = yellow; this.clearance = clearance;
         compiled = new CompiledTiming(this.stages, yellow, clearance);
     }
@@ -60,7 +60,7 @@ public final class TimingPlan {
     /** 新格式解码后重新执行全部业务验证，拒绝损坏或缺失字段。 */
     public static TimingPlan decode(String text) {
         try { Data data = JSON.fromJson(text, Data.class); return new TimingPlan(data.stages(), data.yellow(), data.clearance()); }
-        catch (RuntimeException invalid) { throw new IllegalArgumentException("配时数据无效", invalid); }
+        catch (RuntimeException invalid) { throw new IllegalArgumentException("error.slcattrafficlights.invalid_plan", invalid); }
     }
     /** 完整方案供存档及分块传输使用，不放入区块显示包。 */
     public String encode() { return JSON.toJson(new Data(stages, yellow, clearance)); }

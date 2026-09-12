@@ -64,7 +64,7 @@ public final class ConfigSessions extends SavedData {
     public Session require(ServerPlayer player, UUID token) {
         cleanup(player); Session session = players.get(player.getUUID());
         if (session == null || !session.token.equals(token) || !valid(player, session)) {
-            players.remove(player.getUUID()); throw new IllegalArgumentException("配置已失效，请重新打开");
+            players.remove(player.getUUID()); throw new IllegalArgumentException("error.slcattrafficlights.session_expired");
         }
         session.touched = now(player); return session;
     }
