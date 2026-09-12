@@ -42,6 +42,14 @@ public final class CatalogChecks {
         batch.updateGroup(child.id(), child.revision(), "新名", conflict.id());
         reject(() -> batch.applyRemoval(stale));
         check(batch.category(conflict.id()) != null && batch.group(child.id()).categoryId().equals(conflict.id()), "Prepared removal conflict atomic");
+        // 系统分类身份与语言无关，恢复旧中文或其他历史名称均保留组引用。
+        var snapshot = c.snapshot();
+        var categories = snapshot.categories().stream().map(value -> value.id().equals(GroupCatalog.UNCATEGORIZED)
+                ? new GroupCatalog.Category(value.id(), "Uncategorized", value.revision()) : value).toList();
+        var localized = new GroupCatalog(new GroupCatalog.Snapshot(categories, snapshot.groups(), snapshot.legacyIds(), snapshot.deletions(), snapshot.revision()));
+        check(localized.snapshot().groups().equals(snapshot.groups()), "Localized system folder preserves group identities");
+        reject(() -> localized.renameCategory(GroupCatalog.UNCATEGORIZED, 0, "Other"));
+        check(new GroupCatalog(c.snapshot()).category(GroupCatalog.UNCATEGORIZED).name().equals("未分类"), "Old system folder remains loadable");
         System.out.println("Catalog checks passed");
     }
     /** 断言必须描述具体状态，失败立即结束验证。 */

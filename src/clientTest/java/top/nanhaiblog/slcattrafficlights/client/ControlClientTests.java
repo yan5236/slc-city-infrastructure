@@ -185,24 +185,26 @@ public final class ControlClientTests {
     }
     /** 验证小窗口边界和阶段操作按钮，避免只检查界面类能实例化。 */
     private static void screens() {
+        FolderBrowserClientTests.verifyLocalization();
         var data = EditorSession.object("pos", 0L, "kind", "controller", "running", false, "yellowFlash", false, "revision", 0);
         var ids = new com.google.gson.JsonArray(); for (int i = 0; i < 4; i++) ids.add(TimingPlan.legacyId(i).toString());
         data.add("presetIds", ids);
         var screen = new ControllerScreen(new EditorSession(java.util.UUID.randomUUID(), data), TimingPlan.parse(TimingPlan.PRESET, 3, 2));
         screen.init(320, 240); bounds(screen);
-        press(screen, "黄闪 · 关");
-        press(screen, "新增");
+        press(screen, UiText.toggle(UiText.text("yellow_flash"), false).getString());
+        press(screen, UiText.text("add").getString());
         var input = screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast).findFirst().orElseThrow();
         if (!input.getValue().equals("20")) throw new AssertionError("New stage duration");
-        press(screen, "上移");
+        press(screen, UiText.text("move_before").getString());
         input = screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast).findFirst().orElseThrow();
         if (!input.getValue().equals("20")) throw new AssertionError("Move must retain selected stage");
         if (screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
-                .anyMatch(button -> button.getMessage().getString().equals("普通路口"))) throw new AssertionError("Preset entry must be removed");
+                .anyMatch(button -> button.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents content
+                        && content.getKey().contains("preset"))) throw new AssertionError("Preset entry must be removed");
         input.setValue("123"); screen.init(320, 240); bounds(screen);
         input = screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast).findFirst().orElseThrow();
         if (!input.getValue().equals("123")) throw new AssertionError("Resize lost stage draft");
-        for (int i = 0; i < 20; i++) press(screen, "新增");
+        for (int i = 0; i < 20; i++) press(screen, UiText.text("add").getString());
         if (screen.children().stream().noneMatch(top.nanhaiblog.slcattrafficlights.client.ui.RowList.class::isInstance))
             throw new AssertionError("Long stage list must use scrolling widget");
         bounds(screen);
@@ -214,15 +216,15 @@ public final class ControlClientTests {
         for (int kind = 0; kind < 3; kind++) {
             var signal = new SignalScreen(new EditorSession(java.util.UUID.randomUUID(), EditorSession.object("pos", 0L, "kind", "signal",
                     "deviceKind", kind, "group", "", "revision", 0, "option", 0, "phase", 1, "flags", 7,
-                    "yellowFlash", false, "linked", true, "connection", "控制柜 0, 0, 0")));
+                    "yellowFlash", false, "linked", true, "connection", "0, 0, 0")));
             signal.init(320, 240); bounds(signal);
             long flashControls = signal.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
-                    .filter(widget -> widget.getMessage().getString().startsWith("黄闪 ·")).count();
+                    .filter(widget -> widget.getMessage().getString().equals(UiText.toggle(UiText.text("yellow_flash"), false).getString())).count();
             if (flashControls != (kind == 0 ? 1 : 0)) throw new AssertionError("Flash control must be motor-only");
             if (kind == 0) {
-                press(signal, "黄闪 · 关"); signal.init(320, 240);
+                press(signal, UiText.toggle(UiText.text("yellow_flash"), false).getString()); signal.init(320, 240);
                 if (signal.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
-                        .noneMatch(b -> b.getMessage().getString().equals("黄闪 · 开"))) throw new AssertionError("Resize lost flash draft");
+                        .noneMatch(b -> b.getMessage().getString().equals(UiText.toggle(UiText.text("yellow_flash"), true).getString()))) throw new AssertionError("Resize lost flash draft");
             }
             long disabled = signal.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast).filter(widget -> !widget.active).count();
             if (disabled < (kind == 2 ? 2 : 1)) throw new AssertionError("Controlled manual fields must be disabled");

@@ -42,6 +42,35 @@ final class FolderBrowserClientTests {
         screen.mouseReleased(mouse(20, 20));
         if (scroll.get() != 0 || selected.get() != 0) throw new AssertionError("Shrinking data must clamp stale scroll before hit testing");
     }
+    /** 使用实际加载语言检查系统分类、用户原名、参数顺序和服务端校验错误。 */
+    static void verifyLocalization() {
+        boolean chinese = UiText.text("save").getString().equals("保存");
+        String folder = chinese ? "未分类" : "Uncategorized";
+        String name = "screen.slcattrafficlights.save %s 人民路";
+        var system = top.nanhaiblog.slcattrafficlights.group.GroupCatalog.UNCATEGORIZED;
+        var row = EditorSession.object("id", system, "name", "历史名称");
+        if (!UiText.folder(row).getString().equals(folder)) throw new AssertionError("System folder must translate by identity");
+        row.addProperty("id", java.util.UUID.randomUUID().toString());
+        row.addProperty("name", name);
+        if (!UiText.folder(row).getString().equals(name)) throw new AssertionError("User folder must remain literal");
+        var group = EditorSession.object("name", name, "categoryId", system, "categoryName", "历史名称");
+        if (!UiText.group(group).getString().equals(folder + " / " + name)) throw new AssertionError("Group path must preserve user text");
+        if (!UiText.group(new com.google.gson.JsonObject()).getString().equals(chinese ? "未分配" : "Unassigned"))
+            throw new AssertionError("Deleted group must translate");
+        if (!UiText.text("stage", 2, 20).getString().equals(chinese ? "2 · 20 秒" : "2 · 20 s"))
+            throw new AssertionError("Stage placeholders must resolve");
+        if (!UiText.connection(EditorSession.object("linked", true, "connection", "1, 2, 3")).getString()
+                .equals(chinese ? "控制柜 1, 2, 3" : "Controller 1, 2, 3")) throw new AssertionError("Connection must translate");
+        try {
+            new top.nanhaiblog.slcattrafficlights.group.GroupCatalog().requireGroup(java.util.UUID.randomUUID(), 0);
+            throw new AssertionError("Missing group must be rejected");
+        } catch (IllegalArgumentException expected) {
+            if (!expected.getMessage().equals("error.slcattrafficlights.group_deleted")) throw new AssertionError("Server must return an error key");
+            if (!UiText.error(expected.getMessage()).getString().equals(chinese ? "灯组已删除，请刷新" : "Group deleted. Please refresh."))
+                throw new AssertionError("Server error must translate on client");
+        }
+        System.out.println("Localization checks passed: " + (chinese ? "zh_cn" : "en_us"));
+    }
     /** 构造本版本原生左键事件，不使用空事件跳过真实输入分支。 */
     private static MouseButtonEvent mouse(double x, double y) { return new MouseButtonEvent(x, y, new MouseButtonInfo(0, 0)); }
     /** 轻量测试屏幕仅挂载真实列表，鼠标捕获和释放沿用原生屏幕实现。 */

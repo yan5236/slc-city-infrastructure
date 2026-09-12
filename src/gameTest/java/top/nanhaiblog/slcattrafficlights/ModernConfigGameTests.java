@@ -59,6 +59,16 @@ public final class ModernConfigGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, TrafficItems.CONFIGURATION_WRENCH.get().getDefaultInstance());
         player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
         var session = ConfigSessions.get(player).open(player, pos, cabinet.identity());
+        // 通过真实配置响应检查名称结构，服务端不得拼接客户端语言。
+        var resolved = ok(h, player, session, "resolve", data("id", group.id())).getAsJsonObject("name");
+        h.assertTrue(resolved.get("name").getAsString().equals(group.name())
+                && resolved.get("categoryId").getAsString().equals(category.id().toString())
+                && resolved.get("categoryName").getAsString().equals(category.name()), "组名传原始名称和分类身份");
+        var page = ok(h, player, session, "page", data("revision", -1, "offset", 0, "search", "", "category", category.id(), "categories", false));
+        h.assertTrue(page.getAsJsonArray("rows").get(0).getAsJsonObject().getAsJsonObject("displayName").equals(resolved), "分页和解析使用同一组名结构");
+        var rejected = request(player, session, "download", data("offset", -1));
+        h.assertTrue(rejected.action().equals("error") && JsonParser.parseString(rejected.data()).getAsJsonObject()
+                .get("error").getAsString().equals("error.slcattrafficlights.invalid_offset"), "错误响应只传语言键");
         var stages = new ArrayList<TimingPlan.Stage>();
         for (int i = 0; i < 180; i++) stages.add(new TimingPlan.Stage(UUID.randomUUID(), i % 2 + 1, i % 2 == 0 ? Set.of(group.id()) : Set.of()));
         var plan = new TimingPlan(stages, 1, 1); byte[] bytes = plan.encode().getBytes(StandardCharsets.UTF_8);
@@ -96,6 +106,7 @@ public final class ModernConfigGameTests {
         h.assertTrue(first.equals(second) && first.action().equals("ok"), "重复创建返回同一结果");
         var current = catalog.group(group.id());
         var prepare = ok(h, player, session, "mutate", data("operation", "prepareDelete", "id", group.id(), "revision", current.revision()));
+        h.assertTrue(prepare.get("message").getAsString().startsWith("error.slcattrafficlights.delete_"), "删除确认由客户端翻译");
         h.assertTrue(prepare.has("confirmation") && catalog.group(group.id()) != null, "引用组先确认而非直接删除");
         ok(h, player, session, "mutate", data("operation", "confirmDelete", "id", group.id(), "revision", current.revision(), "confirmation", prepare.get("confirmation").getAsString()));
         h.assertTrue(cabinet.sample(group.id(), false).phase() == SignalPhase.RED && cabinet.sample(group.id(), false).seconds() == 0, "删除立即红灯并清零数字");

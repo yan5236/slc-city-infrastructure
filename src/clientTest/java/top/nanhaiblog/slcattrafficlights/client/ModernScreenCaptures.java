@@ -27,8 +27,9 @@ public final class ModernScreenCaptures {
         var ids = new com.google.gson.JsonArray(); for (int i = 0; i < 4; i++) ids.add(TimingPlan.legacyId(i).toString()); data.add("presetIds", ids);
         var controller = new ControllerScreen(new EditorSession(UUID.randomUUID(), data), TimingPlan.parse(TimingPlan.PRESET, 3, 2));
         screens.add(controller);
-        var signalData = EditorSession.object("pos", 0L, "kind", "signal", "deviceKind", 0, "group", TimingPlan.legacyId(0), "groupName", "人民路 / 南北直行",
-                "revision", 0, "option", 0, "phase", 1, "flags", 7, "yellowFlash", false, "linked", true, "connection", "控制柜 128, 64, -32");
+        var signalData = EditorSession.object("pos", 0L, "kind", "signal", "deviceKind", 0, "group", TimingPlan.legacyId(0),
+                "revision", 0, "option", 0, "phase", 1, "flags", 7, "yellowFlash", false, "linked", true, "connection", "128, 64, -32");
+        signalData.add("groupName", EditorSession.object("name", "南北直行", "categoryId", UUID.randomUUID(), "categoryName", "人民路"));
         screens.add(new SignalScreen(new EditorSession(UUID.randomUUID(), signalData)));
         var catalog = new GroupCatalogScreen(controller, new HashSet<>(), false, ignored -> {});
         var started = GroupCatalogScreen.class.getDeclaredField("started"); started.setAccessible(true); started.setBoolean(catalog, true);
