@@ -41,18 +41,30 @@ public class FacilityBlock extends Block {
     }
 
     /** 返回当前方向的轮廓；默认碰撞查询复用相同形状。 */
+    //? if <=1.20.4 {
+    /*// 旧版以弃用标记限制直接调用，但仍要求子类覆写此原生入口。
+    @SuppressWarnings("deprecation")
+    *///?}
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return shapes.get(state.getValue(FACING));
     }
 
     /** 结构旋转仅更新朝向，不改变其他方块属性。 */
+    //? if <=1.20.4 {
+    /*// 旧版以弃用标记限制直接调用，但仍要求子类覆写此原生入口。
+    @SuppressWarnings("deprecation")
+    *///?}
     @Override
     public BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
     }
 
     /** 结构镜像通过原生朝向规则计算旋转结果。 */
+    //? if <=1.20.4 {
+    /*// 旧版以弃用标记限制直接调用，但仍要求子类覆写此原生入口。
+    @SuppressWarnings("deprecation")
+    *///?}
     @Override
     public BlockState mirror(BlockState state, Mirror mirror) {
         return rotate(state, mirror.getRotation(state.getValue(FACING)));

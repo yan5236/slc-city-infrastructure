@@ -1,22 +1,25 @@
+// 在配置期固定目标与源码根目录，执行动作不再访问 Task.project。
+def target = project.ext.target
+def sourceRoot = rootProject.projectDir
 // 测试断言随 26.1 官方更名生成，不复制业务预期或写入正常发布源码。
 if (target.minecraft == '26.1' && providers.gradleProperty('signalClientTests').isPresent()) {
     def generated = layout.buildDirectory.dir('generated/clientChecks26')
-    def prepare = tasks.register('prepareClientChecks26') {
-        inputs.dir(rootProject.file('src/clientTest/java'))
-        inputs.file(rootProject.file('build-logic/version-api.gradle'))
+    def generatedFiles = fileTree(generated).matching { include '**/*.java' }
+    def prepare = tasks.register('prepareClientChecks26', Sync) {
+        inputs.dir(new File(sourceRoot, 'src/clientTest/java'))
+        inputs.file(new File(sourceRoot, 'build-logic/version-api.gradle'))
         outputs.dir(generated)
+        from new File(sourceRoot, 'src/clientTest/java')
+        if (target.loader == 'fabric') from new File(sourceRoot, 'src/fabricClientTest/java')
+        into generated
         doLast {
-            project.sync {
-                from rootProject.file('src/clientTest/java')
-                if (target.loader == 'fabric') from rootProject.file('src/fabricClientTest/java')
-                into generated
-            }
             def mappings = []
-            def rules = rootProject.file('build-logic/version-api.gradle').getText('UTF-8').split('replacements.regex')[0]
+            def rules = new File(sourceRoot, 'build-logic/version-api.gradle').getText('UTF-8').split('replacements.regex')[0]
             (rules =~ /replace '([^']*)', '([^']*)'/).each { match -> mappings.add([match[1], match[2]]) }
             mappings.sort { a, b -> b[0].length() <=> a[0].length() }
-            project.fileTree(generated).matching { include '**/*.java' }.each { file ->
+            generatedFiles.each { file ->
                 def source = file.getText('UTF-8').replace('\r\n', '\n')
+                source = source.replace('.collectParts(net.minecraft.world.level.EmptyBlockAndTintGetter.INSTANCE, BlockPos.ZERO, state, RandomSource.create(0))', '.collectParts(RandomSource.create(0))')
                 if (target.loader == 'fabric') {
                     source = source.replaceAll(/(?m)^import net\.neoforged\..*\r?\n/, '')
                         .replaceAll(/(?m)^@EventBusSubscriber\([^\n]*\)\r?\n/, '').replace('@SubscribeEvent', '')
@@ -32,8 +35,8 @@ if (target.minecraft == '26.1' && providers.gradleProperty('signalClientTests').
                     .replace('net.minecraft.world.level.EmptyBlockAndTintGetter', 'net.minecraft.client.renderer.block.BlockAndTintGetter')
                     .replace('EmptyBlockAndTintGetter.INSTANCE', 'BlockAndTintGetter.EMPTY')
                     .replace('q.lightEmission()', 'q.materialInfo().lightEmission()')
-                source = source.replace('model.collectParts(RandomSource.create(0))', 'top.nanhaiblog.slcattrafficlights.client.ModelParts26.parts(model)')
-                    .replace('minecraft.getModelManager().getBlockStateModelSet().get(state).collectParts(RandomSource.create(0))', 'top.nanhaiblog.slcattrafficlights.client.ModelParts26.parts(minecraft.getModelManager().getBlockStateModelSet().get(state))')
+                source = source.replace('model.collectParts(RandomSource.create(0))', 'top.nanhaiblog.slcattrafficlights.client.ModelParts26.parts(model, state)')
+                    .replace('minecraft.getModelManager().getBlockStateModelSet().get(state).collectParts(RandomSource.create(0))', 'top.nanhaiblog.slcattrafficlights.client.ModelParts26.parts(minecraft.getModelManager().getBlockStateModelSet().get(state), state)')
                 file.setText(source, 'UTF-8')
             }
             new File(generated.get().asFile, 'top/nanhaiblog/slcattrafficlights/client/ModelParts26.java').setText('''package top.nanhaiblog.slcattrafficlights.client;
@@ -42,13 +45,15 @@ public final class ModelParts26 {
     /** 测试转换不创建实例。 */
     private ModelParts26() {}
     /** 把原生输出参数转换成原断言遍历的列表。 */
-    public static java.util.List<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart> parts(net.minecraft.client.renderer.block.dispatch.BlockStateModel model) {
+    public static java.util.List<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart> parts(net.minecraft.client.renderer.block.dispatch.BlockStateModel model, net.minecraft.world.level.block.state.BlockState state) {
         var result = new java.util.ArrayList<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart>();
         model.collectParts(net.minecraft.util.RandomSource.create(0), result);
         return result;
     }
 }
-''', 'UTF-8')
+'''.replace('model.collectParts(net.minecraft.util.RandomSource.create(0), result);', target.loader == 'neoforge'
+                ? 'model.collectParts(net.minecraft.client.renderer.block.BlockAndTintGetter.EMPTY, net.minecraft.core.BlockPos.ZERO, state, net.minecraft.util.RandomSource.create(0), result);'
+                : 'model.collectParts(net.minecraft.util.RandomSource.create(0), result);'), 'UTF-8')
         }
     }
     sourceSets.main.java.srcDir(generated)

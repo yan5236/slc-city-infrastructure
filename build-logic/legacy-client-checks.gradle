@@ -1,23 +1,27 @@
-apply from: rootProject.file('build-logic/legacy-render-checks.gradle')
+// 在配置期固定目标与源码根目录，执行动作不再访问 Task.project。
+def target = project.ext.target
+def sourceRoot = rootProject.projectDir
+apply from: new File(sourceRoot, 'build-logic/legacy-render-checks.gradle')
 // 旧版先复用全部模型和像素断言；动态几何及 GUI 由独立客户端检查覆盖。
 if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProperty('signalLegacyModelTests').isPresent()) {
     def generated = layout.buildDirectory.dir('generated/legacyClientChecks')
-    def prepare = tasks.register('prepareLegacyClientChecks') {
-        inputs.dir(rootProject.file('src/clientTest/java'))
-        inputs.dir(rootProject.file('src/legacyClientTest/java'))
-        inputs.dir(rootProject.file('src/legacyFabricClientTest/java'))
+    def generatedFiles = fileTree(generated).matching { include '**/*.java' }
+    def convertRenderChecks = adaptLegacyRenderChecks
+    def prepare = tasks.register('prepareLegacyClientChecks', Sync) {
+        inputs.dir(new File(sourceRoot, 'src/clientTest/java'))
+        inputs.dir(new File(sourceRoot, 'src/legacyClientTest/java'))
+        inputs.dir(new File(sourceRoot, 'src/legacyFabricClientTest/java'))
         inputs.property('target', target.id)
-        inputs.file(rootProject.file('build-logic/legacy-render-checks.gradle'))
+        inputs.file(new File(sourceRoot, 'build-logic/legacy-render-checks.gradle'))
         outputs.dir(generated)
+        from(new File(sourceRoot, 'src/clientTest/java')) { include '**/ClientModelTests.java', '**/SignalLightingChecks.java' }
+        from new File(sourceRoot, 'src/legacyClientTest/java')
+        if (target.loader == 'fabric') from new File(sourceRoot, 'src/legacyFabricClientTest/java')
+        into generated
         doLast {
-            project.sync {
-                from(rootProject.file('src/clientTest/java')) { include '**/ClientModelTests.java', '**/SignalLightingChecks.java' }
-                from rootProject.file('src/legacyClientTest/java')
-                if (target.loader == 'fabric') from rootProject.file('src/legacyFabricClientTest/java')
-                into generated
-            }
-            project.fileTree(generated).matching { include '**/*.java' }.each { file ->
+            generatedFiles.each { file ->
                 def source = file.getText('UTF-8').replace('\r\n', '\n')
+                source = source.replace('.collectParts(net.minecraft.world.level.EmptyBlockAndTintGetter.INSTANCE, BlockPos.ZERO, state, RandomSource.create(0))', '.collectParts(RandomSource.create(0))')
                 if (file.name in ['ClientModelTests.java', 'SignalLightingChecks.java']) {
                     source = source.replace('import net.minecraft.client.renderer.block.model.BakedQuad;', 'import top.nanhaiblog.slcattrafficlights.client.LegacyModelAccess.Quad;')
                         .replace('BakedQuad', 'Quad').replace('import net.minecraft.client.model.geom.builders.UVPair;', '')
@@ -31,10 +35,8 @@ if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProper
                         source = source.replace('int pixel = sprite.getPixelRGBA(0, x, y);', 'int abgr = ' + read + ';\n            int pixel = (abgr & 0xff00ff00) | ((abgr & 255) << 16) | ((abgr >>> 16) & 255);')
                     }
                 }
+                if (target.loader == 'neoforge' && file.name == 'LegacyModelAccess.java') source = source.replace('model.getQuads(state, face, RandomSource.create(0))', 'model.getQuads(state, face, RandomSource.create(0), net.neoforged.neoforge.client.model.data.ModelData.EMPTY, null)')
                 if (target.loader == 'fabric') {
-                    if (file.name == 'SignalLightingProbe.java' && target.minecraft != '1.21.1') {
-                        source = source.replace('SignalLightingProbe.this);', 'SignalLightingProbe.this, getEmitter());')
-                    }
                     if (file.name == 'ClientModelTests.java') source = source.replace('        int litFaces = 0;', '        net.fabricmc.fabric.impl.client.indigo.renderer.render.SignalLightingProbe.verify(model.model(), state);\n        int litFaces = 0;')
                     source = source.replaceAll(/(?m)^import net\.neoforged\..*\r?\n/, '')
                         .replaceAll(/(?m)^@EventBusSubscriber\([^\n]*\)\r?\n/, '').replace('@SubscribeEvent', '')
@@ -42,7 +44,7 @@ if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProper
                 }
                 file.setText(source, 'UTF-8')
             }
-            adaptLegacyRenderChecks(generated.get().asFile)
+            convertRenderChecks(generated.get().asFile)
             if (target.loader == 'fabric') {
                 def entry = new File(generated.get().asFile, 'top/nanhaiblog/slcattrafficlights/LegacyClientChecks.java')
                 entry.setText('''package top.nanhaiblog.slcattrafficlights;

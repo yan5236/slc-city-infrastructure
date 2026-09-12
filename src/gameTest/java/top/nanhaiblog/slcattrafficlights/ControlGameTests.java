@@ -105,7 +105,7 @@ public final class ControlGameTests {
         level.setBlock(signalPos, TrafficBlocks.VERTICAL.get().defaultBlockState(), 3);
         var signal = (SignalEntity) level.getBlockEntity(signalPos);
         var cabinet = (ControllerEntity) level.getBlockEntity(cabinetPos);
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = GameTestPlayers.create(helper);
         player.setGameMode(GameType.CREATIVE);
         player.setItemInHand(InteractionHand.MAIN_HAND, TrafficItems.SIGNAL_LINKER.get().getDefaultInstance());
         click(player, signalPos); click(player, cabinetPos.above());

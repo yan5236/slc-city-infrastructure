@@ -136,7 +136,7 @@ public final class YellowFlashGameTests {
         BlockPos unlinkedPos = otherLampPos.north();
         level.setBlock(unlinkedPos, TrafficBlocks.HORIZONTAL.get().defaultBlockState().setValue(SignalBlock.PHASE, SignalPhase.GREEN), 2);
         var unlinked = (SignalEntity) level.getBlockEntity(unlinkedPos);
-        var player = helper.makeMockServerPlayerInLevel();
+        var player = GameTestPlayers.create(helper);
         player.setGameMode(GameType.CREATIVE);
         player.setItemInHand(InteractionHand.MAIN_HAND, TrafficItems.CONFIGURATION_WRENCH.get().getDefaultInstance());
         approach(player, lamps[0].getBlockPos());

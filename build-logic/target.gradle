@@ -8,6 +8,8 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(target.java as int)
 sourceSets.main.resources.srcDir(rootProject.file("platform/${target.loader}/src/main/resources"))
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+    // 展开弃用来源，避免编译只输出无法定位的概括提示。
+    options.compilerArgs.addAll(['-Xlint:deprecation', '-Xlint:removal'])
     options.release = target.java as int
     // 编译工具链进程同样使用已隔离的用户目录与临时目录。
     options.forkOptions.jvmArgs.addAll(["-Duser.home=${System.getProperty('user.home')}", "-Djava.io.tmpdir=${System.getProperty('java.io.tmpdir')}", '-XX:-UsePerfData'].collect { it.toString() })
@@ -70,8 +72,10 @@ apply from: rootProject.file('build-logic/legacy-render.gradle')
 
 // 发布包的访问声明必须与当前目标的编译声明一致。
 if (target.loader == 'fabric' && target.minecraft in ['1.20.1', '1.20.4', '1.21.1']) {
+    def legacyAccess = rootProject.file('platform/fabric/slcattrafficlights-legacy.accesswidener')
     tasks.named('processResources') {
-    inputs.property('signalLegacyModelTests', providers.gradleProperty('signalLegacyModelTests').isPresent())
-        doLast { new File(destinationDir, 'slcattrafficlights.accesswidener').text = rootProject.file('platform/fabric/slcattrafficlights-legacy.accesswidener').getText('UTF-8') }
+        inputs.file(legacyAccess)
+        inputs.property('signalLegacyModelTests', providers.gradleProperty('signalLegacyModelTests').isPresent())
+        doLast { new File(destinationDir, 'slcattrafficlights.accesswidener').text = legacyAccess.getText('UTF-8') }
     }
 }

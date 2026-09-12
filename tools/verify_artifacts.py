@@ -44,7 +44,7 @@ def verify_target(target, assets):
             assert not any(marker in name for marker in ['GameTests', 'ClientModelTests', 'ClientChecks',
                            'NetworkFixture', 'NetworkServerCheck', 'NetworkClientCheck', 'NetworkNeo', 'NetworkFabric',
                            'SignalLightingProbe', 'ModelParts26', 'LegacyRenderBuffers', 'ControlClientTests',
-                           'FolderBrowserClientTests', 'SignalLightingChecks', 'FabricLightingChecks', 'LegacyModelAccess', 'LegacyGameAssertions', 'LegacyGamePlayers', 'TimingChecks', 'CatalogChecks', 'ModernScreenCaptures']), (target_id, name)
+                           'FolderBrowserClientTests', 'SignalLightingChecks', 'FabricLightingChecks', 'LegacyModelAccess', 'LegacyGameAssertions', 'LegacyGamePlayers', 'GameTestPlayers', 'TimingChecks', 'CatalogChecks', 'ModernScreenCaptures']), (target_id, name)
         assert not any(name.endswith('.bbmodel') for name in names), target_id
         assert not any('/SkeletonBootstrap' in name for name in names), target_id
         for row in assets:

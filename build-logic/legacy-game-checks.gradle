@@ -1,15 +1,19 @@
+// 在配置期固定目标与源码根目录，执行动作不再访问 Task.project。
+def target = project.ext.target
+def sourceRoot = rootProject.projectDir
 // 旧测试框架复用原业务断言，只转换发现方式、标识符与实体存档 API。
 if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProperty('signalGameTests').isPresent()) {
     def generatedChecks = layout.buildDirectory.dir('generated/legacyGameChecks')
     def generatedData = layout.buildDirectory.dir('generated/legacyGameData')
     def names = ['ControlGameTests', 'DoublePoleGameTests', 'ModernConfigGameTests', 'PlacementGameTests', 'SignalGameTests', 'YellowFlashGameTests']
-    def prepare = tasks.register('prepareLegacyGameChecks') {
-        inputs.dir(rootProject.file('src/gameTest/java'))
+    def generatedFiles = fileTree(generatedChecks).matching { include '**/*.java' }
+    def prepare = tasks.register('prepareLegacyGameChecks', Sync) {
+        inputs.dir(new File(sourceRoot, 'src/gameTest/java'))
         inputs.property('target', target.id)
         outputs.dirs(generatedChecks, generatedData)
+        from new File(sourceRoot, 'src/gameTest/java'); into generatedChecks
         doLast {
-            project.sync { from rootProject.file('src/gameTest/java'); into generatedChecks }
-            project.fileTree(generatedChecks).matching { include '**/*.java' }.each { file ->
+            generatedFiles.each { file ->
                 def source = file.getText('UTF-8')
                 source = source.replaceAll(/(?m)^import net\.neoforged\..*\r?\n/, '')
                     .replaceAll(/(?m)^@EventBusSubscriber\([^\n]*\)\r?\n/, '').replace('@SubscribeEvent', '')
@@ -50,17 +54,16 @@ if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProper
                         .replace('.makeMockPlayer(GameType.CREATIVE)', '.makeMockPlayer()')
                         .replace(', registries)', ')')
                 }
-                if (name == 'PlacementGameTests') source = source.replace('helper.makeMockServerPlayerInLevel()', 'LegacyGamePlayers.create(helper)')
                 file.setText(source, 'UTF-8')
             }
             def cookie = target.minecraft != '1.20.1'
             def information = target.minecraft != '1.20.1'
-            def playerSource = new File(generatedChecks.get().asFile, 'top/nanhaiblog/slcattrafficlights/LegacyGamePlayers.java')
+            def playerSource = new File(generatedChecks.get().asFile, 'top/nanhaiblog/slcattrafficlights/GameTestPlayers.java')
             playerSource.setText("""package top.nanhaiblog.slcattrafficlights;
 /** 旧原生模拟玩家固定为创造模式；本适配使用真实玩家模式供拆除回归验证。 */
-public final class LegacyGamePlayers {
+public final class GameTestPlayers {
     /** 测试工厂不创建实例。 */
-    private LegacyGamePlayers() {}
+    private GameTestPlayers() {}
     /** 接入测试服务器的内存连接，原生游戏模式和掉落流程均保留。 */
     public static net.minecraft.server.level.ServerPlayer create(net.minecraft.gametest.framework.GameTestHelper helper) {
         var level = helper.getLevel();
@@ -90,7 +93,7 @@ public final class LegacyGamePlayers {
             }
         }
     }
-    if (target.minecraft != '1.21.1') sourceSets.main.java.srcDir(rootProject.file('src/legacyGameTest/java'))
+    if (target.minecraft != '1.21.1') sourceSets.main.java.srcDir(new File(sourceRoot, 'src/legacyGameTest/java'))
     sourceSets.main.java.srcDir(generatedChecks)
     sourceSets.main.resources.srcDir(generatedData)
     tasks.named('compileJava') { dependsOn prepare }

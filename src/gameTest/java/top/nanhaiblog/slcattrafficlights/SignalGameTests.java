@@ -58,7 +58,7 @@ public final class SignalGameTests {
     private static void verify(GameTestHelper helper) {
         BlockPos relative = new BlockPos(1, 2, 1);
         BlockPos pos = helper.absolutePos(relative);
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = GameTestPlayers.create(helper);
         try {
             player.setGameMode(GameType.CREATIVE);
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, top.nanhaiblog.slcattrafficlights.registry.TrafficItems.CONFIGURATION_WRENCH.get().getDefaultInstance());

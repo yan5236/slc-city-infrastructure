@@ -8,7 +8,9 @@ import java.util.function.UnaryOperator;
 //? if <26.1 {
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 //?}
+//? if <1.20.4 || >=1.21.11 {
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+//?}
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -86,7 +88,11 @@ public final class ContentRegistration {
     }
     /^* 保留实体工厂和支持方块集合，不增加额外实体类型。 ^/
     public static <T extends BlockEntity> BlockEntityType<T> entityType(EntityFactory<T> factory, Block... blocks) {
+        //? if >=1.20.4 && <1.21.11 {
+        /^return BlockEntityType.Builder.<T>of(factory::create, blocks).build(null);
+        ^///?} else {
         return FabricBlockEntityTypeBuilder.<T>create(factory::create, blocks).build();
+        //?}
     }
 }
 

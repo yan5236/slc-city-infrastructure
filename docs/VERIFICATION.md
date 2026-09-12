@@ -111,3 +111,33 @@ CI 已配置从 targets.json 生成矩阵；没有远端运行记录，不声称
 截图使用固定界面夹具，不能作为玩家正式世界联机或真实输入法验证。此轮未重跑八目标完整客户端和 TCP 联机矩阵；客户端/服务端需要同时更新，修复前后的快照结构不支持混用。
 
 最终收尾：英文目录页刷新按钮加宽后再次通过客户端断言及截图复验（`.local/i18n-client-en-final.log`）。普通八目标发布构建全部通过，93 项任务，耗时 2 分 25 秒（`.local/i18n-release.log`）；`tools/verify_artifacts.py` 八包全部通过（`.local/i18n-artifacts.log`）。另逐包逐字节核对两份语言资源与当前源码一致，八个正常 JAR 已同步 `dist/`，复制哈希及 `SHA256SUMS.txt` 校验通过。修改的 Java 文件均不超过 500 行，最大 254 行，差异格式检查通过。
+
+## 弃用 API 与警告修复（2026-09-12）
+
+使用当前八目标依赖，通过 `-Xlint:deprecation -Xlint:removal` 展开生产、游戏测试、客户端和联机夹具的诊断。修复前编译通过，但产生 82 条 deprecation 和 53 条 removal 警告；日志 `.local/deprecation-before.log`。迁移后源集编译通过，85 项任务，当次日志未出现 Java 弃用、Gradle Task.project、工具链命令行属性及启动原生访问告警；日志 `.local/deprecation-final-compile-2.log`。该轮未禁用 Java 增量编译，后续 IDEA 构建仍暴露 1.21.1 Fabric 的三条弃用警告，因此不能据此认定完整源码零警告，补验见下文。详细 Java 弃用诊断已加入日常构建。
+
+公开接口迁移覆盖 Fabric 灯面发射和材质、1.20.4/1.21.1 方块实体类型构造器、NeoForge 自动事件总线与点击回调、已有区块查询、真实测试玩家以及模型测试上下文。旧版 `getShape/rotate/mirror` 是游戏要求覆写的入口，仅在 1.20.x 方法上抑制；旧 Fabric 探针必须声明的消费器仅保留失败保护，若生产代码再次调用则断言失败。没有全局关闭弃用检查。
+
+`runGameTestServer -PsignalGameTests --warning-mode fail` 八目标全部通过：四个旧版各 8 项，四个新版各 9 项，共 68 项。新工厂使用真实玩家，保留原生生存模式、掉落和权限逻辑。实际游戏日志的路径、修改时间与通过数记录在 `.local/deprecation-game-summary.json`。外层 Windows PowerShell 调度把 JVM 的 `Picked up JAVA_TOOL_OPTIONS` 提示误当作 NativeCommandError，未保存聚合输出；游戏本身与 Gradle 已正常完成（daemon-24944.out.log 中本轮 BUILD SUCCESSFUL），结果以八份本轮游戏日志为准。
+
+进一步检查本地依赖字节码确认：所有目标的客户端原生 `hasChunk` 恒为真。区块适配保留该预测特例；服务端仍查询区块源，不加载远处区块、不增加高度判定。
+
+八目标 `runClient -PsignalClientTests -PsignalLegacyModelTests --warning-mode fail` 全部通过，82 项任务，耗时 10 分 6 秒；每个目标验证 26276 个实际烘焙状态、灯面发射与遮蔽、模型安装平移、数字/连线以及 GUI 控件，并完成既有截图夹具。日志 `.local/deprecation-client.log`；Java 弃用和本模组 Light0/Light1 uniform 告警均为 0。该轮未额外人工审图，不代表第三方渲染模组组合验证。
+
+最老 Fabric 与 26.1 NeoForge 的 `prepareNetworkLaunches -PsignalNetworkTests --warning-mode fail` 通过，22 项任务，40 秒；生成的服务器/客户端目录和 Java 路径核对通过。日志 `.local/deprecation-network-launch.log`。本轮只验证启动参数生成，没有重跑 TCP 联机业务矩阵。
+
+最终普通 `build --warning-mode fail` 八目标通过，93 项任务，耗时 2 分 8 秒；日志 `.local/deprecation-release.log`。`tools/verify_artifacts.py` 八包全部通过，5331 个规范资源仍与迁移清单一致，含新 `GameTestPlayers` 在内的测试入口均未进入发布包；日志 `.local/deprecation-artifacts.log`。最新正常 JAR 位于 `versions/<id>/build/libs/`，未更新历史汇总目录 `dist/`。修改代码最大 231 行，UTF-8、Python/PowerShell 语法及 Git 差异格式检查通过。
+
+IDEA Problems 面板的独有检查原文未直接取得，因此不声明 IDE 面板已清零。Stonecutter 的 Groovy 脚本提醒已在后续补修中通过官方配置关闭；原版与环境运行日志按实际来源区分，IDEA 刷新 Gradle 后仍存在的红线需按实际检查文字继续定位。
+
+### IDEA 构建日志补修与强制编译复验
+
+用户提供的 16:32 构建日志暴露 1.21.1 Fabric 的三条 `FabricBlockEntityTypeBuilder` 弃用警告。核对该目标实际依赖源码后，将原生 `BlockEntityType.Builder.of(...).build(null)` 分支扩展至 1.21.1，并同步限制旧导入；不改变实体工厂与支持方块集合。通过 `gradle/project.properties` 设置 Stonecutter 官方提示提供的 `dev.kikugie.stonecutter.hard_mode=true`，仅关闭 Groovy DSL 选择提醒。
+
+本轮使用本地初始化脚本 `.local/warning-strict.gradle`，设置 `options.incremental=false`、`outputs.upToDateWhen { false }` 和 `-Werror`，同时传入 `--no-build-cache --warning-mode fail`。因此实际重新编译 Java 源码，资源等未变化任务仍可显示 UP-TO-DATE；未全局抑制弃用诊断。
+
+- 1.21.1 Fabric `runGameTestServer -PsignalGameTests` 通过，8 项游戏测试全部成功，耗时 1 分 41 秒；日志 `.local/warning-followup-game.log`。
+- 八目标普通 `build` 通过，93 项任务，耗时 1 分 53 秒；全部八个 `compileJava` 和八个 `compileTestJava` 实际执行，日志 `.local/warning-followup-build.log` 未出现 Java 弃用或 Groovy 选择警告。
+- `tools/verify_artifacts.py` 八包全部通过，5331 个规范资源一致，测试入口未进入发布包；日志 `.local/warning-followup-artifacts.log`。本轮发布包仍位于各目标 `build/libs/`，未同步历史 `dist/`。
+
+`Picked up JAVA_TOOL_OPTIONS` 是 JVM 环境参数提示，Problems 报告链接本身也不是编译警告，不通过隐藏输出处理。本轮没有重跑客户端或 TCP 联机矩阵，也未直接检查 IDEA Problems 面板。

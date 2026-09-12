@@ -15,7 +15,7 @@ import top.nanhaiblog.slcattrafficlights.client.SignalDisplayRenderer;
 import top.nanhaiblog.slcattrafficlights.registry.TrafficEntities;
 
 // 旧版客户端事件只在物理客户端订阅，专用服务端不加载渲染类型。
-@EventBusSubscriber(modid = "slcattrafficlights", value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = "slcattrafficlights", value = Dist.CLIENT)
 public final class LegacyClientRegistration {
     // 事件均为静态回调，不创建客户端管理对象。
     private LegacyClientRegistration() {}

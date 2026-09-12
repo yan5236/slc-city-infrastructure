@@ -31,3 +31,13 @@ CI 从同一目标清单生成独立工作目录中的构建任务，安装三�
 系统分类始终由零 UUID 识别，旧存档中的中文名称保留，但不再用该名称判定系统身份或决定显示语言。分类改名、删除、引用及修订校验仍按原规则。此次快照字段调整要求客户端和服务端同时更新，不支持和修复前版本混连。
 
 `docs/migration-source.json` 的 `localization_update` 记录迁移后两份语言文件的更新及原始哈希；仅这两项更新受信哈希，其余资源继续核对迁移基线，产物校验规则保持不变。
+
+## 弃用 API 适配
+
+- `compat/LoadedChunks` 在服务端通过区块源查询已有区块，不触发加载；客户端保留原生恒真查询的预测语义；业务权限和设备身份校验继续由原模块负责。
+- 旧 Fabric 灯面通过公开 `QuadEmitter` 发射，保留随机源、剔除方向、材质和变换栈；不再调用旧模型消费器。测试探针仅保留旧接口强制要求的失败入口。
+- `GameTestPlayers` 只进入游戏测试源集，用真实服务端玩家和内存连接验证模式、掉落及权限；旧构造器差异由原测试生成层适配。
+- 资源和测试源码生成使用 Gradle `Sync`，文件树与目标配置在配置期捕获。任务执行动作不再访问 `Task.project`；详细弃用诊断默认开启。
+
+- Fabric 1.20.4 与 1.21.1 使用原生 `BlockEntityType.Builder`，其余当前目标保留各自未弃用的 Fabric 构造器；版本判断同时约束导入和调用。
+- 构建继续使用 Groovy；`gradle/project.properties` 的 `dev.kikugie.stonecutter.hard_mode=true` 仅关闭 Stonecutter 的 DSL 选择提醒，不关闭 Java 或 Gradle 弃用检查。

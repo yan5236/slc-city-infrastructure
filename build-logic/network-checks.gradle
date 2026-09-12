@@ -1,12 +1,15 @@
+// 在配置期固定目标与源码根目录，执行动作不再访问 Task.project。
+def target = project.ext.target
+def sourceRoot = rootProject.projectDir
 // 联机回归仅显式启用，独立客户端通过生产收发器完成方案编辑。
 if (providers.gradleProperty('signalNetworkTests').isPresent()) {
     def generated = layout.buildDirectory.dir('generated/networkChecks')
-    def prepare = tasks.register('prepareNetworkChecks') {
-        inputs.dir(rootProject.file('src/networkTest/java'))
+    def prepare = tasks.register('prepareNetworkChecks', Sync) {
+        inputs.dir(new File(sourceRoot, 'src/networkTest/java'))
         inputs.property('loader', target.loader)
         outputs.dir(generated)
+        from new File(sourceRoot, 'src/networkTest/java'); into generated
         doLast {
-            project.sync { from rootProject.file('src/networkTest/java'); into generated }
             def root = new File(generated.get().asFile, 'top/nanhaiblog/slcattrafficlights')
             if (target.loader == 'fabric') {
                 new File(root, 'NetworkFabricEntry.java').setText('''package top.nanhaiblog.slcattrafficlights;
@@ -68,6 +71,7 @@ public final class NetworkNeoClientEntry {
             networkClient { client(); gameDirectory = project.file('build/network-client'); programArgument '--quickPlayMultiplayer'; programArgument "127.0.0.1:${port}" }
         }
     }
+    def networkDirectory = layout.buildDirectory.get().asFile
     tasks.register('prepareNetworkLaunches') {
         def runs = ['Server', 'Client'].collect { tasks.named('runNetwork' + it).get() }
         runs.each { run -> dependsOn run.taskDependencies.getDependencies(run) }
@@ -80,7 +84,7 @@ public final class NetworkNeoClientEntry {
                     run.environment.putAll(run.environmentProperty.get())
                     run.workingDir = run.gameDirectory.get().asFile
                 }
-                run.workingDir = project.file('build/network-' + side)
+                run.workingDir = new File(networkDirectory, 'network-' + side)
                 run.executable = run.javaLauncher.get().executablePath.asFile.absolutePath
                 // JavaExec 在执行时才组装完整命令；独立进程必须显式保留 JVM 参数和运行类路径。
                 def command = [run.executable]
@@ -92,7 +96,7 @@ public final class NetworkNeoClientEntry {
                 launch[side] = [command: command, directory: run.workingDir.absolutePath,
                     environment: run.environment.findAll { key, value -> key in ['JAVA_TOOL_OPTIONS', 'APPDATA', 'LOCALAPPDATA', 'TMP', 'TEMP', 'TMPDIR', 'USERPROFILE'] }]
             }
-            rootProject.file(".local/network-launch-${target.id}.json").setText(groovy.json.JsonOutput.toJson(launch), 'UTF-8')
+            new File(sourceRoot, ".local/network-launch-${target.id}.json").setText(groovy.json.JsonOutput.toJson(launch), 'UTF-8')
         }
     }
 

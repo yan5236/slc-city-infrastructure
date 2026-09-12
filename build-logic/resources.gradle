@@ -1,27 +1,29 @@
+// 在配置期固定目标与源码根目录，执行动作不再访问 Task.project。
+def target = project.ext.target
+def sourceRoot = rootProject.projectDir
 // 单一来源资源按目标生成；只有加载器格式变化才转换，原 PNG 与模型工程不改写。
-def sourceResources = rootProject.file('src/main/resources')
+def sourceResources = new File(sourceRoot, 'src/main/resources')
 def generatedResources = layout.buildDirectory.dir('generated/modResources')
-def generateResources = tasks.register('generateModResources') {
+def modelFiles = fileTree(generatedResources.map { it.dir('assets/slcattrafficlights/models') }).matching { include '**/*.json' }
+def generateResources = tasks.register('generateModResources', Sync) {
     inputs.dir(sourceResources)
     inputs.property('loader', target.loader)
     inputs.property('minecraft', target.minecraft)
     outputs.dir(generatedResources)
+    from sourceResources; into generatedResources; exclude '**/*.bbmodel'
+    if (target.minecraft in ['1.20.1', '1.20.4']) {
+        // 数据目录从 1.21 起改为单数；只改生成路径，内容仍来自同一资源。
+        eachFile { entry ->
+            if (entry.path.startsWith('data/')) entry.path = entry.path.replace('/loot_table/', '/loot_tables/').replace('/tags/block/', '/tags/blocks/')
+        }
+        includeEmptyDirs = false
+    }
     doLast {
         def output = generatedResources.get().asFile
-        project.sync {
-            from sourceResources; into output; exclude '**/*.bbmodel'
-            if (target.minecraft in ['1.20.1', '1.20.4']) {
-                // 数据目录从 1.21 起改为单数；只改生成路径，内容仍来自同一资源。
-                eachFile { entry ->
-                    if (entry.path.startsWith('data/')) entry.path = entry.path.replace('/loot_table/', '/loot_tables/').replace('/tags/block/', '/tags/blocks/')
-                }
-                includeEmptyDirs = false
-            }
-        }
         if (target.loader != 'fabric') {
             if (target.minecraft == '1.21.1') {
                 // 旧版在原生烘焙完成后包装结果，不使用新版几何加载器接口。
-                project.fileTree(new File(output, 'assets/slcattrafficlights/models')).matching { include '**/*.json' }.each { file ->
+                modelFiles.each { file ->
                     def model = new groovy.json.JsonSlurper().parse(file)
                     if (model.remove('loader') != null) file.setText(groovy.json.JsonOutput.toJson(model), 'UTF-8')
                 }
@@ -47,7 +49,7 @@ def generateResources = tasks.register('generateModResources') {
             cache[name] = result
             return result
         }
-        def files = project.fileTree(models).matching { include '**/*.json' }.files
+        def files = modelFiles.files
         // 先解析所有输入，再写输出，避免父模型被转换后重复应用位移。
         files.each { file -> resolve(models.toPath().relativize(file.toPath()).toString().replace('\\', '/').replaceAll(/\.json$/, '')) }
         files.each { file ->
@@ -69,5 +71,5 @@ def generateResources = tasks.register('generateModResources') {
         }
     }
 }
-sourceSets.main.resources.setSrcDirs([generatedResources, rootProject.file("platform/${target.loader}/src/main/resources")])
+sourceSets.main.resources.setSrcDirs([generatedResources, new File(sourceRoot, "platform/${target.loader}/src/main/resources")])
 tasks.named('processResources') { dependsOn generateResources }

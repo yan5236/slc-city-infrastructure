@@ -7,6 +7,8 @@ import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.renderer.v1.RendererAccess;
 import net.fabricmc.fabric.api.renderer.v1.model.ForwardingBakedModel;
+import net.fabricmc.fabric.api.renderer.v1.model.ModelHelper;
+import net.fabricmc.fabric.api.util.TriState;
 import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
@@ -37,20 +39,31 @@ public final class LegacySignalModel extends ForwardingBakedModel {
                 .flatMap(quad -> faces.computeIfAbsent(quad, LegacySignalFaceLighting::split).stream()).toList();
     }
     // 方块上下文由 Fabric 消费器提供，保留随机种子和各剔除方向的查询次序。
-    @Override public void emitBlockQuads(BlockAndTintGetter level, BlockState state, BlockPos pos, Supplier<RandomSource> random, RenderContext context) { emit(context); }
+    @Override public void emitBlockQuads(BlockAndTintGetter level, BlockState state, BlockPos pos, Supplier<RandomSource> random, RenderContext context) { emit(context, state, random, false); }
     // 物品上下文仍使用同一材质规则，不改变变换或图标方向。
-    @Override public void emitItemQuads(ItemStack stack, Supplier<RandomSource> random, RenderContext context) { emit(context); }
+    @Override public void emitItemQuads(ItemStack stack, Supplier<RandomSource> random, RenderContext context) { emit(context, null, random, true); }
     // 只对已经识别的满亮且无方向阴影笔画关闭环境遮蔽，灰底继承原材质。
-    private void emit(RenderContext context) {
+    private void emit(RenderContext context, BlockState state, Supplier<RandomSource> random, boolean item) {
         context.pushTransform(quad -> {
             if (quad.lightmap(0) == 0x00f000f0 && quad.material().disableDiffuse()) {
                 var material = RendererAccess.INSTANCE.getRenderer().materialFinder().copyFrom(quad.material())
-                        .emissive(0, true).disableDiffuse(0, true).disableAo(0, true).find();
+                        .emissive(true).disableDiffuse(true).ambientOcclusion(TriState.FALSE).find();
                 quad.material(material);
             }
             return true;
         });
-        try { context.fallbackConsumer().accept(this); }
+        try {
+            // 使用公开发射器转换裁剪面；方块保留原模型遮蔽，物品沿用标准材质。
+            var finder = RendererAccess.INSTANCE.getRenderer().materialFinder();
+            var material = !item && !useAmbientOcclusion() ? finder.ambientOcclusion(TriState.FALSE).find() : finder.find();
+            var emitter = context.getEmitter();
+            for (int i = 0; i <= ModelHelper.NULL_FACE_ID; i++) {
+                Direction face = ModelHelper.faceFromIndex(i);
+                for (BakedQuad quad : getQuads(state, face, random.get())) {
+                    emitter.fromVanilla(quad, material, face).emit();
+                }
+            }
+        }
         finally { context.popTransform(); }
     }
 }

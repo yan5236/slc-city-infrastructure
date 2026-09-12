@@ -1,5 +1,6 @@
 package top.nanhaiblog.slcattrafficlights.item;
 
+import top.nanhaiblog.slcattrafficlights.compat.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -88,7 +89,7 @@ public final class PairedSignalItem extends BlockItem {
             var level = getLevel();
             var player = getPlayer();
             BlockPos target = getClickedPos();
-            if (!level.hasChunkAt(root) || !level.hasChunkAt(target) || !level.getWorldBorder().isWithinBounds(target)) return false;
+            if (!LoadedChunks.contains(level, root) || !LoadedChunks.contains(level, target) || !level.getWorldBorder().isWithinBounds(target)) return false;
             if (player != null && (!level.mayInteract(player, root) || !level.mayInteract(player, target)
                     || !player.mayUseItemAt(target, getClickedFace(), getItemInHand()))) return false;
             BlockState existing = level.getBlockState(target);

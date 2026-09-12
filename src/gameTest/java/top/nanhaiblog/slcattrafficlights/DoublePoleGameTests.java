@@ -64,7 +64,7 @@ public final class DoublePoleGameTests {
     /** 四向验证杆轴居中、先后两种安装次序、各灯射线和配置存档、满位拒绝及独立拆除。 */
     private static void verify(GameTestHelper helper) {
         var level = helper.getLevel();
-        var player = helper.makeMockServerPlayerInLevel();
+        var player = GameTestPlayers.create(helper);
         BlockPos root = helper.absolutePos(new BlockPos(4, 2, 4));
         var pole = TrafficBlocks.DOUBLE_SIGNAL_POLE.get();
         var vertical = TrafficBlocks.VERTICAL.get();

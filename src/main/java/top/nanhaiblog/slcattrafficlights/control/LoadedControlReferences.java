@@ -1,5 +1,6 @@
 package top.nanhaiblog.slcattrafficlights.control;
 
+import top.nanhaiblog.slcattrafficlights.compat.LoadedChunks;
 import java.util.*;
 import com.mojang.serialization.Codec;
 import net.minecraft.server.level.ServerLevel;
@@ -23,7 +24,7 @@ public final class LoadedControlReferences extends SavedData {
     public static boolean contains(ServerLevel level, UUID group) {
         for (ControlEntity entity : get(level).entities) {
             if (entity.isRemoved() || !(entity.getLevel() instanceof ServerLevel owner)
-                    || !owner.hasChunkAt(entity.getBlockPos()) || owner.getBlockEntity(entity.getBlockPos()) != entity) continue;
+                    || !LoadedChunks.contains(owner, entity.getBlockPos()) || owner.getBlockEntity(entity.getBlockPos()) != entity) continue;
             if (entity instanceof SignalEntity s && Objects.equals(s.groupId(), group)) return true;
             if (entity instanceof ControllerEntity c && c.plan().groups().contains(group)) return true;
         }

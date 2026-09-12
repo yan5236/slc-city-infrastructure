@@ -123,7 +123,7 @@ public final class PlacementGameTests {
         BlockPos upper = lower.above();
         var level = helper.getLevel();
         var cabinet = TrafficBlocks.TRAFFIC_CONTROLLER.get();
-        var player = helper.makeMockServerPlayerInLevel();
+        var player = GameTestPlayers.create(helper);
         var half = net.minecraft.world.level.block.DoublePlantBlock.HALF;
         var upperHalf = net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER;
         try {

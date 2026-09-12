@@ -70,18 +70,30 @@ public final class ControllerBlock extends DoublePlantBlock implements net.minec
     }
 
     /** 每半部仅占用本格内的模型高度，支持上半柜门的选中与碰撞。 */
+    //? if <=1.20.4 {
+    /*// 旧版以弃用标记限制直接调用，但仍要求子类覆写此原生入口。
+    @SuppressWarnings("deprecation")
+    *///?}
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return (state.getValue(HALF) == DoubleBlockHalf.LOWER ? LOWER : UPPER).get(state.getValue(FacilityBlock.FACING));
     }
 
     /** 结构旋转仅修改柜门朝向，保持上下半部身份。 */
+    //? if <=1.20.4 {
+    /*// 旧版以弃用标记限制直接调用，但仍要求子类覆写此原生入口。
+    @SuppressWarnings("deprecation")
+    *///?}
     @Override
     public BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FacilityBlock.FACING, rotation.rotate(state.getValue(FacilityBlock.FACING)));
     }
 
     /** 结构镜像复用四向旋转规则。 */
+    //? if <=1.20.4 {
+    /*// 旧版以弃用标记限制直接调用，但仍要求子类覆写此原生入口。
+    @SuppressWarnings("deprecation")
+    *///?}
     @Override
     public BlockState mirror(BlockState state, Mirror mirror) {
         return rotate(state, mirror.getRotation(state.getValue(FacilityBlock.FACING)));

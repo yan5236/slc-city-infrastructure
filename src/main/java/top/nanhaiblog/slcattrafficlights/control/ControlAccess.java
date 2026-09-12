@@ -1,5 +1,6 @@
 package top.nanhaiblog.slcattrafficlights.control;
 
+import top.nanhaiblog.slcattrafficlights.compat.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -18,7 +19,7 @@ public final class ControlAccess {
     }
     /** 检查建造、领地交互、区块和距离；连接操作允许已选端点离开手臂距离。 */
     public static boolean allowed(ServerPlayer player, BlockPos pos, boolean near) {
-        return !player.isSpectator() && player.mayBuild() && player.level().hasChunkAt(pos)
+        return !player.isSpectator() && player.mayBuild() && LoadedChunks.contains(player.level(), pos)
                 && player.level().mayInteract(player, pos) && (!near || top.nanhaiblog.slcattrafficlights.control.InteractionRange.within(player, pos, 1));
     }
     /** 配置扳手只作为面板入口钥匙，不消耗耐久或改变方块。 */

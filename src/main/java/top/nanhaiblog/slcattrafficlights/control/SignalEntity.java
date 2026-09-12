@@ -1,5 +1,6 @@
 package top.nanhaiblog.slcattrafficlights.control;
 
+import top.nanhaiblog.slcattrafficlights.compat.LoadedChunks;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -106,7 +107,7 @@ public final class SignalEntity extends ControlEntity {
             if (yellowFlash) applyOutput(new TimingPlan.Sample(manualPhase, 0), false);
             return;
         }
-        if (!level.hasChunkAt(controller)) { applyOutput(new TimingPlan.Sample(SignalPhase.RED, 0), false); return; }
+        if (!LoadedChunks.contains(level, controller)) { applyOutput(new TimingPlan.Sample(SignalPhase.RED, 0), false); return; }
         if (!(level.getBlockEntity(controller) instanceof ControllerEntity cabinet) || !linkedTo(cabinet)) { unlink(); return; }
         TimingPlan.Sample sample;
         try { sample = cabinet.sample(groupId(), getBlockState().getBlock() instanceof PedestrianBlock); }

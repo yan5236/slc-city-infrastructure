@@ -60,7 +60,9 @@ public final class RowList extends AbstractWidget {
     /** 鼠标只命中当前可见行，屏幕外条目没有隐形点击区。 */
     //? if >=1.21.11 {
     @Override public void onClick(MouseButtonEvent event, boolean doubleClick) { clickAt(event.x(), event.y()); }
-    //?} else {
+    //?} else if neoforge {
+    /*@Override public void onClick(double x, double y, int button) { clickAt(x, y); }
+    *///?} else {
     /*@Override public void onClick(double x, double y) { clickAt(x, y); }
     *///?}
     /** 各版本事件统一为坐标，列表命中与拖动规则只实现一次。 */

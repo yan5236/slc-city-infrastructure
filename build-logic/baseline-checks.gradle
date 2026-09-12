@@ -1,11 +1,14 @@
+// 在配置期固定目标与源码根目录，执行动作不再访问 Task.project。
+def target = project.ext.target
+def sourceRoot = rootProject.projectDir
 // 基准回归直接复用原检查入口，测试源码仅在显式请求时进入开发运行。
 if (target.id == '1.21.11-neoforge') {
-    sourceSets.test.java.srcDir(rootProject.file('src/test/java'))
+    sourceSets.test.java.srcDir(new File(sourceRoot, 'src/test/java'))
     if (providers.gradleProperty('signalGameTests').isPresent()) {
-        sourceSets.main.java.srcDir(rootProject.file('src/gameTest/java'))
+        sourceSets.main.java.srcDir(new File(sourceRoot, 'src/gameTest/java'))
     }
     if (providers.gradleProperty('signalClientTests').isPresent()) {
-        sourceSets.main.java.srcDir(rootProject.file('src/clientTest/java'))
+        sourceSets.main.java.srcDir(new File(sourceRoot, 'src/clientTest/java'))
         neoForge.runs.client.gameDirectory = project.file('build/client-tests')
     }
     neoForge.runs {
@@ -19,12 +22,13 @@ if (target.id == '1.21.11-neoforge') {
 // 26.1 使用同一组服务端断言，仅生成版本 API 更名后的测试源码。
 if (target.id == '26.1-neoforge' && providers.gradleProperty('signalGameTests').isPresent()) {
     def generated = layout.buildDirectory.dir('generated/gameChecks26')
-    def prepare = tasks.register('prepareGameChecks26') {
-        inputs.dir(rootProject.file('src/gameTest/java'))
+    def generatedFiles = fileTree(generated).matching { include '**/*.java' }
+    def prepare = tasks.register('prepareGameChecks26', Sync) {
+        inputs.dir(new File(sourceRoot, 'src/gameTest/java'))
         outputs.dir(generated)
+        from new File(sourceRoot, 'src/gameTest/java'); into generated
         doLast {
-            project.sync { from rootProject.file('src/gameTest/java'); into generated }
-            project.fileTree(generated).matching { include '**/*.java' }.each { file ->
+            generatedFiles.each { file ->
                 file.setText(file.getText('UTF-8').replace('.displayClientMessage(', '.sendSystemMessage('), 'UTF-8')
             }
         }

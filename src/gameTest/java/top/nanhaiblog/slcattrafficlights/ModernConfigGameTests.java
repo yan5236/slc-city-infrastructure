@@ -55,7 +55,7 @@ public final class ModernConfigGameTests {
         level.setBlock(pos, TrafficBlocks.TRAFFIC_CONTROLLER.get().defaultBlockState(), 3);
         level.setBlock(pos.above(), TrafficBlocks.TRAFFIC_CONTROLLER.get().defaultBlockState().setValue(ControllerBlock.HALF, DoubleBlockHalf.UPPER), 3);
         ControllerEntity cabinet = (ControllerEntity) level.getBlockEntity(pos);
-        ServerPlayer player = h.makeMockServerPlayerInLevel(); player.setGameMode(GameType.CREATIVE);
+        ServerPlayer player = GameTestPlayers.create(h); player.setGameMode(GameType.CREATIVE);
         player.setItemInHand(InteractionHand.MAIN_HAND, TrafficItems.CONFIGURATION_WRENCH.get().getDefaultInstance());
         player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
         var session = ConfigSessions.get(player).open(player, pos, cabinet.identity());

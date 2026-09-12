@@ -1,5 +1,6 @@
 package top.nanhaiblog.slcattrafficlights.network;
 
+import top.nanhaiblog.slcattrafficlights.compat.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
@@ -20,7 +21,7 @@ public final class SignalNetworking {
     private static boolean canEdit(ServerPlayer player, BlockPos pos) {
         return top.nanhaiblog.slcattrafficlights.control.ControlAccess.hasWrench(player) && !player.isSpectator() && player.mayBuild()
                 && top.nanhaiblog.slcattrafficlights.control.InteractionRange.within(player, pos, 0)
-                && player.level().hasChunkAt(pos)
+                && LoadedChunks.contains(player.level(), pos)
                 && player.level().mayInteract(player, pos)
                 && player.level().getBlockState(pos).getBlock() instanceof MountedSignalBlock;
     }

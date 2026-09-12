@@ -1,8 +1,11 @@
+// 提前捕获转换所需的来源与目标，回调执行时只读取文件和固定配置。
+def target = project.ext.target
+def sourceRoot = rootProject.projectDir
 // 将原动态几何和界面断言接到旧版原生缓冲；不改变断言预期。
 ext.adaptLegacyRenderChecks = { File folder ->
     def base = new File(folder, 'top/nanhaiblog/slcattrafficlights/client')
     ['ControlClientTests.java', 'FolderBrowserClientTests.java', 'ModernScreenCaptures.java'].each { name ->
-        def source = rootProject.file('src/clientTest/java/top/nanhaiblog/slcattrafficlights/client/' + name).getText('UTF-8').replace('\r\n', '\n')
+        def source = new File(sourceRoot, 'src/clientTest/java/top/nanhaiblog/slcattrafficlights/client/' + name).getText('UTF-8').replace('\r\n', '\n')
         source = source.replaceAll(/(?m)^import net\.minecraft\.client\.renderer\.(SubmitNodeCollector|SubmitNodeStorage|state.CameraRenderState);\n/, '')
             .replace('import com.mojang.blaze3d.vertex.ByteBufferBuilder;', '')
             .replace('net.minecraft.client.renderer.rendertype.RenderType', 'net.minecraft.client.renderer.RenderType')

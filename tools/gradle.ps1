@@ -29,8 +29,8 @@ $env:TMP = $taskTemp
 $env:APPDATA = Join-Path $taskHome 'AppData/Roaming'
 $env:LOCALAPPDATA = Join-Path $taskHome 'AppData/Local'
 $env:JAVA_TOOL_OPTIONS = "-Duser.home=$taskHome -Djava.io.tmpdir=$taskTemp -XX:-UsePerfData"
-$taskJvmArgs = @('-Xmx3G', '-Dfile.encoding=UTF-8', "-Duser.home=$taskHome", "-Djava.io.tmpdir=$taskTemp", '-XX:-UsePerfData')
-$taskWrapperArgs = @("-Dgradle.user.home=$taskCache")
+$taskJvmArgs = @('--enable-native-access=ALL-UNNAMED', '-Xmx3G', '-Dfile.encoding=UTF-8', "-Duser.home=$taskHome", "-Djava.io.tmpdir=$taskTemp", '-XX:-UsePerfData')
+$taskWrapperArgs = @('--enable-native-access=ALL-UNNAMED', "-Dgradle.user.home=$taskCache")
 if ($taskConfig.proxy) {
     $taskProxy = [uri]$taskConfig.proxy
     if ($taskProxy.Scheme -ne 'http' -or $taskProxy.UserInfo) { throw '代理必须是无内嵌凭据的 HTTP 代理地址。' }
@@ -53,7 +53,7 @@ $taskPathProperties = @(
 New-Item -ItemType Directory -Force (Join-Path $taskRoot '.gradle') | Out-Null
 [IO.File]::WriteAllText((Join-Path $taskRoot '.gradle/config.properties'), ('java.home=' + $taskJava25.Replace('\', '/') + "`n"), [Text.UTF8Encoding]::new($false))
 $taskWrapperArgs += @('-classpath', (Join-Path $taskRoot 'gradle/wrapper/gradle-wrapper.jar'), 'org.gradle.wrapper.GradleWrapperMain')
-$taskWrapperArgs += @('-g', $taskCache, "-Dorg.gradle.jvmargs=$($taskJvmArgs -join ' ')", '-Porg.gradle.java.installations.auto-detect=false', '-Porg.gradle.java.installations.auto-download=false', "-Porg.gradle.java.installations.paths=$taskJava17,$taskJava21,$taskJava25")
+$taskWrapperArgs += @('-g', $taskCache, "-Dorg.gradle.jvmargs=$($taskJvmArgs -join ' ')", '-Dorg.gradle.java.installations.auto-detect=false', '-Dorg.gradle.java.installations.auto-download=false', "-Dorg.gradle.java.installations.paths=$taskJava17,$taskJava21,$taskJava25")
 Push-Location $taskRoot
 try {
     & (Join-Path $taskJava25 'bin/java.exe') @taskWrapperArgs @args

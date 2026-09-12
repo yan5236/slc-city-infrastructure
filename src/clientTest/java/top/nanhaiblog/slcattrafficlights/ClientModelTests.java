@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.ArrayList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
@@ -114,7 +115,7 @@ public final class ClientModelTests {
     private static void verifySignalLighting(Minecraft minecraft, BlockState state) {
         var model = minecraft.getBlockRenderer().getBlockModel(state);
         int litFaces = 0;
-        for (var part : model.collectParts(RandomSource.create(0))) {
+        for (var part : model.collectParts(net.minecraft.world.level.EmptyBlockAndTintGetter.INSTANCE, BlockPos.ZERO, state, RandomSource.create(0))) {
             var quads = new ArrayList<BakedQuad>(part.getQuads(null));
             for (Direction face : Direction.values()) quads.addAll(part.getQuads(face));
             for (BakedQuad quad : quads) {
@@ -143,9 +144,10 @@ public final class ClientModelTests {
 
     /** 验证双位屏真实烘焙后的两个数字面均使用专用灰色七段贴图，不再引用圆灯熄灭图。 */
     private static void verifyUnlitDisplay(Minecraft minecraft) {
-        var model = minecraft.getBlockRenderer().getBlockModel(TrafficBlocks.COUNTDOWN.get().defaultBlockState());
+        var state = TrafficBlocks.COUNTDOWN.get().defaultBlockState();
+        var model = minecraft.getBlockRenderer().getBlockModel(state);
         int digits = 0;
-        for (var part : model.collectParts(RandomSource.create(0))) {
+        for (var part : model.collectParts(net.minecraft.world.level.EmptyBlockAndTintGetter.INSTANCE, BlockPos.ZERO, state, RandomSource.create(0))) {
             var quads = new ArrayList<BakedQuad>(part.getQuads(null));
             for (Direction face : Direction.values()) quads.addAll(part.getQuads(face));
             for (BakedQuad quad : quads) {
@@ -183,7 +185,7 @@ public final class ClientModelTests {
     private static net.minecraft.world.phys.Vec3 lampFaceCenter(Minecraft minecraft, BlockState state) {
         double[] limits = {Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY,
                 Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY};
-        for (var part : minecraft.getBlockRenderer().getBlockModel(state).collectParts(RandomSource.create(0))) {
+        for (var part : minecraft.getBlockRenderer().getBlockModel(state).collectParts(net.minecraft.world.level.EmptyBlockAndTintGetter.INSTANCE, BlockPos.ZERO, state, RandomSource.create(0))) {
             var quads = new ArrayList<BakedQuad>(part.getQuads(null));
             for (Direction face : Direction.values()) quads.addAll(part.getQuads(face));
             for (var quad : quads) {
@@ -207,7 +209,7 @@ public final class ClientModelTests {
         double[] result = {Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY,
                 Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY};
         var model = minecraft.getBlockRenderer().getBlockModel(state);
-        for (var part : model.collectParts(RandomSource.create(0))) {
+        for (var part : model.collectParts(net.minecraft.world.level.EmptyBlockAndTintGetter.INSTANCE, BlockPos.ZERO, state, RandomSource.create(0))) {
             var quads = new ArrayList<BakedQuad>(part.getQuads(null));
             for (Direction face : Direction.values()) quads.addAll(part.getQuads(face));
             for (BakedQuad quad : quads) {

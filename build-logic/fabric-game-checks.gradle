@@ -1,13 +1,17 @@
+// 在配置期固定目标与源码根目录，执行动作不再访问 Task.project。
+def target = project.ext.target
+def sourceRoot = rootProject.projectDir
 // Fabric 游戏测试复用原断言，仅转换加载器注册方式，正常构建没有这些源码和入口。
 if (target.id in ['1.21.11-fabric', '26.1-fabric'] && providers.gradleProperty('signalGameTests').isPresent()) {
     def generatedChecks = layout.buildDirectory.dir('generated/gameChecks')
     def checkNames = ['ControlGameTests', 'DoublePoleGameTests', 'ModernConfigGameTests', 'PlacementGameTests', 'SignalGameTests', 'YellowFlashGameTests']
-    def prepareChecks = tasks.register('prepareGameChecks') {
-        inputs.dir(rootProject.file('src/gameTest/java'))
+    def generatedFiles = fileTree(generatedChecks).matching { include '**/*.java' }
+    def prepareChecks = tasks.register('prepareGameChecks', Sync) {
+        inputs.dir(new File(sourceRoot, 'src/gameTest/java'))
         outputs.dir(generatedChecks)
+        from new File(sourceRoot, 'src/gameTest/java'); into generatedChecks
         doLast {
-            project.sync { from rootProject.file('src/gameTest/java'); into generatedChecks }
-            project.fileTree(generatedChecks).matching { include '**/*.java' }.each { file ->
+            generatedFiles.each { file ->
                 def source = file.getText('UTF-8')
                 source = source.replaceAll(/(?m)^import net\.neoforged\..*\r?\n/, '')
                 source = source.replaceAll(/(?m)^@EventBusSubscriber\([^\n]*\)\r?\n/, '').replace('@SubscribeEvent', '')

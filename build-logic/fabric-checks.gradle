@@ -1,13 +1,18 @@
+// 在配置期固定目标与源码根目录，执行动作不再访问 Task.project。
+def target = project.ext.target
+def sourceRoot = rootProject.projectDir
 // 客户端断言只有一份来源；这里仅转换测试事件和加载器可见属性，生成文件不进入正常发布包。
 if (target.id == '1.21.11-fabric' && providers.gradleProperty('signalClientTests').isPresent()) {
     def generatedChecks = layout.buildDirectory.dir('generated/clientChecks')
-    def prepareChecks = tasks.register('prepareClientChecks') {
-        inputs.dir(rootProject.file('src/clientTest/java'))
+    def generatedFiles = fileTree(generatedChecks).matching { include '**/*.java' }
+    def prepareChecks = tasks.register('prepareClientChecks', Sync) {
+        inputs.dir(new File(sourceRoot, 'src/clientTest/java'))
         outputs.dir(generatedChecks)
+        from new File(sourceRoot, 'src/clientTest/java'); into generatedChecks
         doLast {
-            project.sync { from rootProject.file('src/clientTest/java'); into generatedChecks }
-            project.fileTree(generatedChecks).matching { include '**/*.java' }.each { file ->
+            generatedFiles.each { file ->
                 def source = file.getText('UTF-8')
+                source = source.replace('.collectParts(net.minecraft.world.level.EmptyBlockAndTintGetter.INSTANCE, BlockPos.ZERO, state, RandomSource.create(0))', '.collectParts(RandomSource.create(0))')
                 source = source.replaceAll(/(?m)^import net\.neoforged\..*\r?\n/, '')
                 source = source.replaceAll(/(?m)^@EventBusSubscriber\([^\n]*\)\r?\n/, '').replace('@SubscribeEvent', '')
                 source = source.replace('ClientTickEvent.Post event', 'Object event').replace('RenderFrameEvent.Post event', 'Object event')
@@ -23,7 +28,7 @@ if (target.id == '1.21.11-fabric' && providers.gradleProperty('signalClientTests
         }
     }
     sourceSets.main.java.srcDir(generatedChecks)
-    sourceSets.main.java.srcDir(rootProject.file('src/fabricClientTest/java'))
+    sourceSets.main.java.srcDir(new File(sourceRoot, 'src/fabricClientTest/java'))
     tasks.named('compileJava') { dependsOn prepareChecks }
     loom.runs.client.runDir('build/client-tests')
     tasks.named('processResources') {
