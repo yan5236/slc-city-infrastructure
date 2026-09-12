@@ -68,4 +68,4 @@ python -X utf8 tools/verify_network.py 1.21.11-neoforge
 
 1.20.x 和 1.21.1 使用 `signalLegacyModelTests`，其余客户端使用 `signalClientTests`。这些客户端检查烘焙状态、像素光照、数字与连线几何、GUI 操作并保存截图；联机检查通过本机独立服务器验证长方案上传与重新下载。运行过测试构建后，重新执行普通 `build` 和 `verify_artifacts.py` 再取发布包。
 
-5331 个规范资源与建模文件保留源提交的字节内容；版本所需转换仅进入各目标构建目录。行为对照见 [MIGRATION-BASELINE](docs/MIGRATION-BASELINE.md)，实测范围和日志见 [VERIFICATION](docs/VERIFICATION.md)。CI 从 `targets.json` 生成八目标构建矩阵。
+5331 个规范资源与建模文件中，5329 个保留源提交的字节内容，两份语言文件已完成国际化修复，变更及原始哈希记录在 `docs/migration-source.json`；版本所需转换仅进入各目标构建目录。行为对照见 [MIGRATION-BASELINE](docs/MIGRATION-BASELINE.md)，实测范围和日志见 [VERIFICATION](docs/VERIFICATION.md)。CI 从 `targets.json` 生成八目标构建矩阵。

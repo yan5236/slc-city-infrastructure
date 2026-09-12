@@ -21,3 +21,13 @@ CI 从同一目标清单生成独立工作目录中的构建任务，安装三�
 
 
 平台 Java 源码也位于共享预处理源集 `src/main/java`，在 `platform/fabric`、`platform/neoforge` 包内通过加载器条件隔离。这样版本条件同时覆盖注册、传输、入口与 Mixin，避免外部源集跳过 Stonecutter；`platform/<loader>/src/main/resources` 只保存加载器元数据。
+
+## 界面语言边界
+
+配置页和控件保留 `Component`，`client/UiText` 负责系统文案、带参数标签和目录名称展示。`zh_cn` 与 `en_us` 同步维护；已删除的旧预设、编号、提示横幅等界面键不再保留。
+
+业务校验异常使用 `error.slcattrafficlights.*` 键，配置响应的 `error` 和删除确认的 `message` 传键，客户端再翻译；非协议异常显示通用错误，不回传解析器细节。组名称字段 `groupName`、`name`（resolve）、`displayName`（分页）传含 `name/categoryId/categoryName` 的对象，空对象表示未分配；连接字段只传坐标。用户名称始终按字面值显示，不能作为翻译键。
+
+系统分类始终由零 UUID 识别，旧存档中的中文名称保留，但不再用该名称判定系统身份或决定显示语言。分类改名、删除、引用及修订校验仍按原规则。此次快照字段调整要求客户端和服务端同时更新，不支持和修复前版本混连。
+
+`docs/migration-source.json` 的 `localization_update` 记录迁移后两份语言文件的更新及原始哈希；仅这两项更新受信哈希，其余资源继续核对迁移基线，产物校验规则保持不变。

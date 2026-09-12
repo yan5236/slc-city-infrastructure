@@ -1,5 +1,21 @@
 {
   "commit": "f9213db8408748695f3f31214ecc507ce25fc14a",
+  "localization_update": {
+    "date": "2026-09-12",
+    "reason": "Localization repair after migration; original hashes retained here.",
+    "files": [
+      {
+        "path": "src/main/resources/assets/slcattrafficlights/lang/en_us.json",
+        "original_sha256": "d863762ede4305247f293be12d287dfdb920cfa31e13ffd6eef93e88ea7789cb",
+        "sha256": "1f82f8066da79703e6e54fc71b402ec3f6073c6aa5c2a58434191e9163f47308"
+      },
+      {
+        "path": "src/main/resources/assets/slcattrafficlights/lang/zh_cn.json",
+        "original_sha256": "0b7f2c0be8a45b9804356aa50cca0bb049b78591197b1dbd0188cf8254b316c4",
+        "sha256": "d67eb0c4fd1fedc1378b7733ec0a543be5d0af2b94b5dfe33ee15e0d42ed9841"
+      }
+    ]
+  },
   "files": [
     {
       "path": "models/double_signal_pole.bbmodel",
@@ -403,11 +419,11 @@
     },
     {
       "path": "src/main/resources/assets/slcattrafficlights/lang/en_us.json",
-      "sha256": "d863762ede4305247f293be12d287dfdb920cfa31e13ffd6eef93e88ea7789cb"
+      "sha256": "1f82f8066da79703e6e54fc71b402ec3f6073c6aa5c2a58434191e9163f47308"
     },
     {
       "path": "src/main/resources/assets/slcattrafficlights/lang/zh_cn.json",
-      "sha256": "0b7f2c0be8a45b9804356aa50cca0bb049b78591197b1dbd0188cf8254b316c4"
+      "sha256": "d67eb0c4fd1fedc1378b7733ec0a543be5d0af2b94b5dfe33ee15e0d42ed9841"
     },
     {
       "path": "src/main/resources/assets/slcattrafficlights/models/block/arm_segment.json",
