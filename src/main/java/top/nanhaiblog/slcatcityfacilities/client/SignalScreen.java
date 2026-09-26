@@ -36,10 +36,18 @@ public final class SignalScreen extends ModernScreen {
             toggle(text("embedded"), 1, x, y + 52, half);
             button(UiText.toggle(text("yellow_flash"), flash), x + half + 6, y + 52, half, flash, () -> { flash = !flash; rebuildWidgets(); });
         }
-        toggle(text("flash9"), 2, x, y + 78, half); toggle(text("flash3"), 4, x + half + 6, y + 78, half);
+        toggle(text("flash9"), 2, x, y + 78, half);
+        String blinkMode = (flags & 4) == 0 ? "off" : (flags & 8) == 0 ? "both" : "green";
+        button(text("flash3_" + blinkMode), x + half + 6, y + 78, half, (flags & 4) != 0, this::cycleBlinkMode);
         button(text("manage_groups"), x, footer - 38, half, false, () -> minecraft.setScreen(new GroupCatalogScreen(this, null, false, null)));
         button(text("refresh"), x + half + 6, footer - 38, half, false, this::refreshPrompt);
         button(text("save"), x, footer, half, true, this::save); button(text("cancel"), x + half + 6, footer, half, false, this::onClose);
+    }
+    /** 三秒闪烁依次切换关闭、红绿灯、仅绿灯，保留数字与九秒提示配置。 */
+    private void cycleBlinkMode() {
+        int next = (flags & 4) == 0 ? 4 : (flags & 8) == 0 ? 12 : 0;
+        flags = (flags & ~12) | next;
+        rebuildWidgets();
     }
     /** 每个显示位独立切换，不改变其他开关。 */
     private void toggle(net.minecraft.network.chat.Component text, int bit, int x, int y, int w) {

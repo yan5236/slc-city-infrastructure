@@ -50,7 +50,7 @@ public record SignalSettingsPayload(BlockPos pos, int pattern, int phase, int ki
 
     /** 校验组号、显示标志及设备选项，拒绝未知类型、越界数字和人行黄灯。 */
     public boolean hasValidOptions() {
-        return (!yellowFlash || kind == 0) && group >= 0 && group < 8 && flags >= 0 && flags <= 7 && phase >= 0 && phase < SignalPhase.values().length && switch (kind) {
+        return (!yellowFlash || kind == 0) && group >= 0 && group < 8 && flags >= 0 && flags <= 15 && phase >= 0 && phase < SignalPhase.values().length && switch (kind) {
             case 0 -> pattern >= 0 && pattern < SignalPattern.values().length;
             case 1 -> pattern == 0 && phase != SignalPhase.YELLOW.ordinal();
             case 2 -> pattern >= 0 && pattern <= 99;

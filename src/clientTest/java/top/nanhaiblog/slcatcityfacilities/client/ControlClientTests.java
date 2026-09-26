@@ -218,6 +218,14 @@ public final class ControlClientTests {
                     "deviceKind", kind, "group", "", "revision", 0, "option", 0, "phase", 1, "flags", 7,
                     "yellowFlash", false, "linked", true, "connection", "0, 0, 0")));
             signal.init(320, 240); bounds(signal);
+            // 通过真实按钮走完三态循环，重建界面后仍保留模式和独立提示开关。
+            for (String mode : new String[]{"both", "green", "off"}) {
+                press(signal, UiText.text("flash3_" + mode).getString());
+                signal.init(320, 240); bounds(signal);
+            }
+            if (signal.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+                    .noneMatch(b -> b.getMessage().getString().equals(UiText.toggle(UiText.text("flash9"), true).getString())))
+                throw new AssertionError("Blink mode changed nine-second warning");
             long flashControls = signal.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
                     .filter(widget -> widget.getMessage().getString().equals(UiText.toggle(UiText.text("yellow_flash"), false).getString())).count();
             if (flashControls != (kind == 0 ? 1 : 0)) throw new AssertionError("Flash control must be motor-only");

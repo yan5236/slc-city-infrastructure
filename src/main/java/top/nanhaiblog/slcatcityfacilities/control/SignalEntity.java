@@ -123,9 +123,7 @@ public final class SignalEntity extends ControlEntity {
     /** 应用颜色与显示值，仅在可见结果变化时同步，数显不增加方块状态组合。 */
     private void apply(TimingPlan.Sample sample) {
         int nextSeconds = sample.seconds();
-        boolean blink = (sample.phase() == SignalPhase.RED || sample.phase() == SignalPhase.GREEN)
-                && (((flags & 2) != 0 && nextSeconds == 9) || ((flags & 4) != 0 && nextSeconds >= 1 && nextSeconds <= 3))
-                && (sample.remainingTicks() - 1) % 20 >= 10;
+        boolean blink = SignalBlinkPolicy.isOff(sample, flags);
         SignalPhase visible = blink ? SignalPhase.OFF : sample.phase();
         BlockState state = getBlockState();
         BlockState updated = state.setValue(state.getBlock() instanceof PedestrianBlock ? PedestrianBlock.PHASE : SignalBlock.PHASE, visible);
@@ -164,7 +162,7 @@ public final class SignalEntity extends ControlEntity {
             catch (IllegalArgumentException invalid) { groupId = null; }
         }
         configRevision = input.getLongOr("configRevision", 0);
-        flags = input.getIntOr("flags", 0) & 7;
+        flags = input.getIntOr("flags", 0) & 15;
         yellowFlash = getBlockState().getBlock() instanceof SignalBlock && input.getBooleanOr("yellowFlash", false);
         manualPhase = SignalPhase.values()[net.minecraft.util.Mth.clamp(input.getIntOr("manualPhase", 0), 0, 3)];
         seconds = Math.max(0, input.getIntOr("seconds", 0));

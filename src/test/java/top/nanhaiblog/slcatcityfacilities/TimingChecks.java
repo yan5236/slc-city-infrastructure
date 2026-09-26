@@ -10,6 +10,7 @@ public final class TimingChecks {
     /** 检查旧配时、空阶段、长列表和卸载恢复的一致结果。 */
     public static void main(String[] args) {
         CatalogChecks.main(args);
+        blinkModes();
         var buffer = new top.nanhaiblog.slcatcityfacilities.network.PlanTransfer();
         byte[] block = "边界传输".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         buffer.append(0, block, 1024);
@@ -51,6 +52,23 @@ public final class TimingChecks {
         var large = new TimingPlan(longRows, 10, 10);
         check(TimingPlan.decode(large.encode()).stages().size() == 200, "Long plan roundtrip");
         System.out.println("Timing checks passed");
+    }
+    /** 逐刻覆盖三秒范围、九秒提示及灯色边界，确保仅绿灯限制不影响其他开关。 */
+    private static void blinkModes() {
+        for (SignalPhase phase : new SignalPhase[]{SignalPhase.OFF, SignalPhase.RED, SignalPhase.YELLOW, SignalPhase.GREEN}) {
+            for (int ticks = 0; ticks <= 200; ticks++) {
+                var sample = new TimingPlan.Sample(phase, ticks);
+                boolean colored = phase == SignalPhase.RED || phase == SignalPhase.GREEN;
+                boolean darkHalf = ticks > 0 && (ticks - 1) % 20 >= 10;
+                boolean ending = ticks >= 1 && ticks <= 60;
+                boolean warning = ticks >= 161 && ticks <= 180;
+                check(!SignalBlinkPolicy.isOff(sample, 0), "Disabled blink");
+                check(SignalBlinkPolicy.isOff(sample, 4) == (colored && ending && darkHalf), "Legacy red/green blink");
+                check(SignalBlinkPolicy.isOff(sample, 12) == (phase == SignalPhase.GREEN && ending && darkHalf), "Green-only blink");
+                check(SignalBlinkPolicy.isOff(sample, 15) == (colored && darkHalf
+                        && (warning || (phase == SignalPhase.GREEN && ending))), "Independent nine-second warning");
+            }
+        }
     }
     /** 构造稳定身份阶段，空可变参数代表全红。 */
     private static TimingPlan.Stage stage(int seconds, UUID... groups) { return new TimingPlan.Stage(UUID.randomUUID(), seconds, Set.of(groups)); }

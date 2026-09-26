@@ -89,7 +89,7 @@ public final class ControlGameTests {
         var loadedCabinet = (ControllerEntity) BlockEntity.loadStatic(cabinet.getBlockPos(), cabinet.getBlockState(), cabinet.saveWithFullMetadata(registries), registries);
         helper.assertTrue(loadedSignal != null && loadedCabinet != null, "实体必须能够恢复");
         helper.assertTrue(loadedSignal.linkedTo(loadedCabinet), "连接身份往返");
-        helper.assertValueEqual(7, loadedSignal.flags(), "三个显示选项往返");
+        helper.assertValueEqual(signal.flags(), loadedSignal.flags(), "显示选项及三秒闪烁模式往返");
         helper.assertValueEqual(cabinet.plan().encode(), loadedCabinet.plan().encode(), "阶段表往返");
         helper.assertValueEqual(cabinet.running(), loadedCabinet.running(), "运行状态往返");
     }
@@ -132,8 +132,9 @@ public final class ControlGameTests {
         helper.assertTrue(!ControllerNetworking.apply(player, new ControllerSettingsPayload(cabinetPos, "0:12", 3, 2, false)), "非法掩码拒绝");
         helper.assertValueEqual(original, cabinet.plan().encode(), "非法请求不部分写入");
         player.setPos(signalPos.getX() + 0.5, signalPos.getY(), signalPos.getZ() + 1.5);
-        helper.assertTrue(SignalNetworking.apply(player, new SignalSettingsPayload(signalPos, 0, 3, 0, 0, 7, true)), "灯具选项保存");
+        helper.assertTrue(SignalNetworking.apply(player, new SignalSettingsPayload(signalPos, 0, 3, 0, 0, 15, true)), "仅绿灯闪烁选项保存");
         helper.assertTrue(!SignalNetworking.apply(player, new SignalSettingsPayload(signalPos, 0, 3, 0, 8, 7, true)), "越界灯组拒绝");
+        helper.assertTrue(!SignalNetworking.apply(player, new SignalSettingsPayload(signalPos, 0, 3, 0, 0, 16, true)), "未知显示位拒绝");
         persistence(helper, replacement, cabinet);
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         try {
