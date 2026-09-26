@@ -5,8 +5,8 @@ from import_models import signal_mounts, signal_translation
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / "src/main/resources/assets/slcattrafficlights"
-NAMESPACE = "slcattrafficlights"
+ASSETS = ROOT / "src/main/resources/assets/slcatcityfacilities"
+NAMESPACE = "slcatcityfacilities"
 BLOCKS = {"double_signal_pole", "pole_base", "pole_segment", "arm_segment", "pole_top", "ped_pole", "vertical", "horizontal", "pedestrian", "countdown", "traffic_controller", "pedestrian_countdown_top", "pedestrian_countdown_bottom"}
 HIDDEN_BLOCKS = {"pole_signal"}
 TOOLS = {"configuration_wrench", "signal_linker"}
@@ -96,7 +96,7 @@ def main():
             item = read(ASSETS / "items" / (name + ".json"))["model"]
             assert item["type"] == "minecraft:model"
             local_model(item["model"])
-        loot = read(ROOT / "src/main/resources/data/slcattrafficlights/loot_table/blocks" / (name + ".json"))
+        loot = read(ROOT / "src/main/resources/data/slcatcityfacilities/loot_table/blocks" / (name + ".json"))
         assert loot["pools"][0]["entries"][0]["name"] == NAMESPACE + ":" + ("vertical" if name == "pole_signal" else name)
     for phase, number in itertools.product(("red", "yellow", "green"), range(100)):
         model = read(ASSETS / "models/block" / f"countdown_{phase}_{number:02}.json")
@@ -141,9 +141,9 @@ def main():
     assert not (ASSETS / "items/pole_signal.json").exists()
     for language in ("zh_cn", "en_us"):
         labels = read(ASSETS / "lang" / (language + ".json"))
-        assert labels["itemGroup.slcattrafficlights"] == "slcat的信号灯"
-        assert all("block.slcattrafficlights." + name in labels for name in BLOCKS)
-        assert all("item.slcattrafficlights." + name in labels for name in TOOLS)
+        assert labels["itemGroup.slcatcityfacilities"] == ("slcat的城市设施" if language == "zh_cn" else "SLCat City Facilities")
+        assert all("block.slcatcityfacilities." + name in labels for name in BLOCKS)
+        assert all("item.slcatcityfacilities." + name in labels for name in TOOLS)
     print(f"Verified {len(BLOCKS | HIDDEN_BLOCKS)} blocks / {len(BLOCKS | TOOLS)} items, {sum(len(read(p)["variants"]) for p in (ASSETS / "blockstates").glob("*.json"))} block variants, {len(models)} models and their textures.")
 
 

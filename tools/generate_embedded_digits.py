@@ -41,5 +41,5 @@ if __name__ == "__main__":
     parser.add_argument("--check", action="store_true", help="只校验现有输出，不写文件")
     args = parser.parse_args()
     generate_embedded_digits(Path(__file__).resolve().parents[1]
-                             / "src/main/resources/assets/slcattrafficlights/textures/block", args.check)
+                             / "src/main/resources/assets/slcatcityfacilities/textures/block", args.check)
     print("Verified 20 transparent embedded digits" if args.check else "Generated 20 transparent embedded digits")

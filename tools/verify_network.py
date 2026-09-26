@@ -157,7 +157,7 @@ def verify_damaged(target, timeout):
     """仅暂时损坏本工具创建的测试目录文件；停止服务器后无条件恢复原始字节。"""
     folder = ROOT / "versions" / target / "build/network-server/network-check"
     data = "dimensions/minecraft/overworld/data/minecraft" if target.startswith("26.1-") else "data"
-    catalog = folder / data / "slcattrafficlights_groups.dat"
+    catalog = folder / data / "slcatcityfacilities_groups.dat"
     original = catalog.read_bytes()
     damaged = b"signal-network-corruption-check"
     try:

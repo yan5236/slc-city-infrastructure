@@ -20,4 +20,4 @@ def generate_digit_off(textures):
 
 
 if __name__ == "__main__":
-    generate_digit_off(Path(__file__).resolve().parents[1] / "src/main/resources/assets/slcattrafficlights/textures/block")
+    generate_digit_off(Path(__file__).resolve().parents[1] / "src/main/resources/assets/slcatcityfacilities/textures/block")

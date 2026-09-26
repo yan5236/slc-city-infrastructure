@@ -29,7 +29,7 @@ def run_client(target_id, timeout):
                 text = log_path.read_text(encoding="utf-8", errors="replace")
                 if game_log.exists() and game_log.stat().st_mtime >= started:
                     text += game_log.read_text(encoding="utf-8", errors="replace")
-                loaded = re.search(r"(?:- slcattrafficlights\s+[0-9]|[0-9]\.[0-9]\.[0-9] \(slcattrafficlights\))", text) is not None
+                loaded = re.search(r"(?:- slcatcityfacilities\s+[0-9]|[0-9]\.[0-9]\.[0-9] \(slcatcityfacilities\))", text) is not None
                 graphics_ready = "Created:" in text and "atlas" in text
                 if loaded and graphics_ready:
                     time.sleep(8)

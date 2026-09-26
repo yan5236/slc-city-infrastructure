@@ -8,9 +8,9 @@ from generate_embedded_digits import generate_embedded_digits
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT.parent / "中国交通信号设施" / "assets" / "cntraffic"
-ASSETS = ROOT / "src/main/resources/assets/slcattrafficlights"
-DATA = ROOT / "src/main/resources/data/slcattrafficlights"
-NAMESPACE = "slcattrafficlights"
+ASSETS = ROOT / "src/main/resources/assets/slcatcityfacilities"
+DATA = ROOT / "src/main/resources/data/slcatcityfacilities"
+NAMESPACE = "slcatcityfacilities"
 STRUCTURES = ("pole_base", "pole_segment", "arm_segment", "pole_top", "ped_pole")
 SIGNALS = ("vertical", "horizontal")
 EXTRA_SIGNALS = ("pedestrian", "countdown")
@@ -34,14 +34,14 @@ def write_json(path, value):
 
 def signal_mounts():
     """读取安装枚举中的模型单位偏移，使模型与碰撞体共用同一组常量。"""
-    source = ROOT / "src/main/java/top/nanhaiblog/slcattrafficlights/block/SignalMount.java"
+    source = ROOT / "src/main/java/top/nanhaiblog/slcatcityfacilities/block/SignalMount.java"
     return {name.lower(): float(value) for name, value in re.findall(
         r"^    ([A-Z_]+)\(([-0-9.]+)(?:, [-0-9.]+)?\)", source.read_text(encoding="utf-8"), re.MULTILINE)}
 
 
 def signal_translation(mount, offset):
     """从同一安装枚举读取横向偏移，保持资源与运行时几何一致。"""
-    source = ROOT / "src/main/java/top/nanhaiblog/slcattrafficlights/block/SignalMount.java"
+    source = ROOT / "src/main/java/top/nanhaiblog/slcatcityfacilities/block/SignalMount.java"
     match = re.search(r"^    " + mount.upper() + r"\([-0-9.]+, ([-0-9.]+)\)",
                       source.read_text(encoding="utf-8"), re.MULTILINE)
     return [float(match.group(1)) / 16 if match else 0, 0, offset / 16]

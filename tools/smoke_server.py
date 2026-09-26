@@ -39,7 +39,7 @@ def run_server(target_id, timeout):
         try:
             while time.time() - started < timeout:
                 text = log_path.read_text(encoding="utf-8", errors="replace")
-                if re.search(r"(?:- slcattrafficlights\s+[0-9]|[0-9]\.[0-9]\.[0-9] \(slcattrafficlights\))", text) and "Done (" in text:
+                if re.search(r"(?:- slcatcityfacilities\s+[0-9]|[0-9]\.[0-9]\.[0-9] \(slcatcityfacilities\))", text) and "Done (" in text:
                     assert "environment=client" not in text, "独立服务端错误加载了客户端入口"
                     process.stdin.write(b"stop\n")
                     process.stdin.flush()
