@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="blinkTitle blinkDesc">
+  <title id="blinkTitle">Three-second blink modes</title>
+  <desc id="blinkDesc">Three rows comparing the red and green lamp during the last three seconds of a countdown. With the option off both lamps stay solid. With red plus green both lamps blink. With green only the red lamp stays solid and the green lamp blinks.</desc>
+
+  <rect width="1200" height="420" rx="26" fill="#0C1218"/>
+  <rect x="0.5" y="0.5" width="1199" height="419" rx="25.5" fill="none" stroke="#22303A"/>
+
+  <g id="explainer-copy">
+    <text x="64" y="84" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="34" font-weight="600" fill="#E7EEF4">Three-second blink modes</text>
+    <text x="64" y="124" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="20" fill="#C3CFDB">During the final three seconds of a red or green countdown the</text>
+    <text x="64" y="152" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="20" fill="#C3CFDB">signal can blink. Solid means the lamp stays lit, half means it blinks.</text>
+    <text x="64" y="200" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="18" fill="#8697A6">RED LAMP</text>
+    <text x="650" y="200" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="18" fill="#8697A6">GREEN LAMP</text>
+    <text x="64" y="396" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="18" fill="#8697A6">EACH CELL IS HALF A SECOND &#183; SIX CELLS ARE THE LAST THREE SECONDS</text>
+  </g>
+
+  <g id="row-off">
+    <text x="64" y="232" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="18" fill="#E7EEF4">OFF</text>
+    <rect x="320" y="214" width="42" height="24" rx="5" fill="#F03038"/>
+    <rect x="368" y="214" width="42" height="24" rx="5" fill="#F03038"/>
+    <rect x="416" y="214" width="42" height="24" rx="5" fill="#F03038"/>
+    <rect x="464" y="214" width="42" height="24" rx="5" fill="#F03038"/>
+    <rect x="512" y="214" width="42" height="24" rx="5" fill="#F03038"/>
+    <rect x="560" y="214" width="42" height="24" rx="5" fill="#F03038"/>
+    <rect x="650" y="214" width="42" height="24" rx="5" fill="#20E0A0"/>
+    <rect x="698" y="214" width="42" height="24" rx="5" fill="#20E0A0"/>
+    <rect x="746" y="214" width="42" height="24" rx="5" fill="#20E0A0"/>
+    <rect x="794" y="214" width="42" height="24" rx="5" fill="#20E0A0"/>
+    <rect x="842" y="214" width="42" height="24" rx="5" fill="#20E0A0"/>
+    <rect x="890" y="214" width="42" height="24" rx="5" fill="#20E0A0"/>
+  </g>
+
+  <g id="row-red-green">
+    <text x="64" y="292" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="18" fill="#E7EEF4">RED + GREEN</text>
+    <rect x="320" y="274" width="42" height="24" rx="5" fill="#F03038"/>
+    <rect x="368" y="274" width="42" height="24" rx="5" fill="#16232B" stroke="#22303A"/>
+    <rect x="416" y="274" width="42" height="24" rx="5" fill="#F03038"/>
+    <rect x="464" y="274" width="42" height="24" rx="5" fill="#16232B" stroke="#22303A"/>
+    <rect x="512" y="274" width="42" height="24" rx="5" fill="#F03038"/>
+    <rect x="560" y="274" width="42" height="24" rx="5" fill="#16232B" stroke="#22303A"/>
+    <rect x="650" y="274" width="42" height="24" rx="5" fill="#20E0A0"/>
+    <rect x="698" y="274" width="42" height="24" rx="5" fill="#16232B" stroke="#22303A"/>
+    <rect x="746" y="274" width="42" height="24" rx="5" fill="#20E0A0"/>
+    <rect x="794" y="274" width="42" height="24" rx="5" fill="#16232B" stroke="#22303A"/>
+    <rect x="842" y="274" width="42" height="24" rx="5" fill="#20E0A0"/>
+    <rect x="890" y="274" width="42" height="24" rx="5" fill="#16232B" stroke="#22303A"/>
+  </g>
+
+  <g id="row-green-only">
+    <text x="64" y="352" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="18" fill="#E7EEF4">GREEN ONLY</text>
+    <rect x="320" y="334" width="42" height="24" rx="5" fill="#F03038"/>
+    <rect x="368" y="334" width="42" height="24" rx="5" fill="#F03038"/>
+    <rect x="416" y="334" width="42" height="24" rx="5" fill="#F03038"/>
+    <rect x="464" y="334" width="42" height="24" rx="5" fill="#F03038"/>
+    <rect x="512" y="334" width="42" height="24" rx="5" fill="#F03038"/>
+    <rect x="560" y="334" width="42" height="24" rx="5" fill="#F03038"/>
+    <rect x="650" y="334" width="42" height="24" rx="5" fill="#20E0A0"/>
+    <rect x="698" y="334" width="42" height="24" rx="5" fill="#16232B" stroke="#22303A"/>
+    <rect x="746" y="334" width="42" height="24" rx="5" fill="#20E0A0"/>
+    <rect x="794" y="334" width="42" height="24" rx="5" fill="#16232B" stroke="#22303A"/>
+    <rect x="842" y="334" width="42" height="24" rx="5" fill="#20E0A0"/>
+    <rect x="890" y="334" width="42" height="24" rx="5" fill="#16232B" stroke="#22303A"/>
+  </g>
+</svg>

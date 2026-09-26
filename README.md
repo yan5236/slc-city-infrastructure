@@ -1,29 +1,157 @@
-# slcat 的信号灯：多版本移植
+# SLCat City Facilities
 
-本工程将原 NeoForge 模组移植到八目标共享源码结构，包含控制柜、信号灯、双灯杆、连接仪、配时与目录编辑，以及完整建模源和素材。原工程保留在同级 slcattrafficlights-template-1.21.11，行为基线为 f9213db8408748695f3f31214ecc507ce25fc14a。
+**Chinese traffic signals, countdown displays, poles and a configurable controller cabinet for Minecraft.**
 
-## 本机启动
+<p align="center">
+  <img src="./assets/readme/hero.svg" width="100%" alt="SLCat City Facilities — a vertical traffic signal head with the green lamp lit beside a two-digit countdown display reading 05">
+</p>
 
-Windows 首次配置或更新 `.local/environment.json` 后，先运行一次 `gradlew.bat --version`。启动器从 `gradle/project.properties` 和本地环境生成 Git 忽略的根 `gradle.properties` 及 `.gradle/config.properties`；之后 IDEA 可直接导入或构建。命令行仍使用 `gradlew.bat`。
+SLCat City Facilities (`slcat 的城市设施`) puts the hardware of a Chinese road junction into Minecraft: signal heads you assemble from poles, arms and brackets; pedestrian signals with countdowns; and a traffic controller cabinet that runs a real timing plan. One shared source tree builds every supported Fabric and NeoForge target, so the same behaviour ships to all of them.
+
+## What is in the box
+
+**Signal hardware** — pole base, pole and arm segments, a top cap, thin pedestrian poles, and a double-signal pole that mounts two heads on a single block centre.
+
+**Signal heads** — vertical, horizontal and pole-mounted heads, pedestrian signals with the countdown placed above or below, and a standalone two-digit countdown display.
+
+**Control** — a traffic controller cabinet, a signal linker that binds a head to that cabinet, and a configuration wrench that opens a head's settings.
+
+**Signal faces** — five patterns (circle, left, straight, right, U-turn) in four states (red, yellow, green, off), with optional embedded digits in the face.
+
+## What it looks like
+
+These are real captures from the 1.21.11 NeoForge client checks, not mock-ups.
+
+<p align="center">
+  <img src="./assets/readme/screen-signal.png" width="100%" alt="Signal Settings screen: controller address, group path, pattern, colour, embedded digits, yellow flash, nine-second warning and three-second blink">
+</p>
+
+*Signal settings. The header names the controller the head is bound to and the group path it belongs to. Below: pattern, colour, embedded digits, yellow flash, the nine-second warning, and the three-second blink mode.*
+
+<p align="center">
+  <img src="./assets/readme/screen-controller.png" width="100%" alt="Controller Timing screen: a list of four stages with green, yellow and clearance seconds and a green group list">
+</p>
+
+*Controller timing. Stages run in order; each stage releases its green groups, then the shared yellow and clearance intervals apply.*
+
+<p align="center">
+  <img src="./assets/readme/screen-groups.png" width="100%" alt="Select Group screen: a folder list on the left, groups on the right, with new folder, search, rename, delete and move actions">
+</p>
+
+*Group catalogue. Signals join named groups; groups live in folders, can be searched, renamed and moved, and a plan refers to them by identity, so reorganising never disturbs a plan that already runs.*
+
+## How signal control works
+
+1. Place the poles and signal heads, then put down one traffic controller cabinet.
+2. Use the **signal linker** on both ends — the head and the cabinet. Both chunks have to be loaded, the two blocks have to be within 128 blocks, and the player has to be allowed to edit them.
+3. Use the **configuration wrench** on a head to choose its pattern, colour, embedded digits, yellow flash, blink mode and group.
+4. Open the cabinet to build the **timing plan**: an ordered list of stages, each releasing one or more groups for 1–600 seconds, plus the yellow and the clearance interval (1–10 seconds each).
+5. Organise groups and folders however you like. Renaming or moving a group does not break a plan that already references it.
+
+Each head counts down its own phase, so a junction and its countdown displays stay in step.
+
+## Three-second blink modes
+
+The last three seconds of a red or green countdown can blink. The option has three states, and the nine-second warning remains an independent switch.
+
+<p align="center">
+  <img src="./assets/readme/blink-modes.svg" width="100%" alt="Comparison of three blink modes: off keeps both lamps solid, red plus green blinks both lamps, and green only keeps the red lamp solid while the green lamp blinks">
+</p>
+
+| Mode | Red lamp, last 3 s | Green lamp, last 3 s |
+| --- | --- | --- |
+| Off | steady | steady |
+| Red + green | blinks | blinks |
+| Green only | steady | blinks |
+
+Existing worlds keep whatever they had saved; the option is stored per signal head.
+
+## Supported targets
+
+Every row is built and checked in CI, with the toolchain pinned per target.
+
+| Minecraft | Loaders | Java |
+| --- | --- | --- |
+| 1.20.1 | Fabric | 17 |
+| 1.20.4 | Fabric | 17 |
+| 1.21.1 | Fabric, NeoForge | 21 |
+| 1.21.11 | Fabric, NeoForge | 21 |
+| 26.1 | Fabric, NeoForge | 25 |
+
+Exact loader and API versions are in [`targets.json`](targets.json). The 26.1 NeoForge row uses a beta loader.
+
+## Install
+
+There is no GitHub Release yet. Pick either route:
+
+**From CI.** Open the [latest workflow run](../../actions/workflows/build.yml), download the artifact named `slcatcityfacilities-<target>` and take the jar out of the archive. Replace `<target>` with an id from the table above, for example `1.21.11-neoforge`.
+
+**From source.** Build it yourself — see below.
+
+Then drop the jar into your `mods` folder. Fabric targets also need **Fabric API**. Use the Java runtime the game itself needs: 17 for 1.20.1 and 1.20.4, 21 for 1.21.1 and 1.21.11, 25 for 26.1.
+
+## Build from source
+
+You need JDK 17, 21 and 25 available, plus Python 3 for the verification scripts.
 
 ```powershell
 .\gradlew.bat --version
 .\gradlew.bat build --console=plain
+```
+
+`build` compiles the shared sources for the chosen target and runs the shared timing and catalogue rule checks. To work on a single target, prefix the task with its id:
+
+```powershell
+.\gradlew.bat :1.21.11-neoforge:build
 .\gradlew.bat :1.21.11-neoforge:runClient
-.\gradlew.bat :1.20.1-fabric:runServer
-python -X utf8 tools/verify_artifacts.py
+.\gradlew.bat :1.21.1-fabric:runServer
+```
+
+Release jars land in `versions/<id>/build/libs/`, run directories in `versions/<id>/run/client` or `run/server`. The default editing target is `1.21.11-neoforge`.
+
+## Verify a build
+
+A test build is not a release build. After any test run, execute the plain `build` and the artifact check again before you ship a jar.
+
+```powershell
+python -X utf8 tools/verify_artifacts.py 1.21.11-neoforge
+python -X utf8 tools/verify_network.py 1.21.11-neoforge
 python -X utf8 tools/smoke_client.py 1.21.11-neoforge
 python -X utf8 tools/smoke_server.py 1.21.11-neoforge
 ```
 
-smoke_client 检查真实入口与图集后关闭它启动的窗口。smoke_server 要求运行目录已有 EULA 同意记录，使用本机地址、临时端口与独立 skeleton-smoke 世界，检测就绪后发送 stop；它不适合管理玩家正式服务端。
+Extra regression runs are opt-in:
 
-全部目标见 targets.json，将任务前缀替换为相应 id 即可。版本与加载器不再分别维护工程。
-本次验收的八个 JAR 已汇总到 `dist/`，附 `SHA256SUMS.txt`。
-默认编辑目标是 1.21.11-neoforge。后续构建的发布包位于 `versions/<id>/build/libs/`，运行目录位于 `versions/<id>/run/client` 或 `run/server`。
+```powershell
+.\gradlew.bat :1.21.11-neoforge:runGameTestServer -PsignalGameTests
+.\gradlew.bat :1.21.11-neoforge:runClient -PsignalClientTests
+.\gradlew.bat :1.20.1-fabric:runClient -PsignalLegacyModelTests
+```
 
-本机 `.local/environment.json` 已配置 Gradle 用户目录 `E:/gr123`、E 盘 Java 17、G 盘 Java 21 和本工程解压的 Java 25。
-该文件不提交；换机器时按下列字段建立本地配置，路径须匹配实际安装：
+The client checks bake the real models, compare pixel lighting, digit and link geometry and GUI behaviour, and save screenshots. `smoke_client` verifies the entrypoints and the atlas, then closes the window it opened. `smoke_server` needs an existing EULA acceptance in the run directory, uses a loopback address, a temporary port and a throwaway `skeleton-smoke` world, and sends `stop` once the server reports ready — it is not meant to manage a live player server. 1.20.x and 1.21.1 use `signalLegacyModelTests`; the newer clients use `signalClientTests`.
+
+The full eight-target build runs 93 Gradle tasks. Results and logs for the current revision are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md).
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `targets.json` | The eight targets: Minecraft version, loader, Java toolchain, exact loader and API versions. |
+| `settings.gradle`, `stonecutter.gradle` | Stonecutter 0.9.7 targets and the edit baseline. |
+| `fabric-legacy.gradle`, `fabric-modern.gradle`, `neoforge.gradle` | The three loader build flows. |
+| `build-logic/` | Shared compile, metadata, run and check conventions. |
+| `src/main/java` | Shared business logic; per-loader Java adapters live in the same source set behind conditions. |
+| `src/main/resources` | 5331 canonical assets and models, hashed in `docs/migration-source.json`. |
+| `platform/` | Loader metadata and the legacy render shaders. |
+| `tools/` | Python verification, smoke and asset-import scripts. |
+| `docs/`, `specs/` | Architecture, security, style, verification, and the migration record. |
+
+## Development environment
+
+The launcher generates the untracked root `gradle.properties` and `.gradle/config.properties` from `gradle/project.properties` plus a local, untracked `.local/environment.json`. Run `.\gradlew.bat --version` once after creating or changing that file; afterwards IDEA can import or build the project directly. Command line builds keep using `gradlew.bat`.
+
+<details>
+<summary>Local environment file and IDEA setup</summary>
 
 ```json
 {
@@ -35,37 +163,39 @@ smoke_client 检查真实入口与图集后关闭它启动的窗口。smoke_serv
 }
 ```
 
-代理可置空以直连；本机沿用已有代理，不设置镜像。启动器不改系统环境变量。
-Gradle 分发包、依赖、守护进程及本地库缓存写入指定 E 盘目录；JVM 临时目录、user.home、APPDATA、LOCALAPPDATA 位于本工程 `.local/`。
-IDEA 的 Gradle JVM 使用 `GRADLE_LOCAL_JAVA_HOME`，读取 `.gradle/config.properties` 中的 Java 25；Gradle User Home 使用 `E:/gr123`。本机项目已设置。若已打开项目仍保留旧配置，关闭再重新打开项目并重新加载 Gradle。根 `gradle.properties` 为生成文件，共享属性请修改 `gradle/project.properties` 后重新运行启动器；本地绝对路径不会提交。禁止直接运行保留的上游批处理。
+`proxy` may be empty for a direct connection. The launcher never changes system environment variables. The Gradle distribution, dependencies, daemon and library caches go to `gradleUserHome`; the JVM temp directory, `user.home`, `APPDATA` and `LOCALAPPDATA` stay inside the project's `.local/`.
 
-## 结构与来源
+In IDEA the Gradle JVM comes from `GRADLE_LOCAL_JAVA_HOME` in `.gradle/config.properties`, and the Gradle user home is the one above. Shared properties belong in `gradle/project.properties` — the root `gradle.properties` is generated, so never edit it, and do not run the legacy upstream batch files.
 
-- targets.json：八目标精确版本；Java 17/21/25 工具链。
-- settings.gradle / stonecutter.gradle：Stonecutter 0.9.7 目标与编辑基准。
-- fabric-legacy.gradle / fabric-modern.gradle / neoforge.gradle：三类官方构建流程。
-- build-logic：共享编译、元数据与运行约定。
-- src/main：共享业务与原始资源，平台 Java 适配也在该源集内按条件隔离；platform：加载器元数据和旧版附加着色器。
-- [模板来源](TEMPLATE.md)、[架构规范](docs/ARCHITECTURE.md)、[验证记录](docs/VERIFICATION.md)。
-- [迁移需求](specs/001-multiloader-migration/requirements.md)、[设计](specs/001-multiloader-migration/design.md)、[任务](specs/001-multiloader-migration/tasks.md)。
+`.run/` holds a client and a server run configuration for all eight targets. They launch the matching Gradle task with a full runtime classpath and resolve everything through `$PROJECT_DIR$`, so they are portable. If the list looks stale after the first import, reload the Gradle project.
 
-## 支持目标与验证
+</details>
 
-| Minecraft | 加载器 | Java |
-|---|---|---|
-| 1.20.1、1.20.4 | Fabric | 17 |
-| 1.21.1、1.21.11 | Fabric、NeoForge | 21 |
-| 26.1 | Fabric、NeoForge | 25 |
+## Compatibility and limits
 
-普通 `build` 执行共享配时和目录规则检查，生成不含测试入口的发布包。额外回归按需启用：
+- Only the exact Minecraft versions listed above are targeted; there are no version ranges.
+- Fabric targets require Fabric API. NeoForge targets need nothing extra.
+- A plan needs at least one stage. Stage duration is 1–600 seconds; yellow and clearance are 1–10 seconds each. The number of stages is bounded by the transfer budget, not by a business rule.
+- A head can only be linked to a controller within 128 blocks, and both chunks have to be loaded.
+- Group names accept 1–64 visible characters and must be unique inside their folder.
+- Interface text ships in English and Simplified Chinese. Group and folder names are free text and are never translated.
+- Editing requires permission on both endpoints. The server re-validates every change and reports failures as translatable messages.
 
-```powershell
-.\gradlew.bat :1.21.11-neoforge:runGameTestServer -PsignalGameTests
-.\gradlew.bat :1.21.11-neoforge:runClient -PsignalClientTests
-.\gradlew.bat :1.20.1-fabric:runClient -PsignalLegacyModelTests
-python -X utf8 tools/verify_network.py 1.21.11-neoforge
-```
+## License
 
-1.20.x 和 1.21.1 使用 `signalLegacyModelTests`，其余客户端使用 `signalClientTests`。这些客户端检查烘焙状态、像素光照、数字与连线几何、GUI 操作并保存截图；联机检查通过本机独立服务器验证长方案上传与重新下载。运行过测试构建后，重新执行普通 `build` 和 `verify_artifacts.py` 再取发布包。
+Released under the **GNU Lesser General Public License v2.1** — see [LICENSE](LICENSE).
 
-5331 个规范资源与建模文件中，5329 个保留源提交的字节内容，两份语言文件已完成国际化修复，变更及原始哈希记录在 `docs/migration-source.json`；版本所需转换仅进入各目标构建目录。行为对照见 [MIGRATION-BASELINE](docs/MIGRATION-BASELINE.md)，实测范围和日志见 [VERIFICATION](docs/VERIFICATION.md)。CI 从 `targets.json` 生成八目标构建矩阵。
+The build also repackages the upstream MultiLoader template attribution (CC0) from [`licenses/`](licenses) into `META-INF/licenses` inside every jar.
+
+## Further reading
+
+- [Architecture](docs/ARCHITECTURE.md) — module boundaries, the shared source set, and per-loader adaptation.
+- [Verification](docs/VERIFICATION.md) — what was actually run, on which target, with logs.
+- [Migration baseline](docs/MIGRATION-BASELINE.md) — behaviour comparison against the original NeoForge mod.
+- [Security](docs/SECURITY.md) and [style](docs/STYLE.md) — contribution expectations.
+- [Multiloader migration spec](specs/001-multiloader-migration/requirements.md) — requirements, design and task list.
+- [Template origin](TEMPLATE.md) — the upstream project this build structure came from.
+
+---
+
+[中文说明](README_ZH.md)
