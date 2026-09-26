@@ -23,10 +23,10 @@ if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProper
                 def source = file.getText('UTF-8').replace('\r\n', '\n')
                 source = source.replace('.collectParts(net.minecraft.world.level.EmptyBlockAndTintGetter.INSTANCE, BlockPos.ZERO, state, RandomSource.create(0))', '.collectParts(RandomSource.create(0))')
                 if (file.name in ['ClientModelTests.java', 'SignalLightingChecks.java']) {
-                    source = source.replace('import net.minecraft.client.renderer.block.model.BakedQuad;', 'import top.nanhaiblog.slcattrafficlights.client.LegacyModelAccess.Quad;')
+                    source = source.replace('import net.minecraft.client.renderer.block.model.BakedQuad;', 'import top.nanhaiblog.slcatcityfacilities.client.LegacyModelAccess.Quad;')
                         .replace('BakedQuad', 'Quad').replace('import net.minecraft.client.model.geom.builders.UVPair;', '')
                         .replace('UVPair.unpackU(quad.packedUV(i))', 'quad.u(i)').replace('UVPair.unpackV(quad.packedUV(i))', 'quad.v(i)')
-                        .replace('minecraft.getBlockRenderer()', 'new top.nanhaiblog.slcattrafficlights.client.LegacyModelAccess(minecraft)')
+                        .replace('minecraft.getBlockRenderer()', 'new top.nanhaiblog.slcatcityfacilities.client.LegacyModelAccess(minecraft)')
                         .replace('.getUnitVec3i()', '.getNormal()')
                     if (target.loader == 'neoforge') source = source.replace('quad.hasAmbientOcclusion()', 'quad.nativeQuad().hasAmbientOcclusion()')
                     else source = source.replace('quad.shade() || quad.hasAmbientOcclusion()', 'quad.shade()').replace(' + " ao=" + quad.hasAmbientOcclusion()', '')
@@ -46,14 +46,14 @@ if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProper
             }
             convertRenderChecks(generated.get().asFile)
             if (target.loader == 'fabric') {
-                def entry = new File(generated.get().asFile, 'top/nanhaiblog/slcattrafficlights/LegacyClientChecks.java')
-                entry.setText('''package top.nanhaiblog.slcattrafficlights;
+                def entry = new File(generated.get().asFile, 'top/nanhaiblog/slcatcityfacilities/LegacyClientChecks.java')
+                entry.setText('''package top.nanhaiblog.slcatcityfacilities;
 /** 将同源模型断言接入真实旧版客户端。 */
 public final class LegacyClientChecks implements net.fabricmc.api.ClientModInitializer {
     /** 等待图集完成后执行检查并关闭专用客户端。 */
     public void onInitializeClient() {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            try { ClientModelTests.tick(null); top.nanhaiblog.slcattrafficlights.client.ModernScreenCaptures.tick(null); top.nanhaiblog.slcattrafficlights.client.ModernScreenCaptures.frame(null); } catch (Exception error) { throw new IllegalStateException(error); }
+            try { ClientModelTests.tick(null); top.nanhaiblog.slcatcityfacilities.client.ModernScreenCaptures.tick(null); top.nanhaiblog.slcatcityfacilities.client.ModernScreenCaptures.frame(null); } catch (Exception error) { throw new IllegalStateException(error); }
         });
     }
 }
@@ -69,7 +69,7 @@ public final class LegacyClientChecks implements net.fabricmc.api.ClientModIniti
             doLast {
                 def file = new File(destinationDir, 'fabric.mod.json')
                 def metadata = new groovy.json.JsonSlurper().parse(file)
-                metadata.entrypoints.client.add('top.nanhaiblog.slcattrafficlights.LegacyClientChecks')
+                metadata.entrypoints.client.add('top.nanhaiblog.slcatcityfacilities.LegacyClientChecks')
                 file.setText(groovy.json.JsonOutput.toJson(metadata), 'UTF-8')
             }
         }

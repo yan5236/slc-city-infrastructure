@@ -10,7 +10,7 @@ dependencies {
 }
 apply from: rootProject.file('build-logic/fabric-runs.gradle')
 
-loom { accessWidenerPath = rootProject.file(target.minecraft == "1.21.11" ? "platform/fabric/src/main/resources/slcattrafficlights.accesswidener" : "platform/fabric/slcattrafficlights-legacy.accesswidener") }
+loom { accessWidenerPath = rootProject.file(target.minecraft == "1.21.11" ? "platform/fabric/src/main/resources/slcatcityfacilities.accesswidener" : "platform/fabric/slcatcityfacilities-legacy.accesswidener") }
 
 apply from: rootProject.file('build-logic/fabric-checks.gradle')
 

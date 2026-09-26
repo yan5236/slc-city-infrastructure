@@ -4,7 +4,7 @@ def sourceRoot = rootProject.projectDir
 // 单一来源资源按目标生成；只有加载器格式变化才转换，原 PNG 与模型工程不改写。
 def sourceResources = new File(sourceRoot, 'src/main/resources')
 def generatedResources = layout.buildDirectory.dir('generated/modResources')
-def modelFiles = fileTree(generatedResources.map { it.dir('assets/slcattrafficlights/models') }).matching { include '**/*.json' }
+def modelFiles = fileTree(generatedResources.map { it.dir('assets/slcatcityfacilities/models') }).matching { include '**/*.json' }
 def generateResources = tasks.register('generateModResources', Sync) {
     inputs.dir(sourceResources)
     inputs.property('loader', target.loader)
@@ -30,7 +30,7 @@ def generateResources = tasks.register('generateModResources', Sync) {
             }
             return
         }
-        def models = new File(output, 'assets/slcattrafficlights/models')
+        def models = new File(output, 'assets/slcatcityfacilities/models')
         def parser = new groovy.json.JsonSlurper()
         def cache = [:]
         // 解析本命名空间父模型，纹理继承与平移累计后仍交由游戏完成面烘焙。
@@ -38,7 +38,7 @@ def generateResources = tasks.register('generateModResources', Sync) {
         resolve = { String name ->
             if (cache.containsKey(name)) return cache[name]
             def value = parser.parse(new File(models, name + '.json'))
-            def parent = value.parent?.startsWith('slcattrafficlights:') ? resolve(value.parent.split(':', 2)[1]) : [:]
+            def parent = value.parent?.startsWith('slcatcityfacilities:') ? resolve(value.parent.split(':', 2)[1]) : [:]
             def translation = [0.0, 0.0, 0.0]
             if (parent.translation) translation = parent.translation.collect { it }
             if (value.transform) {

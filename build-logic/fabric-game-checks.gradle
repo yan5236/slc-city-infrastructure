@@ -51,7 +51,7 @@ if (target.id in ['1.21.11-fabric', '26.1-fabric'] && providers.gradleProperty('
         doLast {
             def file = new File(destinationDir, 'fabric.mod.json')
             def metadata = new groovy.json.JsonSlurper().parse(file)
-            metadata.entrypoints['fabric-gametest'] = checkNames.collect { 'top.nanhaiblog.slcattrafficlights.' + it }
+            metadata.entrypoints['fabric-gametest'] = checkNames.collect { 'top.nanhaiblog.slcatcityfacilities.' + it }
             file.setText(groovy.json.JsonOutput.toJson(metadata), 'UTF-8')
         }
     }

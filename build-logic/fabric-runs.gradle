@@ -1,13 +1,14 @@
 loom {
+    // 使用共享的 Gradle 运行配置，避免 IDEA 自动生成缺少运行类路径的 Application 配置。
     runs {
         client {
             client()
-            ideConfigGenerated(true)
+            ideConfigGenerated(false)
             runDir('run/client')
         }
         server {
             server()
-            ideConfigGenerated(true)
+            ideConfigGenerated(false)
             runDir('run/server')
             programArg '--nogui'
         }

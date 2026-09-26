@@ -9,7 +9,7 @@ dependencies {
 }
 apply from: rootProject.file('build-logic/fabric-runs.gradle')
 
-loom { accessWidenerPath = rootProject.file('platform/fabric/slcattrafficlights-26.accesswidener') }
+loom { accessWidenerPath = rootProject.file('platform/fabric/slcatcityfacilities-26.accesswidener') }
 
 apply from: rootProject.file('build-logic/fabric-game-checks.gradle')
 

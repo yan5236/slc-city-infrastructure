@@ -12,11 +12,13 @@ neoForge {
         }
         configureEach {
             gameDirectory = project.file("run/${name}")
-            ideName = "${project.name} ${name}"
+            // IDEA 原生 Application 配置缺少运行类路径；此处统一设置，避免覆盖 disableIdeRun() 的空名称。
+            if (name in ['client', 'server']) disableIdeRun()
+            else ideName = "${project.name} ${name}"
         }
     }
     mods {
-        slcattrafficlights { sourceSet sourceSets.main }
+        slcatcityfacilities { sourceSet sourceSets.main }
     }
 }
 

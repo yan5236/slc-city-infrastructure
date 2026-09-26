@@ -10,16 +10,16 @@ if (providers.gradleProperty('signalNetworkTests').isPresent()) {
         outputs.dir(generated)
         from new File(sourceRoot, 'src/networkTest/java'); into generated
         doLast {
-            def root = new File(generated.get().asFile, 'top/nanhaiblog/slcattrafficlights')
+            def root = new File(generated.get().asFile, 'top/nanhaiblog/slcatcityfacilities')
             if (target.loader == 'fabric') {
-                new File(root, 'NetworkFabricEntry.java').setText('''package top.nanhaiblog.slcattrafficlights;
+                new File(root, 'NetworkFabricEntry.java').setText('''package top.nanhaiblog.slcatcityfacilities;
 /** 将独立联机夹具接到实际服务器生命周期。 */
 public final class NetworkFabricEntry implements net.fabricmc.api.ModInitializer {
     /** 只在专用回归构建注册。 */
     public void onInitialize() { net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(NetworkServerCheck::tick); }
 }
 ''', 'UTF-8')
-                new File(root, 'client/NetworkFabricClientEntry.java').setText('''package top.nanhaiblog.slcattrafficlights.client;
+                new File(root, 'client/NetworkFabricClientEntry.java').setText('''package top.nanhaiblog.slcatcityfacilities.client;
 /** 将真实网络客户端断言接入客户端循环。 */
 public final class NetworkFabricClientEntry implements net.fabricmc.api.ClientModInitializer {
     /** 生产接收器完成处理后观察实际页面会话。 */
@@ -27,18 +27,18 @@ public final class NetworkFabricClientEntry implements net.fabricmc.api.ClientMo
 }
 ''', 'UTF-8')
             } else {
-                new File(root, 'NetworkNeoEntry.java').setText('''package top.nanhaiblog.slcattrafficlights;
+                new File(root, 'NetworkNeoEntry.java').setText('''package top.nanhaiblog.slcatcityfacilities;
 /** 联机回归专用服务端事件入口。 */
-@net.neoforged.fml.common.EventBusSubscriber(modid="slcattrafficlights")
+@net.neoforged.fml.common.EventBusSubscriber(modid="slcatcityfacilities")
 public final class NetworkNeoEntry {
     /** 只连接测试夹具，不改变生产事件分派。 */
     @net.neoforged.bus.api.SubscribeEvent
     public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) { NetworkServerCheck.tick(event.getServer()); }
 }
 ''', 'UTF-8')
-                new File(root, 'client/NetworkNeoClientEntry.java').setText('''package top.nanhaiblog.slcattrafficlights.client;
+                new File(root, 'client/NetworkNeoClientEntry.java').setText('''package top.nanhaiblog.slcatcityfacilities.client;
 /** 联机回归专用客户端事件入口。 */
-@net.neoforged.fml.common.EventBusSubscriber(modid="slcattrafficlights", value=net.neoforged.api.distmarker.Dist.CLIENT)
+@net.neoforged.fml.common.EventBusSubscriber(modid="slcatcityfacilities", value=net.neoforged.api.distmarker.Dist.CLIENT)
 public final class NetworkNeoClientEntry {
     /** 真实网络接收后的页面状态在客户端线程检查。 */
     @net.neoforged.bus.api.SubscribeEvent
@@ -60,8 +60,8 @@ public final class NetworkNeoClientEntry {
             doLast {
                 def file = new File(destinationDir, 'fabric.mod.json')
                 def metadata = new groovy.json.JsonSlurper().parse(file)
-                metadata.entrypoints.main.add('top.nanhaiblog.slcattrafficlights.NetworkFabricEntry')
-                metadata.entrypoints.client.add('top.nanhaiblog.slcattrafficlights.client.NetworkFabricClientEntry')
+                metadata.entrypoints.main.add('top.nanhaiblog.slcatcityfacilities.NetworkFabricEntry')
+                metadata.entrypoints.client.add('top.nanhaiblog.slcatcityfacilities.client.NetworkFabricClientEntry')
                 file.setText(groovy.json.JsonOutput.toJson(metadata), 'UTF-8')
             }
         }

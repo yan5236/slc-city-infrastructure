@@ -27,7 +27,7 @@ if (target.minecraft == '26.1' && providers.gradleProperty('signalClientTests').
                         .replace('sprite.getPixelRGBA(0, x, y)', 'sprite.contents().originalImage.getPixel(x, y)')
                     if (file.name == 'ClientModelTests.java') source = source.replace('quad.shade() || quad.hasAmbientOcclusion()', 'quad.shade()')
                         .replace(' + " ao=" + quad.hasAmbientOcclusion()', '')
-                        .replace('        int litFaces = 0;', '        top.nanhaiblog.slcattrafficlights.client.FabricLightingChecks.verify(model, state);\n        int litFaces = 0;')
+                        .replace('        int litFaces = 0;', '        top.nanhaiblog.slcatcityfacilities.client.FabricLightingChecks.verify(model, state);\n        int litFaces = 0;')
                 }
                 mappings.each { pair -> source = source.replace(pair[0], pair[1]) }
                 source = source.replace('.resizeDisplay()', '.resizeGui()')
@@ -35,11 +35,11 @@ if (target.minecraft == '26.1' && providers.gradleProperty('signalClientTests').
                     .replace('net.minecraft.world.level.EmptyBlockAndTintGetter', 'net.minecraft.client.renderer.block.BlockAndTintGetter')
                     .replace('EmptyBlockAndTintGetter.INSTANCE', 'BlockAndTintGetter.EMPTY')
                     .replace('q.lightEmission()', 'q.materialInfo().lightEmission()')
-                source = source.replace('model.collectParts(RandomSource.create(0))', 'top.nanhaiblog.slcattrafficlights.client.ModelParts26.parts(model, state)')
-                    .replace('minecraft.getModelManager().getBlockStateModelSet().get(state).collectParts(RandomSource.create(0))', 'top.nanhaiblog.slcattrafficlights.client.ModelParts26.parts(minecraft.getModelManager().getBlockStateModelSet().get(state), state)')
+                source = source.replace('model.collectParts(RandomSource.create(0))', 'top.nanhaiblog.slcatcityfacilities.client.ModelParts26.parts(model, state)')
+                    .replace('minecraft.getModelManager().getBlockStateModelSet().get(state).collectParts(RandomSource.create(0))', 'top.nanhaiblog.slcatcityfacilities.client.ModelParts26.parts(minecraft.getModelManager().getBlockStateModelSet().get(state), state)')
                 file.setText(source, 'UTF-8')
             }
-            new File(generated.get().asFile, 'top/nanhaiblog/slcattrafficlights/client/ModelParts26.java').setText('''package top.nanhaiblog.slcattrafficlights.client;
+            new File(generated.get().asFile, 'top/nanhaiblog/slcatcityfacilities/client/ModelParts26.java').setText('''package top.nanhaiblog.slcatcityfacilities.client;
 /** 读取 26.1 真实模型部件，不重新构造几何数据。 */
 public final class ModelParts26 {
     /** 测试转换不创建实例。 */
@@ -64,7 +64,7 @@ public final class ModelParts26 {
             doLast {
                 def file = new File(destinationDir, 'fabric.mod.json')
                 def metadata = new groovy.json.JsonSlurper().parse(file)
-                metadata.entrypoints.client.add('top.nanhaiblog.slcattrafficlights.FabricClientChecks')
+                metadata.entrypoints.client.add('top.nanhaiblog.slcatcityfacilities.FabricClientChecks')
                 file.setText(groovy.json.JsonOutput.toJson(metadata), 'UTF-8')
             }
         }

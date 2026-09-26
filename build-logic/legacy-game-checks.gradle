@@ -33,12 +33,12 @@ if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProper
                 def name = file.name.replace('.java', '')
                 source = source.replace("private ${name}()", "public ${name}()")
                 def methods = name == 'PlacementGameTests' ? ['verifyArm', 'verifyMount', 'verifyController'] : ['verify']
-                def template = target.loader == 'neoforge' ? 'empty' : 'slcattrafficlights:empty'
+                def template = target.loader == 'neoforge' ? 'empty' : 'slcatcityfacilities:empty'
                 def ticks = name == 'ControlGameTests' ? 400 : name == 'YellowFlashGameTests' ? 160 : 100
                 methods.each { method ->
                     source = source.replace("private static void ${method}(GameTestHelper", """@net.minecraft.gametest.framework.GameTest(template = "${template}", timeoutTicks = ${ticks})\n    public void ${method}(GameTestHelper""")
                 }
-                if (target.loader == 'neoforge') source = source.replace("public final class ${name}", '@net.neoforged.neoforge.gametest.GameTestHolder("slcattrafficlights")\n@net.neoforged.neoforge.gametest.PrefixGameTestTemplate(false)\n' + "public final class ${name}")
+                if (target.loader == 'neoforge') source = source.replace("public final class ${name}", '@net.neoforged.neoforge.gametest.GameTestHolder("slcatcityfacilities")\n@net.neoforged.neoforge.gametest.PrefixGameTestTemplate(false)\n' + "public final class ${name}")
                 source = source.replace('Identifier', 'ResourceLocation').replace('.identifier()', '.location()')
                     .replace('.getUnitVec3i()', '.getNormal()')
                     .replace('helper.assertValueEqual(1, count, "拆除一次只能掉落一个控制柜")', 'helper.assertValueEqual(count, 1, "拆除一次只能掉落一个控制柜，序号=" + index)')
@@ -58,8 +58,8 @@ if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProper
             }
             def cookie = target.minecraft != '1.20.1'
             def information = target.minecraft != '1.20.1'
-            def playerSource = new File(generatedChecks.get().asFile, 'top/nanhaiblog/slcattrafficlights/GameTestPlayers.java')
-            playerSource.setText("""package top.nanhaiblog.slcattrafficlights;
+            def playerSource = new File(generatedChecks.get().asFile, 'top/nanhaiblog/slcatcityfacilities/GameTestPlayers.java')
+            playerSource.setText("""package top.nanhaiblog.slcatcityfacilities;
 /** 旧原生模拟玩家固定为创造模式；本适配使用真实玩家模式供拆除回归验证。 */
 public final class GameTestPlayers {
     /** 测试工厂不创建实例。 */
@@ -79,7 +79,7 @@ public final class GameTestPlayers {
 }
 """, 'UTF-8')
             def folder = target.minecraft == '1.21.1' ? 'structure' : 'structures'
-            def structure = new File(generatedData.get().asFile, "data/slcattrafficlights/${folder}/empty.nbt")
+            def structure = new File(generatedData.get().asFile, "data/slcatcityfacilities/${folder}/empty.nbt")
             structure.parentFile.mkdirs()
             // 写入只有尺寸和空列表的标准 NBT，不包含外部世界或模板内容。
             structure.withOutputStream { raw ->
@@ -110,7 +110,7 @@ public final class GameTestPlayers {
             doLast {
                 def file = new File(destinationDir, 'fabric.mod.json')
                 def metadata = new groovy.json.JsonSlurper().parse(file)
-                metadata.entrypoints['fabric-gametest'] = names.collect { 'top.nanhaiblog.slcattrafficlights.' + it }
+                metadata.entrypoints['fabric-gametest'] = names.collect { 'top.nanhaiblog.slcatcityfacilities.' + it }
                 file.setText(groovy.json.JsonOutput.toJson(metadata), 'UTF-8')
             }
         }

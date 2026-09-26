@@ -3,13 +3,13 @@ def target = project.ext.target
 def sourceRoot = rootProject.projectDir
 // 将原动态几何和界面断言接到旧版原生缓冲；不改变断言预期。
 ext.adaptLegacyRenderChecks = { File folder ->
-    def base = new File(folder, 'top/nanhaiblog/slcattrafficlights/client')
+    def base = new File(folder, 'top/nanhaiblog/slcatcityfacilities/client')
     ['ControlClientTests.java', 'FolderBrowserClientTests.java', 'ModernScreenCaptures.java'].each { name ->
-        def source = new File(sourceRoot, 'src/clientTest/java/top/nanhaiblog/slcattrafficlights/client/' + name).getText('UTF-8').replace('\r\n', '\n')
+        def source = new File(sourceRoot, 'src/clientTest/java/top/nanhaiblog/slcatcityfacilities/client/' + name).getText('UTF-8').replace('\r\n', '\n')
         source = source.replaceAll(/(?m)^import net\.minecraft\.client\.renderer\.(SubmitNodeCollector|SubmitNodeStorage|state.CameraRenderState);\n/, '')
             .replace('import com.mojang.blaze3d.vertex.ByteBufferBuilder;', '')
             .replace('net.minecraft.client.renderer.rendertype.RenderType', 'net.minecraft.client.renderer.RenderType')
-            .replace('net.minecraft.resources.Identifier.fromNamespaceAndPath(', 'top.nanhaiblog.slcattrafficlights.compat.Ids.of(')
+            .replace('net.minecraft.resources.Identifier.fromNamespaceAndPath(', 'top.nanhaiblog.slcatcityfacilities.compat.Ids.of(')
             .replace('.init(320, 240)', '.init(net.minecraft.client.Minecraft.getInstance(), 320, 240)')
             .replace('.onPress(null)', '.onPress()').replace('.handle()', '.getWindow()')
             .replace('minecraft.getMainRenderTarget(), 1,', 'minecraft.getMainRenderTarget(),')
@@ -37,7 +37,7 @@ ext.adaptLegacyRenderChecks = { File folder ->
         new File(base, name).setText(source, 'UTF-8')
     }
     boolean modernBuffer = target.minecraft == '1.21.1'
-    new File(base, 'LegacyRenderBuffers.java').setText("""package top.nanhaiblog.slcattrafficlights.client;
+    new File(base, 'LegacyRenderBuffers.java').setText("""package top.nanhaiblog.slcatcityfacilities.client;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.renderer.RenderType;
 /** 为原断言提供旧版真实顶点缓冲，并检查实际绑定的数字着色器。 */
@@ -84,8 +84,8 @@ final class LegacyRenderBuffers implements AutoCloseable {
         type.setupRenderState();
         try {
             var shader = com.mojang.blaze3d.systems.RenderSystem.getShader();
-            if (shader == null || !shader.getName().equals("slcattrafficlights:signal_digit")) throw new AssertionError("Wrong active digit shader");
-            var id = top.nanhaiblog.slcattrafficlights.compat.Ids.of("slcattrafficlights", "shaders/core/signal_digit.vsh");
+            if (shader == null || !shader.getName().equals("slcatcityfacilities:signal_digit")) throw new AssertionError("Wrong active digit shader");
+            var id = top.nanhaiblog.slcatcityfacilities.compat.Ids.of("slcatcityfacilities", "shaders/core/signal_digit.vsh");
             try (var reader = net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(id).orElseThrow().openAsReader()) {
                 String text = reader.lines().collect(java.util.stream.Collectors.joining(System.lineSeparator()));
                 if (!text.contains("vertexColor = Color;") || text.contains("minecraft_mix_light(")) throw new AssertionError("Digit shader changes cardinal lighting");

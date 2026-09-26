@@ -40,7 +40,7 @@ stonecutter {
 stonecutter {
     replacements.string(current.parsed.matches('<1.21.11')) {
         replace 'Identifier', 'ResourceLocation'
-        replace 'Shapes.rotateHorizontal(', 'top.nanhaiblog.slcattrafficlights.block.HorizontalShapes.rotate('
+        replace 'Shapes.rotateHorizontal(', 'top.nanhaiblog.slcatcityfacilities.block.HorizontalShapes.rotate('
         replace '.isWithinBlockInteractionRange(', '.canInteractWithBlock('
         replace '.identifier()', '.location()'
         replace 'net.minecraft.util.Util', 'net.minecraft.Util'
@@ -52,8 +52,8 @@ stonecutter {
 // 旧通道只需要薄编解码封装，消息字段与预算检查仍共享。
 stonecutter {
     replacements.string(current.parsed.matches('<1.21.1')) {
-        replace 'net.minecraft.network.protocol.common.custom.CustomPacketPayload', 'top.nanhaiblog.slcattrafficlights.network.LegacyPayload'
-        replace 'net.minecraft.network.codec.StreamCodec', 'top.nanhaiblog.slcattrafficlights.network.LegacyPacketCodec'
+        replace 'net.minecraft.network.protocol.common.custom.CustomPacketPayload', 'top.nanhaiblog.slcatcityfacilities.network.LegacyPayload'
+        replace 'net.minecraft.network.codec.StreamCodec', 'top.nanhaiblog.slcatcityfacilities.network.LegacyPacketCodec'
         replace 'CustomPacketPayload', 'LegacyPayload'
         replace 'StreamCodec<', 'LegacyPacketCodec<'
         replace 'info.resourceId()', 'info.id()'

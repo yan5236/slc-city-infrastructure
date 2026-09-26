@@ -24,7 +24,7 @@ tasks.named('processResources', ProcessResources) {
     inputs.property('signalClientTests', providers.gradleProperty('signalClientTests').isPresent())
     inputs.property('signalGameTests', providers.gradleProperty('signalGameTests').isPresent())
     filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) { expand(metadata) }
-    if (target.id == '26.1-fabric') filesMatching('slcattrafficlights.accesswidener') { filter { line -> line.replace('v2 named', 'v2 official') } }
+    if (target.id == '26.1-fabric') filesMatching('slcatcityfacilities.accesswidener') { filter { line -> line.replace('v2 named', 'v2 official') } }
 }
 tasks.withType(Jar).configureEach {
     from(rootProject.file('licenses')) { into 'META-INF/licenses' }
@@ -59,7 +59,7 @@ apply from: rootProject.file('build-logic/resources.gradle')
 tasks.register('verifyControlRules', JavaExec) {
     dependsOn tasks.named('testClasses')
     classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
-    mainClass = 'top.nanhaiblog.slcattrafficlights.TimingChecks'
+    mainClass = 'top.nanhaiblog.slcatcityfacilities.TimingChecks'
 }
 tasks.named('test') { exclude '**/*Checks.class' }
 tasks.named('check') { dependsOn 'verifyControlRules' }
@@ -72,10 +72,10 @@ apply from: rootProject.file('build-logic/legacy-render.gradle')
 
 // 发布包的访问声明必须与当前目标的编译声明一致。
 if (target.loader == 'fabric' && target.minecraft in ['1.20.1', '1.20.4', '1.21.1']) {
-    def legacyAccess = rootProject.file('platform/fabric/slcattrafficlights-legacy.accesswidener')
+    def legacyAccess = rootProject.file('platform/fabric/slcatcityfacilities-legacy.accesswidener')
     tasks.named('processResources') {
         inputs.file(legacyAccess)
         inputs.property('signalLegacyModelTests', providers.gradleProperty('signalLegacyModelTests').isPresent())
-        doLast { new File(destinationDir, 'slcattrafficlights.accesswidener').text = legacyAccess.getText('UTF-8') }
+        doLast { new File(destinationDir, 'slcatcityfacilities.accesswidener').text = legacyAccess.getText('UTF-8') }
     }
 }
