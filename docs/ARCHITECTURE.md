@@ -26,7 +26,7 @@ CI 从同一目标清单生成独立工作目录中的构建任务，安装三�
 
 配置页和控件保留 `Component`，`client/UiText` 负责系统文案、带参数标签和目录名称展示。`zh_cn` 与 `en_us` 同步维护；已删除的旧预设、编号、提示横幅等界面键不再保留。
 
-业务校验异常使用 `error.slcattrafficlights.*` 键，配置响应的 `error` 和删除确认的 `message` 传键，客户端再翻译；非协议异常显示通用错误，不回传解析器细节。组名称字段 `groupName`、`name`（resolve）、`displayName`（分页）传含 `name/categoryId/categoryName` 的对象，空对象表示未分配；连接字段只传坐标。用户名称始终按字面值显示，不能作为翻译键。
+业务校验异常使用 `error.slcatcityfacilities.*` 键，配置响应的 `error` 和删除确认的 `message` 传键，客户端再翻译；非协议异常显示通用错误，不回传解析器细节。组名称字段 `groupName`、`name`（resolve）、`displayName`（分页）传含 `name/categoryId/categoryName` 的对象，空对象表示未分配；连接字段只传坐标。用户名称始终按字面值显示，不能作为翻译键。
 
 系统分类始终由零 UUID 识别，旧存档中的中文名称保留，但不再用该名称判定系统身份或决定显示语言。分类改名、删除、引用及修订校验仍按原规则。此次快照字段调整要求客户端和服务端同时更新，不支持和修复前版本混连。
 
@@ -41,3 +41,7 @@ CI 从同一目标清单生成独立工作目录中的构建任务，安装三�
 
 - Fabric 1.20.4 与 1.21.1 使用原生 `BlockEntityType.Builder`，其余当前目标保留各自未弃用的 Fabric 构造器；版本判断同时约束导入和调用。
 - 构建继续使用 Groovy；`gradle/project.properties` 的 `dev.kikugie.stonecutter.hard_mode=true` 仅关闭 Stonecutter 的 DSL 选择提醒，不关闭 Java 或 Gradle 弃用检查。
+
+## 三秒闪烁模式
+
+单灯面板提供关闭、红绿灯闪烁、仅绿灯闪烁三态。原 flags 位 4 继续表示启用三秒闪烁，新增位 8 表示仅绿灯；旧配置 0–7 保持原行为，存档和网络允许 0–15。`SignalBlinkPolicy` 仅计算普通闪烁的熄灭半周期，实体仍负责方块状态与同步；九秒提示及黄闪覆盖逻辑不变。此选项随单灯保存，客户端与服务端应同时更新。

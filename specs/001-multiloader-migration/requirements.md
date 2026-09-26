@@ -6,7 +6,7 @@
 
 **用户故事**：作为维护者，我希望保留可用原项目，在独立目录迁移，以便随时对照。
 
-1. WHEN 开展规划与后续迁移 THEN 工作 SHALL 位于新目录 slcattrafficlights-multiloader，原项目不进行源码或构建改造。
+1. WHEN 开展规划与后续迁移 THEN 工作 SHALL 位于新目录 slcatcityfacilities-multiloader，原项目不进行源码或构建改造。
 2. WHEN 建立迁移来源 THEN 系统 SHALL 使用原项目提交 f9213db8408748695f3f31214ecc507ce25fc14a，包含提交中的源码、资源、模型源文件和必要工具。
 3. IF 实施前原项目出现新改动 THEN 维护者 SHALL 明确是否更新基线并记录提交号，不静默混合快照。
 4. WHEN 迁移文件 THEN 系统 SHALL 不复制旧 .git、.gradle、build、run、IDE 缓存和玩家存档；验证样本另行说明来源。

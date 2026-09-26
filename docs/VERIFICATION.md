@@ -141,3 +141,18 @@ IDEA Problems 面板的独有检查原文未直接取得，因此不声明 IDE �
 - `tools/verify_artifacts.py` 八包全部通过，5331 个规范资源一致，测试入口未进入发布包；日志 `.local/warning-followup-artifacts.log`。本轮发布包仍位于各目标 `build/libs/`，未同步历史 `dist/`。
 
 `Picked up JAVA_TOOL_OPTIONS` 是 JVM 环境参数提示，Problems 报告链接本身也不是编译警告，不通过隐藏输出处理。本轮没有重跑客户端或 TCP 联机矩阵，也未直接检查 IDEA Problems 面板。
+
+## 仅绿灯三秒闪烁（2026-09-12）
+
+单灯三秒闪烁新增关闭、红绿灯、仅绿灯三态，旧 flags 兼容。规则回归逐刻覆盖 0–200 刻的全部灯色、三秒边界和九秒独立提示。
+
+1.21.11 NeoForge 的 `runGameTestServer -PsignalGameTests` 9 项全部通过（`.local/green-blink-game.log`），验证新标志保存、未知位拒绝、原生存档往返和绿灯闪烁次数。`runClient -PsignalClientTests` 通过（`.local/green-blink-client.log`），在三种设备面板通过实际按钮完成三态循环，验证重建界面及九秒开关保持，并通过既有模型、几何和界面断言。已查看本轮 `modern-1.png`，英文三秒模式文案显示完整。
+
+本轮未执行其他版本的游戏/客户端运行矩阵，也未额外执行 TCP 联机回归。
+
+八目标普通 `build` 全部通过，93 项任务，耗时 3 分 57 秒；八次共享规则检查均成功（`.local/green-blink-build-final.log`）。初轮新增测试使用枚举 `values()` 触发 1.21.1 NeoForge 测试类路径缺少 `StringRepresentable`，改为显式四种灯色后完整复验通过，覆盖范围不变。`tools/verify_artifacts.py` 八包全部通过（`.local/green-blink-artifacts.log`），5331 个规范资源一致，测试入口未进入发布包。最新包位于各目标 `versions/<id>/build/libs/`；未更新历史 `dist/`。修改 Java 文件最大 262 行，UTF-8 及 Git 差异格式检查通过。
+
+
+## 模组身份更名（2026-09-26）
+
+按项目正式命名为 slcat 的城市设施，统一将模组 ID、资源命名空间和 Java 包从 `slcattrafficlights` 改为 `slcatcityfacilities`，显示名更新为“slcat的城市设施 / SLCat City Facilities”。`docs/migration-source.json` 保留上游来源提交，并记录更名后的文件哈希；更名后检查结果以本节为准。该 ID 变更会影响旧世界中的注册表内容，升级旧存档前需先处理 ID 迁移。
