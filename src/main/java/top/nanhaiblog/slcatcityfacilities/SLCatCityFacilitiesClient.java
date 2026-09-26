@@ -1,0 +1,43 @@
+//? if neoforge && >=1.21.11 {
+package top.nanhaiblog.slcatcityfacilities;
+
+import net.minecraft.client.Minecraft;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
+import top.nanhaiblog.slcatcityfacilities.client.SignalScreen;
+import top.nanhaiblog.slcatcityfacilities.network.SignalSettingsPayload;
+
+/** 仅在物理客户端加载，负责将服务端设置交给面板。 */
+@Mod(value = SLCatCityFacilities.MODID, dist = Dist.CLIENT)
+public final class SLCatCityFacilitiesClient {
+    /** 通过客户端专属事件注册消息处理，专用服务端不引用界面类。 */
+    public SLCatCityFacilitiesClient(IEventBus modEventBus) {
+        modEventBus.addListener(SLCatCityFacilitiesClient::registerPayloads);
+        modEventBus.addListener(SLCatCityFacilitiesClient::registerRenderers);
+        modEventBus.addListener(SLCatCityFacilitiesClient::registerModelLoaders);
+        modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent event) ->
+                top.nanhaiblog.slcatcityfacilities.client.SignalDigitRenderType.register(event::registerPipeline));
+    }
+
+    /** 为六款信号灯注册烘焙加载器，仅影响客户端灯面照明。 */
+    private static void registerModelLoaders(net.neoforged.neoforge.client.event.ModelEvent.RegisterLoaders event) {
+        event.register(top.nanhaiblog.slcatcityfacilities.compat.Ids.of(SLCatCityFacilities.MODID, "signal"),
+                new top.nanhaiblog.slcatcityfacilities.client.neoforge.SignalModelLoader());
+    }
+
+    /** 数显和连接线使用客户端实体渲染器，不增加灯色模型状态组合。 */
+    private static void registerRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(top.nanhaiblog.slcatcityfacilities.registry.TrafficEntities.SIGNAL.get(),
+                top.nanhaiblog.slcatcityfacilities.client.SignalDisplayRenderer::new);
+    }
+
+    /** 收到合法设置后在默认主线程打开面板。 */
+    private static void registerPayloads(RegisterClientPayloadHandlersEvent event) {
+        event.register(top.nanhaiblog.slcatcityfacilities.network.ConfigResponse.TYPE,
+                (payload, context) -> top.nanhaiblog.slcatcityfacilities.client.EditorSession.receive(payload));
+    }
+}
+
+//?}

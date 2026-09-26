@@ -1,0 +1,10 @@
+{
+  "parent": "slcatcityfacilities:block/horizontal_circle_yellow",
+  "transform": {
+    "translation": [
+      0,
+      0,
+      0.625
+    ]
+  }
+}

@@ -1,6 +1,0 @@
-{
-  "parent": "slcattrafficlights:block/pedestrian_countdown_top",
-  "textures": {
-    "lamp0": "slcattrafficlights:block/walk_green"
-  }
-}

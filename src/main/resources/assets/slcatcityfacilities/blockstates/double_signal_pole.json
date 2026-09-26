@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "slcatcityfacilities:block/double_signal_pole",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "slcatcityfacilities:block/double_signal_pole",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "slcatcityfacilities:block/double_signal_pole",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "slcatcityfacilities:block/double_signal_pole",
+      "y": 270
+    }
+  }
+}

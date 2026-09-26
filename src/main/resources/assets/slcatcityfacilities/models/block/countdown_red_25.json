@@ -1,0 +1,7 @@
+{
+  "parent": "slcatcityfacilities:block/countdown",
+  "textures": {
+    "digit0": "slcatcityfacilities:block/digit_red_2",
+    "digit1": "slcatcityfacilities:block/digit_red_5"
+  }
+}

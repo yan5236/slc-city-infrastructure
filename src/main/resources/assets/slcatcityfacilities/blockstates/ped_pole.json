@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "slcatcityfacilities:block/ped_pole",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "slcatcityfacilities:block/ped_pole",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "slcatcityfacilities:block/ped_pole",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "slcatcityfacilities:block/ped_pole",
+      "y": 270
+    }
+  }
+}

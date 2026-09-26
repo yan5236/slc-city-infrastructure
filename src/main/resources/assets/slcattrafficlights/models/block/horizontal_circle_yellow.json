@@ -1,8 +1,0 @@
-{
-  "parent": "slcattrafficlights:block/horizontal",
-  "textures": {
-    "lamp0": "slcattrafficlights:block/off",
-    "lamp1": "slcattrafficlights:block/circle_yellow",
-    "lamp2": "slcattrafficlights:block/off"
-  }
-}

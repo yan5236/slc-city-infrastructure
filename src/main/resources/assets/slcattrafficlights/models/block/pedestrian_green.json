@@ -1,7 +1,0 @@
-{
-  "parent": "slcattrafficlights:block/pedestrian",
-  "textures": {
-    "lamp0": "slcattrafficlights:block/off",
-    "lamp1": "slcattrafficlights:block/walk_green"
-  }
-}

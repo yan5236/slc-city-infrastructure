@@ -1,0 +1,10 @@
+{
+  "parent": "slcatcityfacilities:block/vertical_right_green",
+  "transform": {
+    "translation": [
+      0.28125,
+      0,
+      0.73125
+    ]
+  }
+}

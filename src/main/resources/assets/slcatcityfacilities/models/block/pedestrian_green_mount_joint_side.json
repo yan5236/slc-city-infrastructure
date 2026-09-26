@@ -1,0 +1,10 @@
+{
+  "parent": "slcatcityfacilities:block/pedestrian_green",
+  "transform": {
+    "translation": [
+      0,
+      0,
+      0.73125
+    ]
+  }
+}

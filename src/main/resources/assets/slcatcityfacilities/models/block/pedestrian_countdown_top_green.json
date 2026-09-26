@@ -1,0 +1,6 @@
+{
+  "parent": "slcatcityfacilities:block/pedestrian_countdown_top",
+  "textures": {
+    "lamp0": "slcatcityfacilities:block/walk_green"
+  }
+}

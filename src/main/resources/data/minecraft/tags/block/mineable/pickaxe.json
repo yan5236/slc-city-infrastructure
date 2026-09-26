@@ -1,19 +1,19 @@
 {
   "replace": false,
   "values": [
-    "slcattrafficlights:arm_segment",
-    "slcattrafficlights:countdown",
-    "slcattrafficlights:horizontal",
-    "slcattrafficlights:ped_pole",
-    "slcattrafficlights:pedestrian",
-    "slcattrafficlights:pole_base",
-    "slcattrafficlights:pole_segment",
-    "slcattrafficlights:pole_top",
-    "slcattrafficlights:traffic_controller",
-    "slcattrafficlights:vertical",
-    "slcattrafficlights:pedestrian_countdown_top",
-    "slcattrafficlights:pedestrian_countdown_bottom",
-    "slcattrafficlights:double_signal_pole",
-    "slcattrafficlights:pole_signal"
+    "slcatcityfacilities:arm_segment",
+    "slcatcityfacilities:countdown",
+    "slcatcityfacilities:horizontal",
+    "slcatcityfacilities:ped_pole",
+    "slcatcityfacilities:pedestrian",
+    "slcatcityfacilities:pole_base",
+    "slcatcityfacilities:pole_segment",
+    "slcatcityfacilities:pole_top",
+    "slcatcityfacilities:traffic_controller",
+    "slcatcityfacilities:vertical",
+    "slcatcityfacilities:pedestrian_countdown_top",
+    "slcatcityfacilities:pedestrian_countdown_bottom",
+    "slcatcityfacilities:double_signal_pole",
+    "slcatcityfacilities:pole_signal"
   ]
 }

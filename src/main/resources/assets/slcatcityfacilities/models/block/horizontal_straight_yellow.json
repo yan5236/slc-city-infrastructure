@@ -1,0 +1,8 @@
+{
+  "parent": "slcatcityfacilities:block/horizontal",
+  "textures": {
+    "lamp0": "slcatcityfacilities:block/off",
+    "lamp1": "slcatcityfacilities:block/straight_yellow",
+    "lamp2": "slcatcityfacilities:block/off"
+  }
+}

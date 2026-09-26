@@ -1,0 +1,90 @@
+package top.nanhaiblog.slcatcityfacilities.registry;
+//? if fabric {
+/*import top.nanhaiblog.slcatcityfacilities.platform.fabric.registry.ContentRegistration;
+*///?} else {
+import top.nanhaiblog.slcatcityfacilities.platform.neoforge.registry.ContentRegistration;
+//?}
+
+
+import java.util.List;
+import java.util.function.Supplier;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import top.nanhaiblog.slcatcityfacilities.SLCatCityFacilities;
+import top.nanhaiblog.slcatcityfacilities.block.FacilityBlock;
+import top.nanhaiblog.slcatcityfacilities.block.ArmBlock;
+import top.nanhaiblog.slcatcityfacilities.block.SignalBlock;
+import top.nanhaiblog.slcatcityfacilities.block.PedestrianBlock;
+import top.nanhaiblog.slcatcityfacilities.block.CountdownBlock;
+import top.nanhaiblog.slcatcityfacilities.block.ControllerBlock;
+
+/** 注册首版设施及独立物品栏，图案与灯色变体不注册为额外物品。 */
+public final class TrafficBlocks {
+    public static final Supplier<FacilityBlock> POLE_BASE = ContentRegistration.block("pole_base",
+            p -> new FacilityBlock(p, Block.box(4.5, 0, 4.5, 11.5, 16, 11.5)), TrafficBlocks::properties);
+    public static final Supplier<FacilityBlock> POLE_SEGMENT = ContentRegistration.block("pole_segment",
+            p -> new FacilityBlock(p, Block.box(6.6, 0, 6.6, 9.4, 16, 9.4)), TrafficBlocks::properties);
+    public static final Supplier<ArmBlock> ARM_SEGMENT = ContentRegistration.block("arm_segment",
+            p -> new ArmBlock(p, Block.box(0, 7, 7, 16, 9, 9)), TrafficBlocks::properties);
+    public static final Supplier<FacilityBlock> POLE_TOP = ContentRegistration.block("pole_top",
+            p -> new FacilityBlock(p, Block.box(0, 0, 6.2, 9.55, 16, 9.8)), TrafficBlocks::properties);
+    public static final Supplier<FacilityBlock> PED_POLE = ContentRegistration.block("ped_pole",
+            p -> new FacilityBlock(p, Block.box(7.2, 0, 7.2, 8.8, 16, 8.8)), TrafficBlocks::properties);
+    public static final Supplier<top.nanhaiblog.slcatcityfacilities.block.DoublePoleBlock> DOUBLE_SIGNAL_POLE =
+            ContentRegistration.block("double_signal_pole", top.nanhaiblog.slcatcityfacilities.block.DoublePoleBlock::new, TrafficBlocks::properties);
+    public static final Supplier<SignalBlock> VERTICAL = ContentRegistration.block("vertical",
+            p -> new SignalBlock(p, Block.box(4.8, 0, 3.5, 11.2, 16, 10.5)), TrafficBlocks::properties);
+    public static final Supplier<top.nanhaiblog.slcatcityfacilities.block.PoleSignalBlock> POLE_SIGNAL =
+            ContentRegistration.block("pole_signal", top.nanhaiblog.slcatcityfacilities.block.PoleSignalBlock::new, TrafficBlocks::properties);
+    public static final Supplier<SignalBlock> HORIZONTAL = ContentRegistration.block("horizontal",
+            p -> new SignalBlock(p, Block.box(0, 4.8, 3.5, 16, 11.2, 10.5)), TrafficBlocks::properties);
+    public static final Supplier<PedestrianBlock> PEDESTRIAN = ContentRegistration.block("pedestrian",
+            PedestrianBlock::new, TrafficBlocks::properties);
+    public static final Supplier<PedestrianBlock> PEDESTRIAN_COUNTDOWN_TOP = ContentRegistration.block("pedestrian_countdown_top",
+            p -> new PedestrianBlock(p, 10.55F), TrafficBlocks::properties);
+    public static final Supplier<PedestrianBlock> PEDESTRIAN_COUNTDOWN_BOTTOM = ContentRegistration.block("pedestrian_countdown_bottom",
+            p -> new PedestrianBlock(p, 5.45F), TrafficBlocks::properties);
+    public static final Supplier<CountdownBlock> COUNTDOWN = ContentRegistration.block("countdown",
+            CountdownBlock::new, TrafficBlocks::properties);
+    public static final Supplier<ControllerBlock> TRAFFIC_CONTROLLER = ContentRegistration.block("traffic_controller",
+            ControllerBlock::new, TrafficBlocks::properties);
+    public static final List<Supplier<? extends Block>> ALL = List.of(
+            POLE_BASE, POLE_SEGMENT, ARM_SEGMENT, POLE_TOP, PED_POLE, DOUBLE_SIGNAL_POLE, VERTICAL, HORIZONTAL, PEDESTRIAN,
+            PEDESTRIAN_COUNTDOWN_TOP, PEDESTRIAN_COUNTDOWN_BOTTOM, COUNTDOWN, TRAFFIC_CONTROLLER);
+
+    /** 注册表由静态定义持有，不创建额外管理对象。 */
+    private TrafficBlocks() {}
+
+    /** 设置金属手感和非整块遮挡，避免细杆或灯壳错误遮住相邻模型。 */
+    private static BlockBehaviour.Properties properties(BlockBehaviour.Properties properties) {
+        return properties.mapColor(MapColor.METAL).strength(2.0F).sound(SoundType.METAL).noOcclusion();
+    }
+
+    /** 为设施方块建立物品并接入同名物品栏，最后绑定模组事件总线。 */
+    public static void register() {
+        ALL.stream().filter(block -> block != VERTICAL).forEach(ContentRegistration::blockItem);
+        ContentRegistration.item("vertical",
+                p -> new top.nanhaiblog.slcatcityfacilities.item.PairedSignalItem(VERTICAL.get(),
+                        //? if >=1.21.11 {
+                        p.useBlockDescriptionPrefix()
+                        //?} else {
+                        /*p
+                        *///?}
+                ));
+        ContentRegistration.tab("signals", () -> ContentRegistration.tabBuilder()
+                .title(Component.translatable("itemGroup.slcatcityfacilities"))
+                .icon(() -> VERTICAL.get().asItem().getDefaultInstance())
+                .displayItems((parameters, output) -> {
+                    ALL.forEach(block -> output.accept(block.get()));
+                    output.accept(TrafficItems.CONFIGURATION_WRENCH.get());
+                    output.accept(TrafficItems.SIGNAL_LINKER.get());
+                })
+                .build());
+        TrafficItems.register();
+    }
+}

@@ -1,0 +1,10 @@
+{
+  "parent": "slcatcityfacilities:block/horizontal_straight_off",
+  "transform": {
+    "translation": [
+      0.28125,
+      0,
+      0.73125
+    ]
+  }
+}

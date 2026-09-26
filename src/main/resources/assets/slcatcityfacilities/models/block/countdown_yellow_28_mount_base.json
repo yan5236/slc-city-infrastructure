@@ -1,0 +1,10 @@
+{
+  "parent": "slcatcityfacilities:block/countdown_yellow_28",
+  "transform": {
+    "translation": [
+      0,
+      0,
+      0.625
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "parent": "slcatcityfacilities:block/countdown_red_45",
+  "transform": {
+    "translation": [
+      0,
+      0,
+      0.79375
+    ]
+  }
+}

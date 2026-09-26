@@ -1,0 +1,7 @@
+{
+  "parent": "slcatcityfacilities:block/pedestrian",
+  "textures": {
+    "lamp0": "slcatcityfacilities:block/off",
+    "lamp1": "slcatcityfacilities:block/off"
+  }
+}

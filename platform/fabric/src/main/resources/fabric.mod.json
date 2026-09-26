@@ -3,16 +3,16 @@
   "id": "${mod_id}",
   "version": "${mod_version}",
   "name": "${mod_name}",
-  "description": "Traffic signals with independent mounting, timing plans and configuration.",
+  "description": "City facilities, including traffic signals with independent mounting, timing plans and configuration.",
   "license": "${mod_license}",
   "environment": "*",
-  "accessWidener": "slcattrafficlights.accesswidener",
+  "accessWidener": "slcatcityfacilities.accesswidener",
   "entrypoints": {
     "main": [
-      "top.nanhaiblog.slcattrafficlights.platform.fabric.FabricEntrypoint"
+      "top.nanhaiblog.slcatcityfacilities.platform.fabric.FabricEntrypoint"
     ],
     "client": [
-      "top.nanhaiblog.slcattrafficlights.platform.fabric.FabricClientEntrypoint"
+      "top.nanhaiblog.slcatcityfacilities.platform.fabric.FabricClientEntrypoint"
     ]
   },
   "depends": {
@@ -22,6 +22,6 @@
     "fabric-api": ">=${api_version}"
   },
   "mixins": [
-    "slcattrafficlights.mixins.json"
+    "slcatcityfacilities.mixins.json"
   ]
 }

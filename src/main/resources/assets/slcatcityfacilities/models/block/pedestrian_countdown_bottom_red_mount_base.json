@@ -1,0 +1,10 @@
+{
+  "parent": "slcatcityfacilities:block/pedestrian_countdown_bottom_red",
+  "transform": {
+    "translation": [
+      0,
+      0,
+      0.625
+    ]
+  }
+}
