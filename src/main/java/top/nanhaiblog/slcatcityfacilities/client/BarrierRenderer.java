@@ -53,7 +53,7 @@ public final class BarrierRenderer implements BlockEntityRenderer<BarrierEntity,
     private void extract(BarrierEntity gate, State state, float partialTick) {
         state.mesh = !gate.displayAssembly().bones.isEmpty() && (!(gate.getBlockState().getBlock() instanceof BarrierBlock) || gate.assembly().length > 0)
                 ? meshes.computeIfAbsent(gate.displayAssembly(), Mesh::new) : null;
-        state.facing = gate.getBlockState().getValue(FacilityBlock.FACING);
+        state.facing = gate.armFacing();
         state.progress = state.mesh == null ? 0 : gate.progress(partialTick);
     }
     /** 新版提取阶段保留原生环境光和离屏判定数据。 */

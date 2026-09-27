@@ -13,6 +13,7 @@ public class BarrierRodBlock extends Block {
     public static final net.minecraft.world.level.block.state.properties.EnumProperty<Direction> FACING = FacilityBlock.FACING;
     public static final net.minecraft.world.level.block.state.properties.IntegerProperty PHASE = net.minecraft.world.level.block.state.properties.IntegerProperty.create("phase",0,3);
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty BRACED = net.minecraft.world.level.block.state.properties.BooleanProperty.create("braced");
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty MIRRORED = net.minecraft.world.level.block.state.properties.BooleanProperty.create("mirrored");
     private final java.util.Map<Direction, net.minecraft.world.phys.shapes.VoxelShape> shapes;
     public final boolean hinge;
     /** 杆面与主机输出轴同高，关节使用相同接头尺寸；活动结构不允许活塞拆散。 */
@@ -20,19 +21,19 @@ public class BarrierRodBlock extends Block {
         super(properties.pushReaction(PushReaction.BLOCK));
         shapes = new java.util.EnumMap<>(Direction.class);
         for (Direction facing : Direction.Plane.HORIZONTAL) {
-            var shape = Shapes.rotateHorizontal(Block.box(0, 1, 1.5, 16, 3, 3.5)).get(facing);
+            var shape = Shapes.rotateHorizontal(Block.box(0, 1, 1, 16, 3, 3)).get(facing);
             if (hinge) for (var entry : BarrierAssembly.HINGE.shapes(0, facing).entrySet()) {
                 var pos = entry.getKey(); shape = Shapes.or(shape,entry.getValue().move(pos.getX(),pos.getY(),pos.getZ()));
             }
             shapes.put(facing, shape);
         }
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(PHASE,0).setValue(BRACED,false));
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(PHASE,0).setValue(BRACED,false).setValue(MIRRORED,false));
         this.hinge = hinge;
     }
     /** 杆件独立声明方向，不继承信号灯安装杆的业务身份。 */
     @Override
-    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) { builder.add(FACING, PHASE, BRACED); }
-    /** 返回本格杆面碰撞；未连接主机时仍是可放置、可拆除的实体杆。 */
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) { builder.add(FACING, PHASE, BRACED, MIRRORED); }
+    /** 返回本格杆面及关节碰撞；反向安装按深度镜像保持原轴座侧，未连主机时仍有独立实体碰撞。 */
     //? if <=1.20.4 {
     /*@SuppressWarnings("deprecation")
     *///?}
@@ -41,29 +42,50 @@ public class BarrierRodBlock extends Block {
             net.minecraft.core.BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
         var shape = shapes.get(state.getValue(FACING));
         if (state.getValue(BRACED)) shape = Shapes.or(shape, Shapes.rotateHorizontal(Shapes.or(
-                Block.box(0,2.8,.6,16,3.2,.95),Block.box(0,2.8,3.8,16,3.2,4.15))).get(state.getValue(FACING)));
+                Block.box(0,2.8,.1,16,3.2,.45),Block.box(0,2.8,3.3,16,3.2,3.65))).get(state.getValue(FACING)));
+        if (state.getValue(MIRRORED)) {
+            var reflected = Shapes.empty();
+            for (var box : shape.toAabbs()) reflected = Shapes.or(reflected, state.getValue(FACING).getAxis() == Direction.Axis.Z
+                    ? Shapes.box(box.minX,box.minY,1-box.maxZ,box.maxX,box.maxY,1-box.minZ)
+                    : Shapes.box(1-box.maxX,box.minY,box.minZ,1-box.minX,box.maxY,box.maxZ));
+            return reflected;
+        }
         return shape;
     }
-    /** 点击已有杆或机箱自动继承朝向；独立放置沿用玩家朝向，避免拼接时逐格调方向。 */
+    /** 点击杆件继承方向和镜像；首节保留机箱正面，另一侧占用、运动或目标为机箱内部时拒绝，不扣物品。 */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
+        // 主机上半格属于机箱，旧版被挖空时也不能塞入一整节普通杆。
+        if (context.getLevel().getBlockState(context.getClickedPos().below()).getBlock() instanceof BarrierBlock) return null;
         var neighbor = context.getLevel().getBlockState(context.getClickedPos().relative(context.getClickedFace().getOpposite()));
         Direction facing = context.getHorizontalDirection().getOpposite();
+        boolean mirrored = neighbor.hasProperty(MIRRORED) && neighbor.getValue(MIRRORED);
         if ((neighbor.getBlock() instanceof BarrierRodBlock || neighbor.getBlock() instanceof BarrierBlock
                 || neighbor.getBlock() instanceof BarrierPartBlock) && neighbor.hasProperty(FACING)) facing = neighbor.getValue(FACING);
-        return connectedState(defaultBlockState().setValue(FACING, facing), context.getLevel(), context.getClickedPos());
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            var cabinetPos = context.getClickedPos().relative(side.getOpposite());
+            var gate = BarrierPartBlock.owner(context.getLevel(),cabinetPos);
+            if (gate == null || !cabinetPos.equals(gate.getBlockPos().above())) continue;
+            Direction front = gate.getBlockState().getValue(FACING);
+            if (side.getAxis() != front.getClockWise().getAxis()) continue;
+            Direction selected = side.getCounterClockWise();
+            if (hinge || gate.assembly().length > 0 || gate.connectedRod(selected.getOpposite())) return null;
+            facing = selected;
+            mirrored = selected != front;
+        }
+        return connectedState(defaultBlockState().setValue(FACING, facing).setValue(MIRRORED,mirrored), context.getLevel(), context.getClickedPos());
     }
-    /** 继承纹理相位；仅在后方连通主机且前方存在同向关节时显示支撑，拆装时重新判断。 */
+    /** 继承纹理相位和安装镜像，刷新旧版反向杆深度；仅在后接主机且前方存在同向关节时显示支撑。 */
     private BlockState connectedState(BlockState state, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
         Direction facing = state.getValue(FACING);
         var back = pos.relative(facing.getCounterClockWise());
         var previous = level.getBlockState(back);
         state = state.setValue(BRACED,!hinge && hasBracing(level,pos,facing));
         if (previous.getBlock() instanceof BarrierRodBlock && previous.getValue(FACING) == facing)
-            return state.setValue(PHASE,(previous.getValue(PHASE)+1)%3);
+            return state.setValue(PHASE,(previous.getValue(PHASE)+1)%3).setValue(MIRRORED,previous.getValue(MIRRORED));
         var owner = previous.getBlock() instanceof BarrierPartBlock ? BarrierPartBlock.owner(level,back) : null;
-        if (owner != null && back.equals(owner.getBlockPos().above()) && owner.getBlockState().getValue(FACING) == facing)
-            return state.setValue(PHASE,0);
+        if (owner != null && back.equals(owner.getBlockPos().above()) && owner.armFacing() == facing)
+            return state.setValue(PHASE,0).setValue(MIRRORED,owner.mirrored());
         return state;
     }
     /** 检查当前普通杆两端的真实连接：后端须到主机、前端须到关节；断链、反向或未加载区块返回 false，不加载区块。 */
@@ -78,7 +100,7 @@ public class BarrierRodBlock extends Block {
                 continue;
             }
             var owner = state.getBlock() instanceof BarrierPartBlock ? BarrierPartBlock.owner(level,cursor) : null;
-            if (owner == null || !cursor.equals(owner.getBlockPos().above()) || owner.getBlockState().getValue(FACING) != facing) return false;
+            if (owner == null || !cursor.equals(owner.getBlockPos().above()) || owner.armFacing() != facing) return false;
             break;
         }
         cursor = pos.relative(facing.getClockWise());
@@ -111,6 +133,7 @@ public class BarrierRodBlock extends Block {
     public boolean skipRendering(BlockState state, BlockState neighbor, Direction direction) {
         return (neighbor.getBlock() instanceof BarrierRodBlock || (neighbor.getBlock() instanceof BarrierPartBlock
                 && neighbor.getValue(BarrierPartBlock.CONNECTED) && direction == state.getValue(FACING).getCounterClockWise()))
+                && neighbor.getValue(MIRRORED) == state.getValue(MIRRORED)
                 && neighbor.getValue(FACING) == state.getValue(FACING)
                 && direction.getAxis() == state.getValue(FACING).getClockWise().getAxis();
     }

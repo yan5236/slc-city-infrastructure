@@ -83,9 +83,9 @@ def main():
                     extra.add(key + f"phase={phase}")
             assert set(variants) == extra, name
         elif name == "barrier_part":
-            assert set(variants) == {"connected=false"} | {f"connected=true,facing={d},braced={b}" for d in ("north","east","south","west") for b in ("true","false")}, name
+            assert set(variants) == {"connected=false"} | {f"connected=true,facing={d},braced={b},mirrored={m}" for d in ("north","east","south","west") for b in ("true","false") for m in ("true","false")}, name
         elif name in ("barrier_rod","barrier_hinge"):
-            assert set(variants) == {f"facing={d},phase={p},braced={b}" for d in ("north","east","south","west") for p in range(4) for b in ("true","false")}, name
+            assert set(variants) == {f"facing={d},phase={p},braced={b},mirrored={m}" for d in ("north","east","south","west") for p in range(4) for b in ("true","false") for m in ("true","false")}, name
         elif name == "traffic_controller":
             assert set(variants) == {f"facing={d},half={h}" for d in ("north", "east", "south", "west")
                                      for h in ("lower", "upper")}

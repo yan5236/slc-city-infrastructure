@@ -28,11 +28,11 @@ public final class BarrierPartBlock extends Block implements net.minecraft.world
     /** 占位格不单独掉落，不允许活塞搬移；真实形状由所属道闸当前姿态决定。 */
     public BarrierPartBlock(Properties properties) {
         super(properties.dynamicShape().strength(-1, 3600000).noLootTable().pushReaction(PushReaction.BLOCK));
-        registerDefaultState(defaultBlockState().setValue(CELL, 1).setValue(FacilityBlock.FACING, Direction.NORTH).setValue(CONNECTED,false).setValue(BarrierRodBlock.BRACED,false));
+        registerDefaultState(defaultBlockState().setValue(CELL, 1).setValue(FacilityBlock.FACING, Direction.NORTH).setValue(CONNECTED,false).setValue(BarrierRodBlock.BRACED,false).setValue(BarrierRodBlock.MIRRORED,false));
     }
     /** 保留旧 cell 状态兼容原存档；新归属使用实体坐标，不限制杆长。 */
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(CELL, FacilityBlock.FACING, CONNECTED, BarrierRodBlock.BRACED); }
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(CELL, FacilityBlock.FACING, CONNECTED, BarrierRodBlock.BRACED, BarrierRodBlock.MIRRORED); }
     /** 每个运动格只保存归属，不安装逐刻实体更新。 */
     @Override
     public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new BarrierEntity(pos, state); }
@@ -110,15 +110,16 @@ public final class BarrierPartBlock extends Block implements net.minecraft.world
         return connection(state,level,pos);
     }
     *///?}
-    /** 上半机箱在完全落杆时用静态连接段，支撑仅在第一节到关节及主机均连通时出现，保证显示和碰撞同步。 */
+    /** 上半机箱按实际安装侧定向静态连接段；完全落杆且关节连通时显示支撑与轴座，保持显示和碰撞同步。 */
     private static BlockState connection(BlockState state, BlockGetter level, BlockPos pos) {
         var gate = owner(level,pos);
         boolean connected = gate != null && pos.equals(gate.getBlockPos().above()) && gate.assembly().length == 0
                 && !gate.displayAssembly().bones.isEmpty();
+        if (gate != null) state = state.setValue(FacilityBlock.FACING,gate.armFacing()).setValue(BarrierRodBlock.MIRRORED,gate.mirrored());
         return state.setValue(CONNECTED,connected).setValue(BarrierRodBlock.BRACED,connected
                 && BarrierRodBlock.hasBracing(level,pos.relative(state.getValue(FacilityBlock.FACING).getClockWise()),state.getValue(FacilityBlock.FACING)));
     }
-    /** 刷新连接段，并用一次整链读取修正静止杆的支撑；显式更新每一节，避免旧存档中已有正确状态阻断邻居传播。 */
+    /** 刷新连接段并整链修正静止杆的支撑与镜像；显式更新每节，避免旧存档已有正确状态阻断迁移。 */
     public static void refreshConnection(Level level, BlockPos pos) {
         var state = level.getBlockState(pos);
         if (state.getBlock() instanceof BarrierPartBlock) {
@@ -126,7 +127,7 @@ public final class BarrierPartBlock extends Block implements net.minecraft.world
             if (next != state) level.setBlock(pos,next,Block.UPDATE_ALL);
             var gate = owner(level,pos);
             if (gate == null || !pos.equals(gate.getBlockPos().above()) || gate.assembly().length != 0) return;
-            Direction facing = state.getValue(FacilityBlock.FACING);
+            Direction facing = gate.armFacing();
             var rods = new java.util.ArrayList<BlockPos>();
             int joint = 0;
             for (var cursor = pos.relative(facing.getClockWise()); LoadedChunks.contains(level,cursor); cursor = cursor.relative(facing.getClockWise())) {
@@ -138,7 +139,7 @@ public final class BarrierPartBlock extends Block implements net.minecraft.world
             for (int i=0;i<rods.size();i++) {
                 var rodPos = rods.get(i);
                 var segment = level.getBlockState(rodPos);
-                var supported = segment.setValue(BarrierRodBlock.BRACED,joint > 1 && i+1 < joint);
+                var supported = segment.setValue(BarrierRodBlock.BRACED,joint > 1 && i+1 < joint).setValue(BarrierRodBlock.MIRRORED,gate.mirrored());
                 if (supported != segment) level.setBlock(rodPos,supported,Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             }
         }
@@ -150,7 +151,8 @@ public final class BarrierPartBlock extends Block implements net.minecraft.world
     @Override
     public boolean skipRendering(BlockState state, BlockState neighbor, Direction direction) {
         return state.getValue(CONNECTED) && direction == state.getValue(FacilityBlock.FACING).getClockWise()
-                && neighbor.getBlock() instanceof BarrierRodBlock && neighbor.getValue(FacilityBlock.FACING) == state.getValue(FacilityBlock.FACING);
+                && neighbor.getBlock() instanceof BarrierRodBlock && neighbor.getValue(BarrierRodBlock.MIRRORED) == state.getValue(BarrierRodBlock.MIRRORED)
+                && neighbor.getValue(FacilityBlock.FACING) == state.getValue(FacilityBlock.FACING);
     }
     /** 每秒检查归属并刷新静态支撑；主机被移除后归还原杆件，未加载区块暂缓且不丢物品。 */
     //? if <=1.20.4 {
@@ -165,7 +167,8 @@ public final class BarrierPartBlock extends Block implements net.minecraft.world
             if (part.anchor > 0) level.setBlock(pos, (part.hinge
                     ? top.nanhaiblog.slcatcityfacilities.registry.TrafficBlocks.BARRIER_HINGE.get()
                     : top.nanhaiblog.slcatcityfacilities.registry.TrafficBlocks.BARRIER_ROD.get()).defaultBlockState()
-                    .setValue(FacilityBlock.FACING, state.getValue(FacilityBlock.FACING)).setValue(BarrierRodBlock.PHASE,(part.anchor-1)%3), Block.UPDATE_ALL);
+                    .setValue(FacilityBlock.FACING, state.getValue(FacilityBlock.FACING)).setValue(BarrierRodBlock.PHASE,(part.anchor-1)%3)
+                    .setValue(BarrierRodBlock.MIRRORED,state.getValue(BarrierRodBlock.MIRRORED)), Block.UPDATE_ALL);
             else level.removeBlock(pos, false);
         } else {
             // 利用已有归属检查刷新旧存档的连接段，状态变化会通知相邻杆去掉旧版误加的支撑。

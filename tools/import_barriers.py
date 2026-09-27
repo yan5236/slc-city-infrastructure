@@ -77,7 +77,7 @@ def convert(name, filename):
 
 
 def rod_segments(geometry):
-    """按原比例裁切 12 单位红白周期及半格连接段；第四相位兼容旧存档，排除源杆端部留白。"""
+    """按原比例裁切红白周期，机构外移 0.5 单位避免内侧支撑穿入机箱；第四相位兼容旧存档。"""
     arm = next(b for b in geometry["bones"] if b["name"] == "arm")
     beam = max(arm["cubes"], key=lambda c: c["to"][0] - c["from"][0])
     width = beam["to"][0] - beam["from"][0]
@@ -95,7 +95,7 @@ def rod_segments(geometry):
                     if face == "north": a, b = 1-b, 1-a
                     faces[face] = [u+(U-u)*a, v, u+(U-u)*b, V]
                 else: faces[face] = list(source_uv)
-            cubes.append({"from": [offset, 17, -6.5], "to": [offset+size, 19, -4.5],
+            cubes.append({"from": [offset, 17, -7], "to": [offset+size, 19, -5],
                           "pivot": [0,18,-5.5], "rotation": [0,0,0], "faces": faces})
             offset += size
         bones.append({"name": name, "pivot": [0,18,-5.5], "cubes": cubes})
@@ -103,8 +103,23 @@ def rod_segments(geometry):
     return bones
 
 
+def mirror_model(name):
+    """围绕本格中线反射 Z 深度并交换南北面；与反向方块朝向组合后轴座保持在原来一面。"""
+    data = json.loads((ASSETS / "models/block" / (name+".json")).read_text(encoding="utf-8"))
+    for cube in data["elements"]:
+        cube["from"][2], cube["to"][2] = 16-cube["to"][2], 16-cube["from"][2]
+        faces = cube["faces"]
+        north, south = faces.pop("north", None), faces.pop("south", None)
+        if north is not None: faces["south"] = north
+        if south is not None: faces["north"] = south
+        for face in faces.values():
+            if face.get("cullface") in ("north", "south"):
+                face["cullface"] = "south" if face["cullface"] == "north" else "north"
+    write(ASSETS / "models/block" / (name+"_mirrored.json"), data)
+
+
 def modular_models(geometry):
-    """从同一裁切数据生成静态杆，保留原杆粗细；折臂夹板和斜撑由原生渲染器显示。"""
+    """生成静态杆及外移 0.5 单位的支撑，保持与运动碰撞一致；折臂五金由实体渲染。"""
     segments = rod_segments(geometry)
     folded = json.loads((ASSETS / "barriers/folding_barrier.json").read_text(encoding="utf-8"))
     rails = next(b for b in folded["bones"] if b["name"] == "linkage")["cubes"]
@@ -120,7 +135,7 @@ def modular_models(geometry):
                     else: faces["west"]["cullface"] = "west"
                     if cube["to"][0] < 16: faces.pop("east")
                     else: faces["east"]["cullface"] = "east"
-                    elements.append({"from": [cube["from"][0],1,1.5], "to": [cube["to"][0],3,3.5], "faces": faces})
+                    elements.append({"from": [cube["from"][0],1,1], "to": [cube["to"][0],3,3], "faces": faces})
                 if braced:
                     for rail in rails:
                         elements.append({"from": [0,rail["from"][1]-16,rail["from"][2]+8],
@@ -131,8 +146,11 @@ def modular_models(geometry):
                 write(ASSETS / "models/block" / (model_name+".json"), {"textures": {
                       "particle": "slcatcityfacilities:block/straight_barrier", "0": "slcatcityfacilities:block/straight_barrier",
                       "metal": "slcatcityfacilities:block/folding_barrier"}, "elements": elements})
-                for i,d in enumerate(("north","east","south","west")):
-                    variants[f"facing={d},phase={phase},braced={str(braced).lower()}"] = {"model": "slcatcityfacilities:block/"+model_name,"y":i*90}
+                mirror_model(model_name)
+                for mirrored in (False,True):
+                    for i,d in enumerate(("north","east","south","west")):
+                        variants[f"facing={d},phase={phase},braced={str(braced).lower()},mirrored={str(mirrored).lower()}"] = {
+                            "model": "slcatcityfacilities:block/"+model_name+("_mirrored" if mirrored else ""),"y":i*90}
         write(ASSETS / "models/block" / (name+".json"), {"parent": f"slcatcityfacilities:block/{name}_0_0"})
         write(ASSETS / "models/item" / (name+".json"), {"parent": "slcatcityfacilities:block/"+name})
         write(ASSETS / "items" / (name+".json"), {"model": {"type":"minecraft:model","model":"slcatcityfacilities:item/"+name}})
@@ -142,26 +160,31 @@ def modular_models(geometry):
                 "conditions":[{"condition":"minecraft:survives_explosion"}]}]})
 
 def connector_models(geometry):
-    """静止连接段走区块绘制，与普通杆使用同一光照管线；半格 UV 仍来自源比例裁切。"""
+    """生成静止连接段；复用修正后的折臂支撑和轴座，仅直杆源主轴额外外移，保持区块光照。"""
     data = json.loads((ASSETS / "barriers/modular_rod.json").read_text(encoding="utf-8"))
     shaft = next(b for b in geometry["bones"] if b["name"] == "arm")["cubes"][0]
     folded = json.loads((ASSETS / "barriers/folding_barrier.json").read_text(encoding="utf-8"))
     rails = next(b for b in folded["bones"] if b["name"] == "linkage")["cubes"]
+    mounts = next(b for b in folded["bones"] if b["name"] == "linkage_mount")["cubes"]
     variants = {"connected=false": {"model":"slcatcityfacilities:block/barrier_part"}}
     for braced in (False,True):
         elements = []
-        for cube in data["bones"][0]["cubes"] + [shaft] + (rails if braced else []):
+        for cube in data["bones"][0]["cubes"] + [shaft] + (rails + mounts if braced else []):
             is_rail = cube in rails
+            shift = .5 if cube is shaft else 0
             end = [8,cube["to"][1],cube["to"][2]] if is_rail else cube["to"]
-            elements.append({"from":[cube["from"][0]+8,cube["from"][1]-16,cube["from"][2]+8],
-                             "to":[end[0]+8,end[1]-16,end[2]+8],
-                             "faces":{f:{"uv":[x/32 for x in uv],"texture":"#metal" if is_rail else "#0",
+            elements.append({"from":[cube["from"][0]+8,cube["from"][1]-16,cube["from"][2]+8-shift],
+                             "to":[end[0]+8,end[1]-16,end[2]+8-shift],
+                             "faces":{f:{"uv":[x/32 for x in uv],"texture":"#metal" if is_rail or cube in mounts else "#0",
                                        **({"cullface":"east"} if f=="east" and end[0]==8 else {})} for f,uv in cube["faces"].items()}})
         name = "barrier_connector_"+str(int(braced))
         write(ASSETS / "models/block" / (name+".json"), {"textures":{"particle":"slcatcityfacilities:block/straight_barrier",
               "0":"slcatcityfacilities:block/straight_barrier","metal":"slcatcityfacilities:block/folding_barrier"},"elements":elements})
-        for i,d in enumerate(("north","east","south","west")):
-            variants[f"connected=true,facing={d},braced={str(braced).lower()}"]={"model":"slcatcityfacilities:block/"+name,"y":i*90}
+        mirror_model(name)
+        for mirrored in (False,True):
+            for i,d in enumerate(("north","east","south","west")):
+                variants[f"connected=true,facing={d},braced={str(braced).lower()},mirrored={str(mirrored).lower()}"]={
+                    "model":"slcatcityfacilities:block/"+name+("_mirrored" if mirrored else ""),"y":i*90}
     write(ASSETS / "blockstates/barrier_part.json", {"variants":variants})
 
 

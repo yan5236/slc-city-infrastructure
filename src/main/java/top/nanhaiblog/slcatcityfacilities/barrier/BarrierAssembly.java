@@ -20,10 +20,11 @@ public final class BarrierAssembly {
     public final int joint;
     public final List<BarrierGeometry.Bone> bones;
     private final int mode;
+    private BarrierAssembly mirrored;
 
     /** 构造完整杆链；带关节时自动启用原模型的平行连杆机构。 */
     public BarrierAssembly(int length, int joint) { this(length, joint, joint > 0, 0); }
-    /** mode 为 1 时只绘制短连接，2 时仅绘制独立关节五金；其余按实际长度组装。 */
+    /** mode 为 1 时只绘制短连接，2 时仅绘制独立关节五金；直杆源外移 0.5 单位，折臂源已含避让和固定轴座，避免重复偏移。 */
     private BarrierAssembly(int length, int joint, boolean folding, int mode) {
         if (length < 0 || joint < 0 || joint > length) throw new IllegalArgumentException("Invalid barrier chain");
         this.length = length; this.joint = joint; this.mode = mode;
@@ -37,10 +38,11 @@ public final class BarrierAssembly {
                 list.add(new BarrierGeometry.Bone(joint > 0 && i >= joint ? "forearm" : "arm", new Vec3(0,18,-5.5), List.copyOf(cubes)));
             }
             var shaft = BarrierGeometry.STRAIGHT.bones.stream().filter(b -> b.name().equals("arm")).findFirst().orElseThrow().cubes().get(0);
-            list.add(new BarrierGeometry.Bone("shaft", new Vec3(0,18,-5.5), List.of(shaft)));
+            list.add(new BarrierGeometry.Bone("shaft", new Vec3(0,18,-5.5), List.of(translate(shaft,new Vec3(0,0,-.5)))));
         }
         double elbow = 8+(joint-1)*16.0;
         for (var source : BarrierGeometry.FOLDING.bones) {
+            if (source.name().equals("linkage_mount") && folding && (length > 0 || mode == 1)) list.add(source);
             if (source.name().equals("linkage") && folding && (length > 0 || mode == 1)) {
                 double end = mode == 1 ? 8 : joint > 0 ? elbow : 8+length*16.0;
                 var cubes = new ArrayList<BarrierGeometry.Cube>();
@@ -56,12 +58,32 @@ public final class BarrierAssembly {
         }
         bones = List.copyOf(list);
     }
+    /** 返回深度镜像的杆链；与反向朝向组合后只改变伸杆左右，轴座仍在主机同一面，缓存避免每帧重建。 */
+    public BarrierAssembly mirrored() {
+        if (mirrored == null) mirrored = new BarrierAssembly(this);
+        return mirrored;
+    }
+    /** 反射所有立方体的 Z 深度并交换南北贴图；保留合法角点顺序，使法线、碰撞和静态资源一致。 */
+    private BarrierAssembly(BarrierAssembly source) {
+        length = source.length; joint = source.joint; mode = source.mode;
+        var result = new ArrayList<BarrierGeometry.Bone>();
+        for (var bone : source.bones) {
+            var cubes = new ArrayList<BarrierGeometry.Cube>();
+            for (var c : bone.cubes()) {
+                var uv = c.uv().clone(); var north = uv[0]; uv[0] = uv[2]; uv[2] = north;
+                cubes.add(new BarrierGeometry.Cube(new Vec3(c.from().x,c.from().y,-c.to().z),
+                        new Vec3(c.to().x,c.to().y,-c.from().z),new Vec3(c.pivot().x,c.pivot().y,-c.pivot().z),c.rotation(),uv));
+            }
+            result.add(new BarrierGeometry.Bone(bone.name(),new Vec3(bone.pivot().x,bone.pivot().y,-bone.pivot().z),List.copyOf(cubes)));
+        }
+        bones = List.copyOf(result); mirrored = source;
+    }
     /** 平移源立方体及局部旋转中心，保持原始 UV 和 15 度斜撑角度。 */
     private static BarrierGeometry.Cube translate(BarrierGeometry.Cube c, Vec3 offset) {
         return new BarrierGeometry.Cube(c.from().add(offset),c.to().add(offset),c.pivot().add(offset),c.rotation(),c.uv());
     }
     /** 五金和连杆使用折臂源纹理，其余杆面与主轴沿用直杆源纹理。 */
-    public static boolean metal(BarrierGeometry.Bone bone) { return bone.name().startsWith("hinge_") || bone.name().equals("linkage"); }
+    public static boolean metal(BarrierGeometry.Bone bone) { return bone.name().startsWith("hinge_") || bone.name().startsWith("linkage"); }
     /** 去除连续杆节的内部端面；短连接的外端由静态第一节封口，避免共面闪烁。 */
     public boolean visibleFace(BarrierGeometry.Bone bone, BarrierGeometry.Cube cube, int face) {
         if (!bone.name().equals("arm") && !bone.name().equals("forearm")) return true;
@@ -74,9 +96,9 @@ public final class BarrierAssembly {
     public Vec3 transform(BarrierGeometry.Bone bone, BarrierGeometry.Cube cube, Vec3 point, double step) {
         return transform(bone, rotate(point,cube.pivot(),Math.toRadians(cube.rotation())),step);
     }
-    /** 近端绕主轴抬升，平行连杆绕上方轴抬升，远端夹板及斜撑随水平远臂平移。 */
+    /** 近端绕主轴抬升，平行连杆绕上方固定轴座抬升，轴座保持不动，远端夹板及斜撑随水平远臂平移。 */
     public Vec3 transform(BarrierGeometry.Bone bone, Vec3 point, double step) {
-        if (bone.name().equals("hinge_static")) return point;
+        if (bone.name().equals("hinge_static") || bone.name().equals("linkage_mount")) return point;
         double angle = Math.toRadians(BarrierGeometry.STRAIGHT.angle(step));
         double elbow = 8+(joint-1)*16.0;
         if (bone.name().equals("forearm") || bone.name().equals("hinge_forearm"))

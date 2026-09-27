@@ -93,6 +93,7 @@ public final class BarrierBlock extends Block implements EntityBlock {
     public InteractionResult toggle(BlockState state, Level level, BlockPos pos, Player player) {
         if (player.isShiftKeyDown() || !player.mayBuild() || !level.mayInteract(player, pos)) return InteractionResult.PASS;
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof BarrierEntity gate) {
+            if (!restoreUpper(level,pos,gate)) return InteractionResult.PASS;
             if (gate.assembly().length == 0 && !assemble(level, pos, state, gate, player)) return InteractionResult.PASS;
             level.setBlock(pos, state.cycle(OPEN), Block.UPDATE_CLIENTS);
             level.scheduleTick(pos, this, 1);
@@ -107,6 +108,7 @@ public final class BarrierBlock extends Block implements EntityBlock {
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos root, RandomSource random) {
         if (!(level.getBlockEntity(root) instanceof BarrierEntity gate)) return;
+        if (!restoreUpper(level,root,gate)) return;
         int step = state.getValue(STEP), target = state.getValue(OPEN) ? BarrierGeometry.LAST_STEP : 0;
         if (step == target) {
             if (step == 0 && gate.assembly().length > 0) release(level, root, state, gate);
@@ -114,7 +116,7 @@ public final class BarrierBlock extends Block implements EntityBlock {
         }
         if (gate.assembly().length == 0) { level.setBlock(root, state.setValue(STEP, 0).setValue(OPEN, false), Block.UPDATE_CLIENTS); return; }
         int next = step + Integer.signum(target-step);
-        Direction facing = state.getValue(FacilityBlock.FACING);
+        Direction facing = gate.armFacing();
         var before = gate.shapes();
         var after = gate.assembly().shapes(next, facing);
         // ponytail: 极长杆的防穿透细分开销随长度增加；需要更大规模时改用连续旋转扫掠求交。
@@ -140,14 +142,39 @@ public final class BarrierBlock extends Block implements EntityBlock {
         else if (next != target) level.scheduleTick(root, this, 1);
     }
 
+    /** 上半格被创造挖掘或其他原生操作清空后补回机箱；不覆盖建筑、液体或杆件，也不产生物品。 */
+    private static boolean restoreUpper(Level level, BlockPos root, BarrierEntity gate) {
+        if (BarrierPartBlock.owner(level,root.above()) == gate) return true;
+        if (!level.getBlockState(root.above()).isAir()) return false;
+        putPart(level,root.above(),gate,-1,false);
+        return true;
+    }
+    /** 上半机箱邻居变化时安排一次完整性检查；无持续 ticker，空洞在下一游戏刻恢复。 */
+    //? if >=1.21.11 {
+    @Override
+    public BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level, net.minecraft.world.level.ScheduledTickAccess ticks,
+            BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
+        if (direction == Direction.UP) ticks.scheduleTick(pos,this,1);
+        return state;
+    }
+    //?} else {
+    /*@SuppressWarnings("deprecation")
+    @Override
+    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, net.minecraft.world.level.LevelAccessor level,
+            BlockPos pos, BlockPos neighborPos) {
+        if (direction == Direction.UP) level.scheduleTick(pos,this,1);
+        return state;
+    }
+    *///?}
     /** 机箱仅使用源柜体碰撞，固定杆模型不参与放置或主机空载显示。 */
     public VoxelShape cabinet(boolean upper, Direction facing) {
         return upper ? Block.box(3.7, 0, 3.7, 12.3, 5, 12.3) : Block.box(3.7, 0, 3.7, 12.3, 16, 12.3);
     }
 
-    /** 从输出轴向外读取连续同向杆链；空隙截断连接，仅拒绝多关节或首节关节，两种旧主机均自动识别折臂。 */
+    /** 从选定安装侧读取连续同向杆链；双侧连接、首节关节或多关节拒绝启动，空隙截断，旧主机均自动识别折臂。 */
     private boolean assemble(Level level, BlockPos root, BlockState state, BarrierEntity gate, Player player) {
-        Direction facing = state.getValue(FacilityBlock.FACING), arm = facing.getClockWise();
+        Direction facing = gate.armFacing(), arm = facing.getClockWise();
+        if (gate.connectedRod(facing.getOpposite())) return false;
         int length = 0, joint = 0;
         while (true) {
             BlockPos pos = root.above().relative(arm, length + 1);
@@ -162,7 +189,8 @@ public final class BarrierBlock extends Block implements EntityBlock {
             }
         }
         if (length == 0) return false;
-        var closed = new BarrierAssembly(length, joint).shapes(0, facing);
+        var chain = new BarrierAssembly(length, joint);
+        var closed = (gate.mirrored() ? chain.mirrored() : chain).shapes(0, facing);
         for (var offset : closed.keySet()) {
             var pos = root.offset(offset);
             if (!LoadedChunks.contains(level, pos) || !level.mayInteract(player, pos)) return false;
@@ -185,7 +213,7 @@ public final class BarrierBlock extends Block implements EntityBlock {
         var positions = new java.util.HashSet<BlockPos>();
         positions.add(root); positions.add(root.above());
         for (var offset : shapes.keySet()) positions.add(root.offset(offset));
-        for (int i = 1; i <= gate.assembly().length; i++) positions.add(root.above().relative(state.getValue(FacilityBlock.FACING).getClockWise(), i));
+        for (int i = 1; i <= gate.assembly().length; i++) positions.add(root.above().relative(gate.armFacing().getClockWise(), i));
         return positions;
     }
 
@@ -205,21 +233,21 @@ public final class BarrierBlock extends Block implements EntityBlock {
         return 0;
     }
 
-    /** 建立运动格并立即绑定归属；来源杆件信息只写一次，避免运行中丢失还原凭据。 */
+    /** 建立带伸杆方向和镜像标记的运动格并绑定归属；保留来源信息，保证落杆和拆除后的还原位置。 */
     private static void putPart(Level level, BlockPos pos, BarrierEntity gate, int anchor, boolean hinge) {
         level.setBlock(pos, TrafficBlocks.BARRIER_PART.get().defaultBlockState()
-                .setValue(FacilityBlock.FACING, gate.getBlockState().getValue(FacilityBlock.FACING)), Block.UPDATE_ALL);
+                .setValue(FacilityBlock.FACING, gate.armFacing()).setValue(BarrierRodBlock.MIRRORED,gate.mirrored()), Block.UPDATE_ALL);
         if (level.getBlockEntity(pos) instanceof BarrierEntity part) part.bind(gate, anchor, hinge);
     }
 
     /** 完全降下后原位还原每个闸杆和关节，玩家可继续加长或拆短；不生成额外掉落。 */
     private static void release(Level level, BlockPos root, BlockState state, BarrierEntity gate) {
         var occupied = occupied(root, state, gate, gate.shapes());
-        Direction facing = state.getValue(FacilityBlock.FACING);
+        Direction facing = gate.armFacing();
         for (var pos : occupied) if (!pos.equals(root) && !pos.equals(root.above()) && BarrierPartBlock.owner(level, pos) == gate) {
             var part = (BarrierEntity) level.getBlockEntity(pos);
             if (part.anchor > 0) level.setBlock(pos, (part.hinge ? TrafficBlocks.BARRIER_HINGE.get() : TrafficBlocks.BARRIER_ROD.get())
-                    .defaultBlockState().setValue(FacilityBlock.FACING, facing).setValue(BarrierRodBlock.PHASE,(part.anchor-1)%3)
+                    .defaultBlockState().setValue(FacilityBlock.FACING, facing).setValue(BarrierRodBlock.MIRRORED,gate.mirrored()).setValue(BarrierRodBlock.PHASE,(part.anchor-1)%3)
                     .setValue(BarrierRodBlock.BRACED, !part.hinge
                             && gate.assembly().joint > 0 && part.anchor < gate.assembly().joint), Block.UPDATE_ALL);
             else level.removeBlock(pos, false);

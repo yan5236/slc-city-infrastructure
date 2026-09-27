@@ -98,6 +98,17 @@ def main():
             if i==len(samples) or samples[i]!=samples[start]:
                 runs.append((samples[start],(i-start)/2)); start=i
         assert all(length==6 for red,length in runs[1:-1]), (face,'uneven assembled stripe/gap',runs)
+    # 静态模型与运动几何使用同样的深度镜像；方向翻转后轴座前后位置不能改变。
+    mirrored_paths = list((ASSETS / 'models/block').glob('barrier_*_mirrored.json'))
+    assert len(mirrored_paths) == 18
+    for path in mirrored_paths:
+        original = json.loads(path.with_name(path.name.replace('_mirrored','')).read_text())
+        mirrored = json.loads(path.read_text())
+        assert len(original['elements']) == len(mirrored['elements'])
+        for a,b in zip(original['elements'],mirrored['elements']):
+            assert abs(a['from'][2]+b['to'][2]-16)<1e-8 and abs(a['to'][2]+b['from'][2]-16)<1e-8
+            assert a['from'][:2] == b['from'][:2] and a['to'][:2] == b['to'][:2]
+    print('PASS static mirror: all 18 models retain mounting depth after reversed facing')
     print('PASS stripe fidelity: actual 20-block static models have uniform 6-unit red stripes AND white gaps on both faces')
 
 

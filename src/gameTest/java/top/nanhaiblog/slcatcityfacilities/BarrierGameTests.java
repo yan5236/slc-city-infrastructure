@@ -62,9 +62,10 @@ public final class BarrierGameTests {
             player.setGameMode(GameType.SURVIVAL);
             player.setPos(root.getX() + 22, root.getY(), root.getZ() + 22);
             for (var gate : java.util.List.of(TrafficBlocks.STRAIGHT_BARRIER.get(), TrafficBlocks.FOLDING_BARRIER.get())) {
-                for (Direction facing : Direction.Plane.HORIZONTAL) for (int length : new int[]{1, 7, 13})
+                for (boolean reverse : new boolean[]{false,true}) for (Direction facing : Direction.Plane.HORIZONTAL) for (int length : new int[]{1, 7, 13})
                         for (int joint : length == 1 ? new int[]{0} : new int[]{0,3}) {
-                    player.setYRot(facing.getOpposite().toYRot());
+                    System.out.println("Barrier case: reverse="+reverse+" facing="+facing+" length="+length+" joint="+joint);
+                    player.setYRot((reverse ? facing : facing.getOpposite()).toYRot());
                     level.setBlock(root.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
                     place(helper, player, gate, root.below(), Direction.UP);
                     var entity = (BarrierEntity)level.getBlockEntity(root);
@@ -75,10 +76,13 @@ public final class BarrierGameTests {
                     for (int i = 1; i <= length; i++) place(helper, player,
                             i == joint ? TrafficBlocks.BARRIER_HINGE.get() : TrafficBlocks.BARRIER_ROD.get(),
                             root.above().relative(facing.getClockWise(), i-1), facing.getClockWise());
-                    helper.assertTrue(entity.displayAssembly() == (joint > 0 ? BarrierAssembly.FOLD_CONNECTOR : BarrierAssembly.CONNECTOR), "第一节连接后补齐主机轴心短杆");
+                    helper.assertTrue(entity.displayAssembly() == (reverse ? (joint > 0 ? BarrierAssembly.FOLD_CONNECTOR : BarrierAssembly.CONNECTOR).mirrored() : (joint > 0 ? BarrierAssembly.FOLD_CONNECTOR : BarrierAssembly.CONNECTOR)), "第一节连接后补齐主机轴心短杆");
                     helper.assertTrue(level.getBlockState(root.above()).getValue(BarrierPartBlock.CONNECTED), "静止连接段使用区块模型");
                     for (int i=1;i<=length;i++) helper.assertTrue(level.getBlockState(root.above().relative(facing.getClockWise(),i)).getValue(BarrierRodBlock.PHASE)==(i-1)%3,"杆节贴图相位连续");
                     supports(helper,root,facing,length,joint);
+                    rejectOtherSide(helper,player,root,facing);
+                    frontMount(helper,entity);
+                    if (length == 1) breakConnector(helper,player,root,facing);
                     if (joint == 0 && length == 7) {
                         // 模拟上一版存下的全链误支撑，既有占位格计划刻应自动清理，无需拆杆。
                         for (int i=1;i<=length;i++) {
@@ -107,6 +111,9 @@ public final class BarrierGameTests {
                     var firstState = level.getBlockState(first);
                     level.removeBlock(first, false);
                     helper.assertTrue(entity.displayAssembly().bones.isEmpty(), "拆掉第一节后主机不残留悬空短杆");
+                    place(helper,player,TrafficBlocks.BARRIER_ROD.get(),root.above(),facing.getCounterClockWise());
+                    helper.assertTrue(entity.armFacing()==facing.getOpposite(),"拆掉首节后可以换侧安装");
+                    level.removeBlock(root.above().relative(facing.getCounterClockWise()),false);
                     level.setBlock(first, firstState, Block.UPDATE_ALL);
                     var detached = root.above().relative(facing.getClockWise(), length+2);
                     level.setBlock(detached, TrafficBlocks.BARRIER_ROD.get().defaultBlockState().setValue(FacilityBlock.FACING, facing), Block.UPDATE_ALL);
@@ -116,9 +123,10 @@ public final class BarrierGameTests {
                     helper.assertTrue(level.getBlockState(root).getValue(BarrierBlock.STEP) == 20, "可变长度杆升到半程");
                     var saved = entity.saveWithFullMetadata(level.registryAccess());
                     var loaded = (BarrierEntity)net.minecraft.world.level.block.entity.BlockEntity.loadStatic(root, level.getBlockState(root), saved, level.registryAccess());
-                    helper.assertTrue(loaded.assembly().length == length && loaded.assembly().joint == joint && loaded.identity.equals(entity.identity), "活动杆链和身份可存档恢复");
+                    helper.assertTrue(loaded.assembly().length == length && loaded.assembly().joint == joint && loaded.identity.equals(entity.identity) && loaded.armFacing() == facing, "活动杆链和身份可存档恢复");
                     level.setBlockEntity(loaded);
                     entity = loaded;
+                    frontMount(helper,entity);
                     interact(level, root, player);
                     gate.tick(level.getBlockState(root), level, root, level.random);
                     helper.assertTrue(level.getBlockState(root).getValue(BarrierBlock.STEP) == 19, "途中反向不跳姿态");
@@ -129,7 +137,7 @@ public final class BarrierGameTests {
                             .is(i == joint ? TrafficBlocks.BARRIER_HINGE.get() : TrafficBlocks.BARRIER_ROD.get()), "原位归还杆或关节");
                     helper.assertTrue(level.getBlockState(detached).is(TrafficBlocks.BARRIER_ROD.get()), "断链外的独立杆没有被驱动");
                     supports(helper,root,facing,length,joint);
-                    if (facing == Direction.NORTH && length == 7 && joint == 0) collision(helper, gate, root, player);
+                    if (!reverse && facing == Direction.NORTH && length == 7 && joint == 0) collision(helper, gate, root, player);
                     player.setGameMode(GameType.ADVENTURE);
                     interact(level, root, player);
                     helper.assertTrue(!level.getBlockState(root).getValue(BarrierBlock.OPEN), "无编辑权限不捕获杆链");
@@ -138,6 +146,7 @@ public final class BarrierGameTests {
                     interact(level, root, player);
                     for (int i = 0; i < 40; i++) gate.tick(level.getBlockState(root), level, root, level.random);
                     helper.assertTrue(level.getBlockState(root).getValue(BarrierBlock.STEP) == 40, "长杆和折杆都能完整升起");
+                    rejectOtherSide(helper,player,root,facing);
                     var parts = new java.util.HashSet<BlockPos>();
                     for (var off : entity.shapes().keySet()) parts.add(root.offset(off));
                     parts.add(root.above());
@@ -189,7 +198,7 @@ public final class BarrierGameTests {
                 try {
                     helper.assertTrue(level.getBlockState(root).getValue(BarrierBlock.STEP) == 40, "九格折臂经原生计划刻完成升起");
                     helper.assertTrue(!level.getBlockTicks().hasScheduledTick(root, gate), "主机端点无持续动画刻");
-                    System.out.println("PASS modular barriers: 40 item-built chains, both legacy motors accept straight and folding chains, lengths 1/7/13, four facings, joint, detached rods, reload, collision and native scheduled motion");
+                    System.out.println("PASS modular barriers: 80 item-built chains, mutually exclusive sides, both legacy motors accept straight and folding chains, lengths 1/7/13, four facings, joint, detached rods, reload, collision and native scheduled motion");
                     helper.succeed();
                 } finally {
                     level.removeBlock(root, false);
@@ -197,6 +206,54 @@ public final class BarrierGameTests {
                 }
             });
         } finally { level.getServer().getPlayerList().remove(player); }
+    }
+    /** 用主机正面作为独立参考：杆链所有姿态的主轴必须保持在该面，不能随左右换向翻到背面。 */
+    private static void frontMount(GameTestHelper helper, BarrierEntity gate) {
+        var assembly = gate.displayAssembly();
+        var shaft = assembly.bones.stream().filter(b -> b.name().equals("shaft")).findFirst().orElseThrow();
+        var cube = shaft.cubes().get(0);
+        var front = gate.getBlockState().getValue(FacilityBlock.FACING);
+        var point = BarrierAssembly.world(assembly.transform(shaft,cube.from().add(cube.to()).scale(.5),gate.progress(0)),gate.armFacing());
+        helper.assertTrue((point.x-.5)*front.getStepX()+(point.z-.5)*front.getStepZ() > .3,"反向杆主轴仍位于主机原正面");
+    }
+    /** 按截图用射线命中自动半截杆再进行创造挖掘；拆余杆、尝试往机箱塞杆、恢复和重装均走真实世界入口。 */
+    private static void breakConnector(GameTestHelper helper, net.minecraft.server.level.ServerPlayer player, BlockPos root, Direction facing) {
+        var level = helper.getLevel();
+        var gate = (BarrierEntity)level.getBlockEntity(root);
+        var front = gate.getBlockState().getValue(FacilityBlock.FACING);
+        var arm = facing.getClockWise();
+        var target = Vec3.atLowerCornerOf(root).add(.5+arm.getStepX()*.35+front.getStepX()*.375,18.0/16,
+                .5+arm.getStepZ()*.35+front.getStepZ()*.375);
+        var start = target.add(front.getStepX()*2,0,front.getStepZ()*2);
+        var hit = level.clip(new net.minecraft.world.level.ClipContext(start,target,
+                net.minecraft.world.level.ClipContext.Block.OUTLINE,net.minecraft.world.level.ClipContext.Fluid.NONE,player));
+        helper.assertTrue(hit.getBlockPos().equals(root.above()),"实际瞄准自动半截杆，而非主机底部或玩家放的整节杆");
+        player.setGameMode(GameType.CREATIVE);
+        helper.assertTrue(player.gameMode.destroyBlock(hit.getBlockPos()),"创造模式敲掉自动短连接");
+        helper.assertTrue(level.getBlockEntity(root)==gate,"敲短杆时主机本体没有被拆掉");
+        player.gameMode.destroyBlock(root.above().relative(arm));
+        var stack = new ItemStack(TrafficBlocks.BARRIER_ROD.get(),2);
+        var inside = new BlockHitResult(Vec3.atCenterOf(root).add(0,.5,0),Direction.UP,root,false);
+        ((BlockItem)stack.getItem()).useOn(new UseOnContext(level,player,InteractionHand.MAIN_HAND,stack,inside));
+        helper.assertTrue(level.isEmptyBlock(root.above()) && stack.getCount()==2,"恢复前的机箱内部也不能误放整节杆");
+        helper.assertTrue(level.getBlockTicks().hasScheduledTick(root,rootStateBlock(gate)),"短杆破坏后已安排原生恢复刻");
+        rootStateBlock(gate).tick(level.getBlockState(root),level,root,level.random);
+        helper.assertTrue(BarrierPartBlock.owner(level,root.above())==gate && gate.displayAssembly().bones.isEmpty(),"自动格归属恢复，空机箱不残留杆");
+        player.setGameMode(GameType.SURVIVAL);
+        place(helper,player,TrafficBlocks.BARRIER_ROD.get(),root.above(),arm);
+        helper.assertTrue(level.getBlockState(root.above()).getValue(BarrierPartBlock.CONNECTED),"重新放首节后短连接正确补回");
+        frontMount(helper,gate);
+    }
+    /** 取得测试主机的实际方块类型，用于原生计划刻队列和 tick 回归。 */
+    private static BarrierBlock rootStateBlock(BarrierEntity gate) { return (BarrierBlock)gate.getBlockState().getBlock(); }
+    /** 通过真实物品放置验证另一侧互斥，关闭和抬起均不得消耗物品或留下方块。 */
+    private static void rejectOtherSide(GameTestHelper helper, net.minecraft.server.level.ServerPlayer player, BlockPos root, Direction facing) {
+        var stack = new ItemStack(TrafficBlocks.BARRIER_ROD.get(),2);
+        var face = facing.getCounterClockWise();
+        var support = root.above();
+        var hit = new BlockHitResult(Vec3.atCenterOf(support).add(face.getStepX()*.5,0,face.getStepZ()*.5),face,support,false);
+        ((BlockItem)stack.getItem()).useOn(new UseOnContext(helper.getLevel(),player,InteractionHand.MAIN_HAND,stack,hit));
+        helper.assertTrue(stack.getCount()==2 && helper.getLevel().isEmptyBlock(support.relative(face)), "另一侧已安装时拒绝放置且不扣物品");
     }
     /** 检查主机连接段和全部静态杆：支撑只覆盖真实关节前的连续杆段，删除关节或断链后须同步清除。 */
     private static void supports(GameTestHelper helper, BlockPos root, Direction facing, int length, int joint) {
