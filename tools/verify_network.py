@@ -1,5 +1,7 @@
 """在本机隔离目录运行真实客户端与独立服务端，核对长方案上传和重新下载。"""
 import argparse
+import copy
+import re
 import json
 import os
 import socket
@@ -34,7 +36,15 @@ def launch(target, side, config, output):
             parts.append(Path(argument[1:]).read_text(encoding="utf-8-sig"))
         else:
             parts.append('"' + argument.replace("\\", "\\\\").replace('"', '\\"') + '"')
-    arguments.write_text("\n".join(parts), encoding="utf-8")
+    text = "\n".join(parts)
+    if side == "observer":
+        # 第二客户端使用独立离线账号和目录，避免抢占主客户端身份及文件锁。
+        pattern = r'("?--username"?\s+)("[^"\r\n]*"|[^\s]+)'
+        text, count = re.subn(pattern, lambda m: m.group(1) + '"ParkingObserver"', text)
+        if not count:
+            text += '\n"--username"\n"ParkingObserver"\n'
+        text = re.sub(r'("?--gameDir"?\s+)("[^"\r\n]*"|[^\s]+)', lambda m: m.group(1) + '"' + Path(config[side]["directory"]).as_posix() + '"', text)
+    arguments.write_text(text, encoding="utf-8")
     environment = os.environ.copy()
     environment.update(config[side]["environment"])
     return subprocess.Popen([command[0], "@" + str(arguments)], cwd=config[side]["directory"],
@@ -61,7 +71,7 @@ def result(path):
     return path.read_text(encoding="utf-8").strip() if path.exists() else ""
 
 
-def verify(target, timeout, reload_only=False, damaged=False):
+def verify(target, timeout, reload_only=False, damaged=False, observer_enabled=False):
     """使用已授权 EULA 的本机专用服务端，验证真实 TCP 连接与生产配置协议。"""
     target_root = ROOT / "versions" / target
     eula = target_root / "run/server/eula.txt"
@@ -80,7 +90,7 @@ def verify(target, timeout, reload_only=False, damaged=False):
     (server_dir / "eula.txt").write_text("eula=true\n", encoding="utf-8")
     (server_dir / "server.properties").write_text(
         f"server-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\nspawn-protection=0\n"
-        "level-name=network-check\nview-distance=2\nsimulation-distance=2\nmax-players=1\n"
+        "level-name=network-check\nview-distance=2\nsimulation-distance=2\nmax-players=2\n"
         "generate-structures=false\nmax-tick-time=120000\n", encoding="utf-8")
     # 专用测试目录跳过首次无障碍引导，让官方 Quick Play 入口继续建立连接。
     (client_dir / "options.txt").write_text("onboardAccessibility:false\n", encoding="utf-8")
@@ -88,9 +98,19 @@ def verify(target, timeout, reload_only=False, damaged=False):
     server_log = log_root / f"network-{target}-server.log"
     client_log = log_root / f"network-{target}-client.log"
     config = prepare(target, port)
+    observer_dir = target_root / "build/network-observer"
+    observer_result = observer_dir / "observer-network-result.txt"
+    if observer_enabled:
+        config["server"]["command"].insert(1, "-DparkingNetworkObserverRequired=true")
+        observer_dir.mkdir(parents=True, exist_ok=True)
+        observer_result.unlink(missing_ok=True)
+        (observer_dir / "options.txt").write_text("onboardAccessibility:false\n", encoding="utf-8")
+        config["observer"] = copy.deepcopy(config["client"])
+        config["observer"]["directory"] = str(observer_dir)
+        config["observer"]["command"].insert(1, "-DparkingNetworkObserver=true")
     started = time.monotonic()
-    server = client = None
-    with server_log.open("w", encoding="utf-8") as sout, client_log.open("w", encoding="utf-8") as cout:
+    server = client = observer = None
+    with server_log.open("w", encoding="utf-8") as sout, client_log.open("w", encoding="utf-8") as cout, (log_root / f"network-{target}-observer.log").open("w", encoding="utf-8") as oout:
         try:
             if reload_only:
                 config["server"]["command"].insert(1, "-DsignalNetworkReload=true")
@@ -116,10 +136,19 @@ def verify(target, timeout, reload_only=False, damaged=False):
                     raise RuntimeError(f"服务端提前退出：{server_log}")
                 if client is None and "Done (" in server_log.read_text(encoding="utf-8", errors="replace"):
                     client = launch(target, "client", config, cout)
+                if observer_enabled and observer is None and "joined the game" in server_log.read_text(encoding="utf-8", errors="replace"):
+                    observer = launch(target, "observer", config, oout)
                 sr, cr = result(server_result), result(client_result)
                 if sr.startswith("FAIL") or cr.startswith("FAIL"):
                     raise AssertionError(f"{target}: {sr}; {cr}")
-                if sr.startswith("PASS") and cr.startswith("PASS"):
+                observed = result(observer_result) if observer_enabled else "PASS"
+                if observed.startswith("FAIL"):
+                    raise AssertionError(observed)
+                if sr.startswith("PASS") and cr.startswith("PASS") and observed.startswith("PASS"):
+                    if observer is not None:
+                        observer.wait(timeout=45)
+                        if observer.returncode != 0:
+                            raise RuntimeError("Observer exited abnormally")
                     client.wait(timeout=45)
                     if client.returncode != 0:
                         raise RuntimeError(f"客户端退出异常：{client_log}")
@@ -138,17 +167,18 @@ def verify(target, timeout, reload_only=False, damaged=False):
                             close(server)
                             if server.returncode != 0:
                                 raise RuntimeError(f"重载服务器未正常退出：{server_log}")
-                            print(f"PASS {target}: real TCP upload/download, 384 stages, device flags, disk reload, clean shutdown", flush=True)
+                            print(f"PASS {target}: real TCP upload/download, 384 stages, parking round trips, disk reload, clean shutdown, observer={observer_enabled}", flush=True)
                             return
                         if server.poll() is not None:
                             raise RuntimeError(f"重载服务器提前退出：{server_log}")
                         time.sleep(1)
                     raise TimeoutError(f"存档重载未完成：{server_log}")
-                if client is not None and client.poll() is not None:
+                if client is not None and client.poll() is not None and not cr.startswith("PASS"):
                     raise RuntimeError(f"客户端未完成协议回归：{client_log}")
                 time.sleep(2)
             raise TimeoutError(f"{target}: 联机回归超时，检查 {server_log} 与 {client_log}")
         finally:
+            close(observer)
             close(client)
             close(server)
 
@@ -176,6 +206,7 @@ def main():
     parser.add_argument("--timeout", type=int, default=600)
     parser.add_argument("--reload-only", action="store_true", help="仅检查既有专用测试世界，不重新创建设备")
     parser.add_argument("--damaged-catalog", action="store_true", help="验证测试目录损坏保护并恢复原文件")
+    parser.add_argument("--parking-observer", action="store_true", help="启动第二个真实客户端验证识别器原生同步")
     args = parser.parse_args()
     allowed = {item["id"] for item in json.loads((ROOT / "targets.json").read_text(encoding="utf-8-sig"))}
     if not set(args.targets) <= allowed:
@@ -184,7 +215,7 @@ def main():
         if args.damaged_catalog:
             verify_damaged(target, args.timeout)
         else:
-            verify(target, args.timeout, args.reload_only)
+            verify(target, args.timeout, args.reload_only, observer_enabled=args.parking_observer)
 
 
 if __name__ == "__main__":

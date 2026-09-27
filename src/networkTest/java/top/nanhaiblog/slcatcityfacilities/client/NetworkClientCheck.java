@@ -12,8 +12,10 @@ public final class NetworkClientCheck {
     private NetworkClientCheck() {}
     /** 验证协议打开页面、上传确认、完整下载摘要以及设备状态一致。 */
     public static void tick() {
+        if(Boolean.getBoolean("parkingNetworkObserver")){ParkingNetworkObserver.tick();return;}
         var minecraft = Minecraft.getInstance();
-        if (phase == 2 || minecraft.level == null || minecraft.player == null) return;
+        if (minecraft.level == null || minecraft.player == null) return;
+        if(phase==2){ParkingNetworkClient.tick();return;}
         try {
             // 等原生进世界页面关闭后再开始，避免加载页面覆盖服务端打开的配置页。
             if (!readySent) {
@@ -35,8 +37,8 @@ public final class NetworkClientCheck {
                 if (device.get("bytes").getAsInt() != bytes.length || !device.get("hash").getAsString().equals(PlanTransfer.digest(bytes))
                         || !device.get("running").getAsBoolean() || !device.get("yellowFlash").getAsBoolean())
                     throw new AssertionError("Downloaded plan differs from uploaded bytes or flags");
-                NetworkFixture.result("client", "PASS network: production editor completed multi-chunk upload and verified reopened download");
-                phase = 2; minecraft.stop();
+                System.out.println("PASS signal editor: multi-chunk upload and reopened download");
+                phase = 2;
             }
         } catch (Throwable error) { phase = 2; error.printStackTrace(); NetworkFixture.result("client", "FAIL network: " + error); minecraft.stop(); }
     }

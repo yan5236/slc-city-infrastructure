@@ -1,0 +1,42 @@
+package top.nanhaiblog.slcatcityfacilities.client;
+
+import java.util.*;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.AbstractWidget;
+import top.nanhaiblog.slcatcityfacilities.recognizer.RecognizerParking;
+
+/** 真实客户端创建停车页面，检查小窗口布局并提供实际帧缓冲截图夹具。 */
+public final class ParkingClientChecks {
+    /** 测试工厂不实例化。 */
+    private ParkingClientChecks() {}
+    /** 构建区域、模板、预览、服务器四页和工具确认页，不伪造联机证据。 */
+    public static List<Screen> screens() {
+        try {
+            List<Screen> result=new ArrayList<>();var data=new RecognizerParking().encode();data.addProperty("pos",0L);data.addProperty("identity","fixture");data.addProperty("kind","recognizer");
+            for(int tab=0;tab<3;tab++){var page=new RecognizerScreen(new EditorSession(UUID.randomUUID(),data));set(page,"tab",tab);result.add(page);}
+            var server=EditorSession.object("kind","parking","pos",0L,"identity","fixture","revision",0,"capacity",100,"remaining",87,"present",13,"residents",5,"zone","Asia/Shanghai");
+            for(int tab=0;tab<4;tab++) {
+                var page=new ParkingServerScreen(new EditorSession(UUID.randomUUID(),server));set(page,"tab",tab);
+                var rows=new com.google.gson.JsonArray();for(int i=0;i<3;i++)rows.add(EditorSession.object("plate","粤B1688"+i,"time",System.currentTimeMillis(),"resident",true,"result","entry","source","entry minecraft:overworld 12, 64, 28"));
+                set(page,"rows",rows);set(page,"total",3);result.add(page);
+            }
+            result.add(new PlateScreen(new EditorSession(UUID.randomUUID(),EditorSession.object("kind","plate","pos",0L,"identity","fixture","plate","粤B16888","current","粤A12345","target",true))));
+            return result;
+        }catch(ReflectiveOperationException error){throw new AssertionError(error);}
+    }
+    /** 在最小窗口初始化真实控件，并核对其完整落在可见区域内。 */
+    public static void verify(){
+        for(var screen:screens()) {
+            screen.init(320,240);
+            for(var child:screen.children())if(child instanceof AbstractWidget w) {
+                if(w.getX()<0||w.getY()<0||w.getX()+w.getWidth()>320||w.getY()+w.getHeight()>240)throw new AssertionError("Parking widget outside 320x240: "+screen.getClass()+" "+w.getMessage());
+                if(w.getMessage().getString().startsWith("parking.slcat"))throw new AssertionError("Missing parking translation");
+            }
+        }
+        System.out.println("PASS parking client: eight real screens at 320x240");
+    }
+    /** 仅测试夹具通过反射选择分页，不为截图增加生产 API。 */
+    private static void set(Object target,String name,Object value)throws ReflectiveOperationException{
+        var field=target.getClass().getDeclaredField(name);field.setAccessible(true);field.set(target,value);
+    }
+}

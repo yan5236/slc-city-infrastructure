@@ -2,6 +2,7 @@ package top.nanhaiblog.slcatcityfacilities.client;
 
 import static top.nanhaiblog.slcatcityfacilities.client.UiText.text;
 import java.util.function.Consumer;
+import top.nanhaiblog.slcatcityfacilities.parking.ParkingLinks;
 import top.nanhaiblog.slcatcityfacilities.control.InteractionRange;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -51,8 +52,8 @@ public abstract class ModernScreen extends Screen {
         if (minecraft.player == null || minecraft.level == null || !InteractionRange.within(minecraft.player, session.pos, 1)) { onClose(); return; }
         var entity = minecraft.level.getBlockEntity(session.pos);
         String identity = entity instanceof top.nanhaiblog.slcatcityfacilities.control.ControllerEntity c ? c.identity()
-                : entity instanceof top.nanhaiblog.slcatcityfacilities.control.SignalEntity lamp ? lamp.identity() : "";
-        if (!session.device.has("identity") || !identity.equals(session.device.get("identity").getAsString())) onClose();
+                : entity instanceof top.nanhaiblog.slcatcityfacilities.control.SignalEntity lamp ? lamp.identity() : ParkingLinks.identity(entity);
+        if (!session.device.has("identity") || !java.util.Objects.equals(identity,session.device.get("identity").getAsString())) onClose();
     }
     /** 退出设备页立即释放未提交传输；子目录返回父页面时覆盖此方法。 */
     @Override public void onClose() {

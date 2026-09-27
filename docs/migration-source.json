@@ -419,11 +419,11 @@
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
-      "sha256": "d18db0f30e943280b5b52967cb38e94a834722027d22d57cf4d0618fd760a1b3"
+      "sha256": "2a4ce49eabe688d75adcb01a3723f04d910b85f9483ff317c993499d1e6e5ce5"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
-      "sha256": "7c9ac958b8d1ad0e476920522780515b3ef9104bc003fe7a9a210f01194c8f6e"
+      "sha256": "4d8c9308cdbe477ee952a5c73246b31e3d91e5e730ce554e4e064ebd1be27729"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/models/block/arm_segment.json",
@@ -21559,7 +21559,7 @@
     },
     {
       "path": "src/main/resources/data/minecraft/tags/block/mineable/pickaxe.json",
-      "sha256": "020740ea94e9eb2bf7c8b567c4df6cef773eda0389490e180540e1375a0e31ea"
+      "sha256": "6d7fd47c4aa70c87cf261f4a8f2bdb0f45e63377dbd8effca53e0e5b8ca11a9f"
     },
     {
       "path": "src/main/resources/data/slcatcityfacilities/loot_table/blocks/arm_segment.json",
@@ -22032,6 +22032,30 @@
     {
       "path": "src/main/resources/assets/slcatcityfacilities/textures/gui/models/license_plate_recognizer_post.png",
       "sha256": "1db41d3754ff4a425d4bed07f915b88df5cc064e200859ee5bb31a5e4f905cd7"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/blockstates/parking_server.json",
+      "sha256": "9010afae914dd4b069fa71696ea9bc4fad03d19598f45985298979155e9dac5b"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/items/parking_server.json",
+      "sha256": "bcc17846ff284e6fa5e29a2f81cdd21ac8189d9b68f50ab5f214f3b6d069476f"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/items/plate_configurator.json",
+      "sha256": "77dd06f048afe069cb3798ffd4c10a4dc86e1c49685556ec3fa0c411874dcf0f"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/item/parking_server.json",
+      "sha256": "e5e803ca4bbf531eab118df5aee3298c52672bd71ba193b184174832ae4e9b68"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/item/plate_configurator.json",
+      "sha256": "4e01d7b0e3ebe830c8defb41f76f7a36a1f6094a000a76ee82b63e08169ccbf3"
+    },
+    {
+      "path": "src/main/resources/data/slcatcityfacilities/loot_table/blocks/parking_server.json",
+      "sha256": "000387d02b4b4864f98ea80eb6bee83f3f75a46df120c2b31eef03cefb008142"
     }
   ],
   "barrier_update": {
@@ -22096,5 +22120,20 @@
   "recognizer_update": {
     "date": "2026-09-27",
     "description": "Three decorative recognizer models with original P/lamp headers, status-colored full-bright lamps, localized screen bodies, complete item screen textures, angle rotator and generic model transformer. Original source textures retained."
+  },
+  "parking_update": {
+    "date": "2026-09-27",
+    "description": "Parking server reuses controller model; plate tool reuses model-transformer texture. Adds bilingual parking UI and pickaxe tag.",
+    "files": [
+      "src/main/resources/assets/slcatcityfacilities/blockstates/parking_server.json",
+      "src/main/resources/assets/slcatcityfacilities/items/parking_server.json",
+      "src/main/resources/assets/slcatcityfacilities/items/plate_configurator.json",
+      "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
+      "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
+      "src/main/resources/assets/slcatcityfacilities/models/item/parking_server.json",
+      "src/main/resources/assets/slcatcityfacilities/models/item/plate_configurator.json",
+      "src/main/resources/data/minecraft/tags/block/mineable/pickaxe.json",
+      "src/main/resources/data/slcatcityfacilities/loot_table/blocks/parking_server.json"
+    ]
   }
 }

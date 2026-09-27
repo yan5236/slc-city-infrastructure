@@ -52,6 +52,7 @@ public final class ModernScreenCaptures {
         for (String suffix : List.of("","_post","_gold")) previews.add("slcatcityfacilities:textures/gui/models/license_plate_recognizer" + suffix + ".png");
         models.add("previews",previews);
         screens.add(new ModelVariantScreen(new EditorSession(UUID.randomUUID(), models)));
+        screens.addAll(ParkingClientChecks.screens());
         var minecraft = Minecraft.getInstance();
         minecraft.options.guiScale().set(4);
         org.lwjgl.glfw.GLFW.glfwSetWindowSize(minecraft.getWindow().handle(), 1920, 1017);

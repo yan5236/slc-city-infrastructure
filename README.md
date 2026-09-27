@@ -10,7 +10,7 @@ SLCat City Facilities (`slcat 的城市设施`) puts the hardware of a Chinese r
 
 **Modular barrier gates:** place a motor, then build its arm from individual rod blocks. The same motor automatically supports straight arms or a player-positioned folding joint. Extend either side of the joint; only a continuous connected chain moves. Right-click to raise/lower with animated collision and anti-pinch handling, then edit the rods again once lowered. See [barrier details](docs/BARRIERS.md).
 
-**License plate recognizer** — Three selectable models with localized displays. Use the Angle Rotator for 5° steps (Shift reverses direction), or the Model Transformer to choose a model. Decorative only; no barrier linkage. See [recognizer details](docs/RECOGNIZERS.md).
+**Parking and license plates** — Bind plates to vanilla vehicles, configure entry/exit recognition and safety areas, and connect several recognizers to one barrier. The parking server manages capacity, resident plates, occupancy and logs. Four display states have editable text and row colors. Three models and 5° rotation remain available. See [parking setup](docs/PARKING.md).
 
 ## What is in the box
 
@@ -18,7 +18,7 @@ SLCat City Facilities (`slcat 的城市设施`) puts the hardware of a Chinese r
 
 **Signal heads** — vertical, horizontal and pole-mounted heads, pedestrian signals with the countdown placed above or below, and a standalone two-digit countdown display.
 
-**Control** — a traffic controller cabinet, a signal linker that binds a head to that cabinet, and a configuration wrench that opens a head's settings.
+**Control** — traffic and parking cabinets, a Linker for signal and parking connections, and a configuration wrench for device settings.
 
 **Signal faces** — five patterns (circle, left, straight, right, U-turn) in four states (red, yellow, green, off), with optional embedded digits in the face.
 

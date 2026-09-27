@@ -17,8 +17,9 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 //?}
 
-/** 装饰识别器只保存角度、外观和显示状态，无识别逻辑、ticker 或道闸引用。 */
+/** 保存识别器外观、停车配置和显示快照，记账规则由停车模块负责。 */
 public final class RecognizerEntity extends BlockEntity implements top.nanhaiblog.slcatcityfacilities.model.ModelVariantTarget {
+    public final RecognizerParking parking = new RecognizerParking();
     private String identity = UUID.randomUUID().toString();
     private int angle, model, status;
     private long revision;
@@ -42,12 +43,19 @@ public final class RecognizerEntity extends BlockEntity implements top.nanhaiblo
     @Override public long modelRevision() { return revision; }
     /** 返回相对于放置朝向的顺时针角度，范围零至三百五十五度。 */
     public int angleDegrees() { return angle * 5; }
-    /** 返回待识别、通行、拒绝三态之一。 */
+    /** 返回待机、通行、拒绝、等待四态之一。 */
     public int status() { return status; }
     /** 按五度步长旋转并正向取模，逆转零度得到三百五十五度；同步至观察者。 */
     public void rotate(int steps) { angle = Math.floorMod(angle + steps, 72); changed(); }
-    /** 循环装饰屏幕状态，不发出红石信号或控制道闸。 */
-    public void cycleStatus() { status = (status + 1) % 3; changed(); }
+    /** 更新业务显示并仅在字段变化时同步，避免每次扫描重复发包。 */
+    public void display(int state, String plate, String reason, top.nanhaiblog.slcatcityfacilities.parking.ParkingLot lot) {
+        String before = parking.encode().toString(); int previous=status;
+        status=state; parking.time=System.currentTimeMillis()/1000; parking.plate=plate; parking.reason=reason;
+        if(lot!=null) { parking.resident=lot.residents.contains(plate); parking.remaining=lot.remaining(); parking.capacity=lot.capacity; parking.zone=lot.zone; }
+        if(previous!=status || !before.equals(parking.encode().toString())) changed();
+    }
+    /** 保存配置修订并同步当前识别器，外观修订保持独立。 */
+    public void parkingChanged() { parking.revision++; changed(); }
     /** 只更新外观并增加修订号，保留设备角度和状态；越界选项不产生副作用。 */
     @Override public void selectModel(int index) {
         if (index < 0 || index >= MODELS.size()) throw new IllegalArgumentException("error.slcatcityfacilities.invalid_options");
@@ -75,9 +83,10 @@ public final class RecognizerEntity extends BlockEntity implements top.nanhaiblo
         var input = new top.nanhaiblog.slcatcityfacilities.storage.TagValues(tag);
     *///?}
         identity = input.getStringOr("identity", identity);
+        parking.load(input.getStringOr("parking", ""));
         angle = Math.floorMod(input.getIntOr("angle", 0), 72);
         model = Math.max(0, Math.min(MODELS.size() - 1, input.getIntOr("model", 0)));
-        status = Math.max(0, Math.min(2, input.getIntOr("status", 0)));
+        status = Math.max(0, Math.min(3, input.getIntOr("status", 0)));
         revision = Math.max(0, input.getLongOr("revision", 0));
     }
     /** 保存外观、角度、状态和身份，供磁盘重载与多人同步共用。 */
@@ -97,6 +106,7 @@ public final class RecognizerEntity extends BlockEntity implements top.nanhaiblo
         var output = new top.nanhaiblog.slcatcityfacilities.storage.TagValues(tag);
     *///?}
         output.putString("identity", identity);
+        output.putString("parking", parking.encode().toString());
         output.putInt("angle", angle);
         output.putInt("model", model);
         output.putInt("status", status);

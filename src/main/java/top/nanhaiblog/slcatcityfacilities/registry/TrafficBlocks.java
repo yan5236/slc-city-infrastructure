@@ -65,9 +65,11 @@ public final class TrafficBlocks {
             top.nanhaiblog.slcatcityfacilities.barrier.BarrierHingeBlock::new, TrafficBlocks::properties);
     public static final Supplier<top.nanhaiblog.slcatcityfacilities.recognizer.RecognizerBlock> RECOGNIZER = ContentRegistration.block("license_plate_recognizer",
             top.nanhaiblog.slcatcityfacilities.recognizer.RecognizerBlock::new, TrafficBlocks::properties);
+    public static final Supplier<top.nanhaiblog.slcatcityfacilities.parking.ParkingServerBlock> PARKING_SERVER = ContentRegistration.block("parking_server",
+            top.nanhaiblog.slcatcityfacilities.parking.ParkingServerBlock::new, TrafficBlocks::properties);
     public static final List<Supplier<? extends Block>> ALL = List.of(
             POLE_BASE, POLE_SEGMENT, ARM_SEGMENT, POLE_TOP, PED_POLE, DOUBLE_SIGNAL_POLE, VERTICAL, HORIZONTAL, PEDESTRIAN,
-            PEDESTRIAN_COUNTDOWN_TOP, PEDESTRIAN_COUNTDOWN_BOTTOM, COUNTDOWN, TRAFFIC_CONTROLLER, RECOGNIZER, STRAIGHT_BARRIER, FOLDING_BARRIER, BARRIER_ROD, BARRIER_HINGE);
+            PEDESTRIAN_COUNTDOWN_TOP, PEDESTRIAN_COUNTDOWN_BOTTOM, COUNTDOWN, TRAFFIC_CONTROLLER, PARKING_SERVER, RECOGNIZER, STRAIGHT_BARRIER, FOLDING_BARRIER, BARRIER_ROD, BARRIER_HINGE);
 
     /** 注册表由静态定义持有，不创建额外管理对象。 */
     private TrafficBlocks() {}
@@ -97,6 +99,7 @@ public final class TrafficBlocks {
                     output.accept(TrafficItems.SIGNAL_LINKER.get());
                     output.accept(TrafficItems.ANGLE_ROTATOR.get());
                     output.accept(TrafficItems.MODEL_TRANSFORMER.get());
+                    output.accept(TrafficItems.PLATE_CONFIGURATOR.get());
                 })
                 .build());
         TrafficItems.register();

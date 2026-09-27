@@ -17,6 +17,7 @@ public final class TrafficItems {
 
     public static final Supplier<Item> ANGLE_ROTATOR = ContentRegistration.item("angle_rotator", top.nanhaiblog.slcatcityfacilities.item.AngleRotatorItem::new);
     public static final Supplier<Item> MODEL_TRANSFORMER = ContentRegistration.item("model_transformer", top.nanhaiblog.slcatcityfacilities.item.ModelTransformerItem::new);
+    public static final Supplier<Item> PLATE_CONFIGURATOR = ContentRegistration.item("plate_configurator", top.nanhaiblog.slcatcityfacilities.item.PlateConfiguratorItem::new);
     /** 静态注册定义无需管理对象。 */
     private TrafficItems() {}
 

@@ -4,13 +4,14 @@ def sourceRoot = rootProject.projectDir
 // 将原动态几何和界面断言接到旧版原生缓冲；不改变断言预期。
 ext.adaptLegacyRenderChecks = { File folder ->
     def base = new File(folder, 'top/nanhaiblog/slcatcityfacilities/client')
-    ['ControlClientTests.java', 'FolderBrowserClientTests.java', 'ModernScreenCaptures.java'].each { name ->
+    ['ParkingClientChecks.java', 'ControlClientTests.java', 'FolderBrowserClientTests.java', 'ModernScreenCaptures.java'].each { name ->
         def source = new File(sourceRoot, 'src/clientTest/java/top/nanhaiblog/slcatcityfacilities/client/' + name).getText('UTF-8').replace('\r\n', '\n')
         source = source.replace('        RecognizerClientChecks.verify();', '')
         source = source.replaceAll(/(?m)^import net\.minecraft\.client\.renderer\.(SubmitNodeCollector|SubmitNodeStorage|state.CameraRenderState);\n/, '')
             .replace('import com.mojang.blaze3d.vertex.ByteBufferBuilder;', '')
             .replace('net.minecraft.client.renderer.rendertype.RenderType', 'net.minecraft.client.renderer.RenderType')
             .replace('net.minecraft.resources.Identifier.fromNamespaceAndPath(', 'top.nanhaiblog.slcatcityfacilities.compat.Ids.of(')
+            .replace('.init(320,240)', '.init(net.minecraft.client.Minecraft.getInstance(),320,240)')
             .replace('.init(320, 240)', '.init(net.minecraft.client.Minecraft.getInstance(), 320, 240)')
             .replace('.onPress(null)', '.onPress()').replace('.handle()', '.getWindow()')
             .replace('minecraft.getMainRenderTarget(), 1,', 'minecraft.getMainRenderTarget(),')

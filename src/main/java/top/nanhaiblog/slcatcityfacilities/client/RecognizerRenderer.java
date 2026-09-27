@@ -38,6 +38,8 @@ public final class RecognizerRenderer implements BlockEntityRenderer<RecognizerE
     /*public static final class State {
     *///?}
         int model, status, light;
+        String[] lines=new String[4];
+        int[] colors=new int[4];
         float rotation;
     }
     /** 取得原生字体；不安装 ticker，不扫描附近道闸。 */
@@ -49,6 +51,8 @@ public final class RecognizerRenderer implements BlockEntityRenderer<RecognizerE
     /** 复制同步后的型号、状态及五度角度，与默认放置的四向朝向叠加。 */
     private void extract(RecognizerEntity device, State state) {
         state.model = device.modelIndex(); state.status = device.status();
+        var values=device.parking.values();
+        for(int i=0;i<4;i++){state.lines[i]=device.parking.text.line(state.status,i,values);state.colors[i]=device.parking.text.color(state.status,i);}
         state.rotation = 180 - device.getBlockState().getValue(FacilityBlock.FACING).toYRot() - device.angleDegrees();
     }
     /** 新管线保留环境光和原生基础快照。 */
@@ -100,16 +104,15 @@ public final class RecognizerRenderer implements BlockEntityRenderer<RecognizerE
     /** 按本地语言绘制满亮、深度测试文字；已有贴图头部的型号跳过 P，保留原图标与灯的位置。 */
     private void text(State state, PoseStack poses, java.util.function.BiConsumer<net.minecraft.network.chat.Component, Integer> submit) {
         Mesh mesh = MESHES[state.model];
-        String[] keys = {"parking", "entry", "status_" + state.status, "one_vehicle", "decoration"};
         poses.pushPose(); poses.translate(.5, 0, .5); poses.mulPose(Axis.YP.rotationDegrees(state.rotation));
         float height = mesh.screen[2] - mesh.screen[1];
-        for (int i = mesh.headerFraction > 0 ? 1 : 0; i < keys.length; i++) {
-            var line = net.minecraft.network.chat.Component.translatable("display.slcatcityfacilities.recognizer." + keys[i]);
-            float scale = Math.min(mesh.screen[0] * .88F / Math.max(1, font.width(line)), height / 70);
-            poses.pushPose(); poses.translate(0, mesh.screen[2] - height * (.08 + i * .18), mesh.screen[3] - .001);
-            poses.mulPose(Axis.YP.rotationDegrees(180)); poses.scale(scale, -scale, scale);
-            int color = i == 2 ? statusColor(state.status) : 0xFFCCDDE0;
-            submit.accept(line, color); poses.popPose();
+        float header=Math.max(.02F,mesh.headerFraction);
+        for (int i=0;i<4;i++) {
+            var line=net.minecraft.network.chat.Component.literal(state.lines[i]);
+            float scale=Math.min(mesh.screen[0]*.88F/Math.max(1,font.width(line)),height*(1-header)/58);
+            poses.pushPose();poses.translate(0,mesh.screen[2]-height*(header+.08+i*(.84-header)/4),mesh.screen[3]-.001);
+            poses.mulPose(Axis.YP.rotationDegrees(180));poses.scale(scale,-scale,scale);
+            submit.accept(line,state.colors[i]);poses.popPose();
         }
         poses.popPose();
     }

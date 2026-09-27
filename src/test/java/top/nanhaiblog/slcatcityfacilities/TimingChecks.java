@@ -10,6 +10,7 @@ public final class TimingChecks {
     /** 检查旧配时、空阶段、长列表和卸载恢复的一致结果。 */
     public static void main(String[] args) {
         CatalogChecks.main(args);
+        ParkingChecks.main(args);
         blinkModes();
         var buffer = new top.nanhaiblog.slcatcityfacilities.network.PlanTransfer();
         byte[] block = "边界传输".getBytes(java.nio.charset.StandardCharsets.UTF_8);

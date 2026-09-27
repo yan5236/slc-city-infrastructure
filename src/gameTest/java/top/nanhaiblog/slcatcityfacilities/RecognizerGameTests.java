@@ -73,7 +73,7 @@ public final class RecognizerGameTests {
         helper.assertTrue(device.angleDegrees()==355 && device.status()==0, "潜行右键逆转五度且不改变显示状态");
         player.setShiftKeyDown(false); player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         level.getBlockState(root.above()).useWithoutItem(level,player,upper);
-        helper.assertTrue(device.status()==1, "上半部普通右键切换状态");
+        helper.assertTrue(device.status()==0, "上半部普通右键不再改变业务状态");
         var transformer = new ItemStack(top.nanhaiblog.slcatcityfacilities.registry.TrafficItems.MODEL_TRANSFORMER.get());
         player.setItemInHand(InteractionHand.MAIN_HAND,transformer);
         // 内存测试玩家未完成网络握手；与既有配置测试一样直接建立会话，随后全部走生产请求校验。
@@ -81,7 +81,7 @@ public final class RecognizerGameTests {
         var first = request(player,session.token,"model", "{\"model\":1,\"revision\":0}");
         helper.assertTrue(com.google.gson.JsonParser.parseString(first.data()).getAsJsonObject().getAsJsonArray("previews").size()==3,
                 "服务端提供三款预览纹理，页面不硬编码型号");
-        helper.assertTrue(first.action().equals("ok") && device.modelIndex()==1 && device.angleDegrees()==355 && device.status()==1,
+        helper.assertTrue(first.action().equals("ok") && device.modelIndex()==1 && device.angleDegrees()==355 && device.status()==0,
                 "通用网络选择型号保留状态和角度");
         helper.assertTrue(request(player,session.token,"model","{\"model\":2,\"revision\":0}").action().equals("error") && device.modelIndex()==1, "过期修订不能覆盖型号");
         helper.assertTrue(request(player,session.token,"model","{\"model\":3,\"revision\":1}").action().equals("error"), "非法型号无副作用");
@@ -89,7 +89,7 @@ public final class RecognizerGameTests {
         helper.assertTrue(request(player,session.token,"mutate","{}").action().equals("error"), "模型会话不能编辑信号目录");
         helper.assertTrue(request(player,session.token,"model","{\"model\":2,\"revision\":1}").action().equals("ok"), "第三款型号可选");
         var copy = (top.nanhaiblog.slcatcityfacilities.recognizer.RecognizerEntity)net.minecraft.world.level.block.entity.BlockEntity.loadStatic(root, device.getBlockState(), device.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
-        helper.assertTrue(copy.modelIndex()==2 && copy.angleDegrees()==355 && copy.status()==1 && copy.identity().equals(device.identity()), "存档往返保留完整外观与身份");
+        helper.assertTrue(copy.modelIndex()==2 && copy.angleDegrees()==355 && copy.status()==0 && copy.identity().equals(device.identity()), "存档往返保留完整外观与身份");
         player.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
         helper.assertTrue(request(player,session.token,"model","{\"model\":0,\"revision\":2}").action().equals("error"), "放下工具后会话拒绝写入");
         player.setItemInHand(InteractionHand.MAIN_HAND,transformer);

@@ -19,6 +19,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 /** 主机保存拼装杆链；运动占位格只保存带身份的主机引用和需要归还的杆件，不安装 ticker。 */
 public final class BarrierEntity extends BlockEntity {
+    public final GateTraffic traffic = new GateTraffic();
     public String identity = UUID.randomUUID().toString();
     public BlockPos owner;
     public String ownerId = "";
@@ -152,6 +153,7 @@ public final class BarrierEntity extends BlockEntity {
         var input = new top.nanhaiblog.slcatcityfacilities.storage.TagValues(tag);
     *///?}
         identity = input.getStringOr("identity", identity);
+        traffic.load(input.getStringOr("traffic", ""));
         owner = input.getBooleanOr("linked", false) ? BlockPos.of(input.getLongOr("owner", 0)) : null;
         ownerId = input.getStringOr("ownerId", "");
         anchor = input.getIntOr("anchor", 0);
@@ -178,6 +180,7 @@ public final class BarrierEntity extends BlockEntity {
         var output = new top.nanhaiblog.slcatcityfacilities.storage.TagValues(tag);
     *///?}
         output.putString("identity", identity);
+        output.putString("traffic", traffic.encode());
         output.putBoolean("linked", owner != null);
         if (owner != null) output.putLong("owner", owner.asLong());
         output.putString("ownerId", ownerId);

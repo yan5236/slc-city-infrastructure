@@ -5,7 +5,7 @@ def sourceRoot = rootProject.projectDir
 if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProperty('signalGameTests').isPresent()) {
     def generatedChecks = layout.buildDirectory.dir('generated/legacyGameChecks')
     def generatedData = layout.buildDirectory.dir('generated/legacyGameData')
-    def names = ['RecognizerGameTests', 'BarrierGameTests', 'ControlGameTests', 'DoublePoleGameTests', 'ModernConfigGameTests', 'PlacementGameTests', 'SignalGameTests', 'YellowFlashGameTests']
+    def names = ['ParkingGameTests', 'RecognizerGameTests', 'BarrierGameTests', 'ControlGameTests', 'DoublePoleGameTests', 'ModernConfigGameTests', 'PlacementGameTests', 'SignalGameTests', 'YellowFlashGameTests']
     def generatedFiles = fileTree(generatedChecks).matching { include '**/*.java' }
     def prepare = tasks.register('prepareLegacyGameChecks', Sync) {
         inputs.dir(new File(sourceRoot, 'src/gameTest/java'))
@@ -34,7 +34,7 @@ if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProper
                 source = source.replace("private ${name}()", "public ${name}()")
                 def methods = name == 'PlacementGameTests' ? ['verifyArm', 'verifyMount', 'verifyController'] : ['verify']
                 def template = target.loader == 'neoforge' ? 'empty' : 'slcatcityfacilities:empty'
-                def ticks = name == 'ControlGameTests' ? 400 : name == 'YellowFlashGameTests' ? 160 : 100
+                def ticks = name in ['ControlGameTests','ParkingGameTests'] ? 400 : name == 'YellowFlashGameTests' ? 160 : 100
                 methods.each { method ->
                     source = source.replace("private static void ${method}(GameTestHelper", """@net.minecraft.gametest.framework.GameTest(template = "${template}", timeoutTicks = ${ticks})\n    public void ${method}(GameTestHelper""")
                 }

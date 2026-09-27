@@ -23,7 +23,7 @@ public final class SignalLinkerItem extends Item {
         BlockPos pos = ControlAccess.base(level, context.getClickedPos());
         if (!ControlAccess.allowed(player, pos, true)) return InteractionResult.FAIL;
         var entity = level.getBlockEntity(pos);
-        String id = entity instanceof SignalEntity signal ? signal.identity() : entity instanceof ControllerEntity cabinet ? cabinet.identity() : null;
+        String id = entity instanceof SignalEntity signal ? signal.identity() : entity instanceof ControllerEntity cabinet ? cabinet.identity() : top.nanhaiblog.slcatcityfacilities.parking.ParkingLinks.identity(entity);
         if (id == null) return InteractionResult.PASS;
         var stack = context.getItemInHand();
         CompoundTag old = LinkerSelection.read(stack);
@@ -41,8 +41,15 @@ public final class SignalLinkerItem extends Item {
                 message(player, "invalid_endpoint"); return InteractionResult.FAIL;
             }
             var other = level.getBlockEntity(first);
-            String oldId = other instanceof SignalEntity signal ? signal.identity() : other instanceof ControllerEntity cabinet ? cabinet.identity() : "";
-            if (!oldId.equals(stored.getStringOr("identity", ""))) { message(player, "invalid_endpoint"); return InteractionResult.FAIL; }
+            String oldId = other instanceof SignalEntity signal ? signal.identity() : other instanceof ControllerEntity cabinet ? cabinet.identity() : top.nanhaiblog.slcatcityfacilities.parking.ParkingLinks.identity(other);
+            if (oldId == null || !oldId.equals(stored.getStringOr("identity", ""))) { message(player, "invalid_endpoint"); return InteractionResult.FAIL; }
+            try {
+                if(top.nanhaiblog.slcatcityfacilities.parking.ParkingLinks.connect(other,entity)) {
+                    var parking=((top.nanhaiblog.slcatcityfacilities.recognizer.RecognizerEntity)other).parking;
+                    boolean linked=entity instanceof top.nanhaiblog.slcatcityfacilities.parking.ParkingServerEntity?parking.server!=null:parking.gate!=null;
+                    message(player,linked?"linked":"unlinked");return InteractionResult.SUCCESS;
+                }
+            } catch(IllegalArgumentException invalid) {player.displayClientMessage(Component.translatable(invalid.getMessage()),true);return InteractionResult.FAIL;}
             SignalEntity signal = entity instanceof SignalEntity value ? value : other instanceof SignalEntity value ? value : null;
             ControllerEntity cabinet = entity instanceof ControllerEntity value ? value : other instanceof ControllerEntity value ? value : null;
             if (signal != null && cabinet != null) {

@@ -58,6 +58,12 @@ public final class EditorSession {
     }
     /** 根据设备种类打开信号或通用模型页面，长方案逐块读取且核对摘要。 */
     public void load() {
+        switch(device.get("kind").getAsString()) {
+            case "recognizer" -> {Minecraft.getInstance().setScreen(new RecognizerScreen(this));return;}
+            case "parking" -> {Minecraft.getInstance().setScreen(new ParkingServerScreen(this));return;}
+            case "plate" -> {Minecraft.getInstance().setScreen(new PlateScreen(this));return;}
+            default -> {}
+        }
         if (device.get("kind").getAsString().equals("signal")) { Minecraft.getInstance().setScreen(new SignalScreen(this)); return; }
         if (device.get("kind").getAsString().equals("model")) { Minecraft.getInstance().setScreen(new ModelVariantScreen(this)); return; }
         busy = true; download(new ByteArrayOutputStream());

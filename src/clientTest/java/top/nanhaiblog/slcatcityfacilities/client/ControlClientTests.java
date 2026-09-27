@@ -32,6 +32,7 @@ public final class ControlClientTests {
     public static void verify(Minecraft minecraft) {
         BarrierClientChecks.verify();
         RecognizerClientChecks.verify();
+        ParkingClientChecks.verify();
         geometry();
         pedestrianGeometry();
         screens();

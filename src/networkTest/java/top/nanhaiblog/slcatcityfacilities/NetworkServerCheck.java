@@ -17,7 +17,8 @@ public final class NetworkServerCheck {
     private NetworkServerCheck() {}
     /** 等真实客户端连接后建立夹具，验证上传结果，再从服务端重新打开设备。 */
     public static void tick(MinecraftServer server) {
-        if (phase == 3) return;
+        ParkingNetworkServer.register(server);
+        if (phase == 3) {if(!Boolean.getBoolean("signalNetworkReload"))ParkingNetworkServer.tick(server);return;}
         if (Boolean.getBoolean("signalNetworkReload")) { verifyReload(server); return; }
         if (!commandRegistered) {
             server.getCommands().getDispatcher().register(net.minecraft.commands.Commands.literal("signal_network_ready")
@@ -49,7 +50,7 @@ public final class NetworkServerCheck {
                     var expected = NetworkFixture.plan(GroupCatalogStorage.get(level).catalog().legacyId(0));
                     if (!cabinet.plan().encode().equals(expected.encode()) || !cabinet.running() || !cabinet.yellowFlash())
                         throw new AssertionError("Uploaded plan or device flags differ");
-                    NetworkFixture.result("server", "PASS network: real client upload committed all 384 stages and device flags");
+                    System.out.println("PASS signal upload: 384 stages and flags");
                     ConfigNetworking.open(player, POS); phase = 3;
                 } else if (++wait > 600) throw new AssertionError("Client upload timed out");
             }
@@ -76,7 +77,7 @@ public final class NetworkServerCheck {
                     + " expected=" + expected.groups());
             if (cabinet.configRevision() <= 0 || !cabinet.running() || !cabinet.yellowFlash())
                 throw new AssertionError("Saved flags differ: revision=" + cabinet.configRevision() + " running=" + cabinet.running() + " flash=" + cabinet.yellowFlash());
-            NetworkFixture.result("server", "PASS network: persisted plan, group identities and device flags survived process restart");
+            ParkingNetworkServer.verifyReload(server);
         } catch (Throwable error) { error.printStackTrace(); NetworkFixture.result("server", "FAIL reload: " + error); }
         phase = 3;
     }

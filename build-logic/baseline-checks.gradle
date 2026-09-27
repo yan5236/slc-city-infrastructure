@@ -15,6 +15,9 @@ if (target.id == '1.21.11-neoforge') {
         gameTestServer {
             type = 'gameTestServer'
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+            if (providers.gradleProperty('signalTestFilter').isPresent()) {
+                programArgument '--tests'; programArgument providers.gradleProperty('signalTestFilter').get()
+            }
         }
     }
 }
@@ -39,6 +42,9 @@ if (target.id == '26.1-neoforge' && providers.gradleProperty('signalGameTests').
         gameTestServer {
             type = 'gameTestServer'
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+            if (providers.gradleProperty('signalTestFilter').isPresent()) {
+                programArgument '--tests'; programArgument providers.gradleProperty('signalTestFilter').get()
+            }
         }
     }
 }

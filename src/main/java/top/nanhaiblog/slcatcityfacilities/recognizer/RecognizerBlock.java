@@ -105,7 +105,7 @@ public final class RecognizerBlock extends DoublePlantBlock implements net.minec
     public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return state.getValue(HALF) == DoubleBlockHalf.LOWER ? new RecognizerEntity(pos, state) : null;
     }
-    /** 两半部空手右键统一修改主实体；持工具时让物品入口处理，避免同时切换状态。 */
+    /** 普通交互不修改运行状态，配置与外观操作交给对应工具入口。 */
     //? if >=1.21.1 {
     @Override
     public net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
@@ -116,14 +116,22 @@ public final class RecognizerBlock extends DoublePlantBlock implements net.minec
     public net.minecraft.world.InteractionResult use(BlockState state, Level level, BlockPos pos,
             net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
     *///?}
-        var items = top.nanhaiblog.slcatcityfacilities.registry.TrafficItems.ANGLE_ROTATOR.get();
-        var transformer = top.nanhaiblog.slcatcityfacilities.registry.TrafficItems.MODEL_TRANSFORMER.get();
-        if (player.getMainHandItem().is(items) || player.getOffhandItem().is(items)
-                || player.getMainHandItem().is(transformer) || player.getOffhandItem().is(transformer)) return net.minecraft.world.InteractionResult.PASS;
-        var root = top.nanhaiblog.slcatcityfacilities.control.ControlAccess.base(level, pos);
-        if (player instanceof net.minecraft.server.level.ServerPlayer server
-                && top.nanhaiblog.slcatcityfacilities.control.ControlAccess.allowed(server, root, true)
-                && level.getBlockEntity(root) instanceof RecognizerEntity device) device.cycleStatus();
-        return net.minecraft.world.InteractionResult.SUCCESS;
+        return net.minecraft.world.InteractionResult.PASS;
+    }
+    /** 未接入可用主机时仍显示区域内车牌及离线原因，不进行任何记账。 */
+    @Override
+    public <T extends net.minecraft.world.level.block.entity.BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level,BlockState state,net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        return level.isClientSide()?null:(world,pos,current,entity)->{
+            if(world.getGameTime()%20!=0 || !(entity instanceof RecognizerEntity reader))return;
+            var p=reader.parking;
+            if(p.gate!=null && top.nanhaiblog.slcatcityfacilities.compat.LoadedChunks.contains(world,p.gate)
+                    && world.getBlockEntity(p.gate) instanceof top.nanhaiblog.slcatcityfacilities.barrier.BarrierEntity gate && gate.identity.equals(p.gateId))return;
+            String plate="";
+            if(p.recognition!=null && p.recognition.loaded((net.minecraft.server.level.ServerLevel)world)) {
+                var cars=world.getEntities((net.minecraft.world.entity.Entity)null,p.recognition.bounds(),e->e.isAlive()&&!e.isSpectator()&&!top.nanhaiblog.slcatcityfacilities.parking.VehiclePlates.read(e).isEmpty());
+                if(!cars.isEmpty())plate=top.nanhaiblog.slcatcityfacilities.parking.VehiclePlates.read(cars.get(0));
+            }
+            reader.display(plate.isEmpty()?0:2,plate,"offline",null);
+        };
     }
 }

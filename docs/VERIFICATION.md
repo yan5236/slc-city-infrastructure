@@ -310,3 +310,24 @@ Fabric 发布打包在默认目录及独立输出目录均遇到 ZIP/JAR 写入�
 - `tools/verify_artifacts.py 1.21.11-neoforge`：5426 项源资源、113 个业务类及测试入口排除通过。
 
 未验证：本轮未在玩家存档中目视检查，也未执行真实多人同步往返；其余目标未运行实际客户端。
+
+
+## 停车场与共用道闸联动（2026-09-27）
+
+装饰识别器基线已在相关检查通过后单独提交为 `e638f55`。本节是联动功能的新证据，之前装饰阶段的“无联动”及未运行网络检查说明不代表当前实现。
+
+- `.local/parking-network-final.log`：NeoForge 与 Fabric 1.21.11 均通过真实 TCP 客户端和独立服务端往返。保留信号灯 384 阶段分块上传下载回归，新增容量、时区、常驻名单分页、识别器方向和逐行颜色保存；服务端正常保存退出后启动第二个进程，从磁盘核对停车档案及模板。
+- 同一网络检查启动两个独立客户端账号。观察者必须先看到未修改的识别器，主客户端才获准提交；随后观察者断言原生实体包中的方向和颜色更新，不能以重新进服读初始区块代替实时同步。
+- `.local/parking-game-safety.log` 与 `.local/parking-fabric-safety.log`：两加载器真实 GameTest 通过。包括共闸排队与等待不记账、抬杆即入场、对向抑制、恢复通行锁、延迟落杆、落杆中进入防夹区后重新抬杆、掉落物忽略、未加载区块不强制加载、抬杆时拆除识别器保持安全锁；扳手两角与确认保存、过期修订拒绝，车牌编辑/绑定/覆盖/清除通过生产配置请求。
+- 档案检查实际写出超过 65535 字节的结构化 NBT，恢复最近一万条日志和车辆分类；原生掉落携带档案标识，复制认领被拒绝，拆除原服务器后恢复在场记录。纯规则检查覆盖最后车位、重复入场、容量下调、管理员删除、无记录出场、腾位重判、模板参数及非法输入。
+- `.local/parking-client.log`：NeoForge 1.21.11 英文真实客户端通过识别器 864 姿态、道闸 656 姿态、既有 26276 方块状态、八个停车页面的 320×240 控件边界检查；生成十二张页面截图，检查模板和容量设置页布局。
+- `tools/verify_resources.py`：21 方块、24 物品、26465 方块变体、5263 模型通过；`tools/verify_recognizers.py` 的三模型原纹理、图标及灯面检查通过。
+
+- `.local/parking-game-regression.log`：NeoForge/Fabric 1.21.11 各 12 项完整 GameTest 通过，涵盖原信号灯、识别器外观与道闸拼装；新增验证两个共闸识别器可逐个连接替换服务器及替换主机。
+- `.local/parking-vehicle-reload.log`：Fabric 重点 GameTest 再次通过，使用原生实体 `ValueOutput/ValueInput` 保存、修改及加载，断言车牌恢复为保存值。
+- `.local/parking-fabric-client.log`：Fabric 1.21.11 中文真实客户端通过与 NeoForge 相同的 864 识别器姿态、656 道闸姿态、26276 状态及八个小窗口页面检查。查看本轮 `modern-5.png`、`modern-7.png`，文案四行、逐行颜色、参数按钮、容量和时区均完整显示。
+- `.local/parking-final-check.log`：六个其他版本目标与 NeoForge 1.21.11 的 `check` 全部通过，NeoForge 普通 `build` 成功。`verify_artifacts.py 1.21.11-neoforge` 核对 5432 项源资源和 132 个业务类，无测试入口。发布 JAR：`versions/1.21.11-neoforge/build/libs/slcatcityfacilities-1.21.11-neoforge-1.0.0.jar`，SHA-256 `ee33489be756ec58a0d1a9426d688d760e5aa502f8408c449019aea2c79f25ea`。
+- `.local/parking-fabric-check.log`：Fabric 1.21.11 独立 `check` 通过；至此八目标均通过编译与共享停车规则检查。新增及修改 Java 文件均不超过 500 行，`git diff --check` 通过。联动实现保留为未提交更改。
+- **Fabric 发布包未完成**：`.local/parking-fabric-release.log` 的普通构建再次在 `:1.21.11-fabric:remapJar` 失败，错误为目标 JAR `can't be written`，与装饰基线阶段的问题一致。本轮不交付 Fabric 发布 JAR，不以源码编译、客户端运行或联机通过替代包验证。
+
+证据边界：联机脚本使用真实进程与生产网络通道自动操作，不代表人工鼠标完成所有游戏流程。游戏断言使用隔离测试世界；未验证玩家原有存档现场、任意规模性能、全部原版载具逐种骑乘交互，或所有六个其他目标的真实客户端。旧设备读取沿用原字段，新增停车字段缺失使用默认值；旧模组命名空间迁移不属于本功能。

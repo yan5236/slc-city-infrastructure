@@ -17,11 +17,13 @@ public final class RecognizerClientChecks {
     /** 执行三款生产渲染，核对三态灯色、灯面亮度、文字数量与边界及最小窗口下的型号按钮。 */
     public static void verify() {
         var renderer = new RecognizerRenderer(null);
-        for (int model=0;model<3;model++) for (int angle=0;angle<72;angle++) for (int status=0;status<3;status++) {
+        for (int model=0;model<3;model++) for (int angle=0;angle<72;angle++) for (int status=0;status<4;status++) {
             var state = renderer.createRenderState(); state.model=model; state.rotation=-angle*5; state.status=status; state.light=0x00B00090;
+            var templates=new top.nanhaiblog.slcatcityfacilities.parking.ParkingText();
+            for(int row=0;row<4;row++){state.lines[row]=templates.line(status,row,java.util.Map.of("时间","12:34:56","车牌","粤B16888","车辆类型","常驻车","余位","12","原因","车位已满"));state.colors[row]=templates.color(status,row);}
             var collector = new Collector(model, status);
             renderer.submit(state,new PoseStack(),collector,new CameraRenderState());
-            if (collector.batches!=(model==2 ? 1 : 2) || collector.lines!=(model==2 ? 5 : 4)) throw new AssertionError("Recognizer geometry, lamp or text missing");
+            if (collector.batches!=(model==2 ? 1 : 2) || collector.lines!=4) throw new AssertionError("Recognizer geometry, lamp or text missing");
         }
         var screen = new ModelVariantScreen(new EditorSession(java.util.UUID.randomUUID(), snapshot()));
         screen.init(320,240);
@@ -30,7 +32,7 @@ public final class RecognizerClientChecks {
         if (widgets.size()!=4) throw new AssertionError("Expected three models and cancel");
         for (var w:widgets) if (w.getX()<0 || w.getY()<0 || w.getX()+w.getWidth()>320 || w.getY()+w.getHeight()>240
                 || w.getMessage().getString().startsWith("model.slcat")) throw new AssertionError("Model button layout/localization failed");
-        System.out.println("PASS recognizer client: 648 poses, model vertices, collision envelope, localized text and model GUI");
+        System.out.println("PASS recognizer client: 864 poses, model vertices, collision envelope, localized text and model GUI");
     }
     /** 构造截图和布局检查共用的服务端快照形状，保留三款真实翻译键。 */
     public static com.google.gson.JsonObject snapshot() {
@@ -68,7 +70,7 @@ public final class RecognizerClientChecks {
                         if (!Float.isFinite(x+y+z) || x<3/16F || x>13/16F || z<3/16F || z>13/16F || y<0 || y>2)
                             throw new AssertionError("Model outside two-block collision envelope");
                         if (bytes.getInt(at+light)!=(lamp ? 0xF000F0 : 0x00B00090)) throw new AssertionError("Incorrect lamp/cabinet lighting");
-                        int expected=lamp ? new int[]{0xFFFFCC55,0xFF55FF88,0xFFFF5555}[status] : 0xFFFFFFFF;
+                        int expected=lamp ? new int[]{0xFFFFCC55,0xFF55FF88,0xFFFF5555,0xFFFFCC55}[status] : 0xFFFFFFFF;
                         for (int k=0;k<4;k++) {
                             int shift=k==3 ? 24 : 16-k*8;
                             if (Byte.toUnsignedInt(bytes.get(at+color+k))!=((expected>>>shift)&255)) throw new AssertionError("Lamp color does not match status "+status);

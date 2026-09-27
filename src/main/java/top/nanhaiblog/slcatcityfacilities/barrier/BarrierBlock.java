@@ -63,7 +63,7 @@ public final class BarrierBlock extends Block implements EntityBlock {
         if (!level.isClientSide() && level.getBlockEntity(root) instanceof BarrierEntity gate)
             putPart(level, root.above(), gate, -1, false);
     }
-    /** 两个机箱都只创建一个无 ticker 的客户端渲染载体，动画数据保存在方块状态。 */
+    /** 机箱实体保存杆链与联动状态，动画步数保存在方块状态。 */
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new BarrierEntity(pos, state); }
     /** 当前格返回真实模型裁切形状，远端碰撞由对应占位格独立查询。 */
@@ -93,12 +93,28 @@ public final class BarrierBlock extends Block implements EntityBlock {
     public InteractionResult toggle(BlockState state, Level level, BlockPos pos, Player player) {
         if (player.isShiftKeyDown() || !player.mayBuild() || !level.mayInteract(player, pos)) return InteractionResult.PASS;
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof BarrierEntity gate) {
+            if (!gate.traffic.readers.isEmpty()) return InteractionResult.FAIL;
             if (!restoreUpper(level,pos,gate)) return InteractionResult.PASS;
             if (gate.assembly().length == 0 && !assemble(level, pos, state, gate, player)) return InteractionResult.PASS;
             level.setBlock(pos, state.cycle(OPEN), Block.UPDATE_CLIENTS);
             level.scheduleTick(pos, this, 1);
         }
         return InteractionResult.SUCCESS;
+    }
+    /** 联动主机仅每五刻检测自己的区域，未连接设备不执行扫描。 */
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        return level.isClientSide() ? null : (world,pos,current,entity) -> {
+            if(world.getGameTime()%5==0 && entity instanceof BarrierEntity gate) gate.traffic.tick((ServerLevel)world,pos,gate);
+        };
+    }
+    /** 服务端联动显式设定目标；捕获杆链失败返回 false，调用方不得先行扣位。 */
+    public boolean remote(ServerLevel level, BlockPos pos, BarrierEntity gate, boolean open) {
+        var state=level.getBlockState(pos);
+        if(!restoreUpper(level,pos,gate)) return false;
+        if(open && gate.assembly().length==0 && !assemble(level,pos,state,gate,null)) return false;
+        if(state.getValue(OPEN)!=open) level.setBlock(pos,state.setValue(OPEN,open),Block.UPDATE_CLIENTS);
+        level.scheduleTick(pos,this,1);return true;
     }
     /** 每次仅推进一档；缺失区块暂停，不强制加载；下降遇到实体时自动抬杆防夹。 */
     //? if <=1.20.4 {
@@ -109,6 +125,9 @@ public final class BarrierBlock extends Block implements EntityBlock {
     public void tick(BlockState state, ServerLevel level, BlockPos root, RandomSource random) {
         if (!(level.getBlockEntity(root) instanceof BarrierEntity gate)) return;
         if (!restoreUpper(level,root,gate)) return;
+        if(!state.getValue(OPEN) && state.getValue(STEP)>0 && gate.traffic.blocksClosing(level)) {
+            level.setBlock(root,state.setValue(OPEN,true),Block.UPDATE_CLIENTS);level.scheduleTick(root,this,1);return;
+        }
         int step = state.getValue(STEP), target = state.getValue(OPEN) ? BarrierGeometry.LAST_STEP : 0;
         if (step == target) {
             if (step == 0 && gate.assembly().length > 0) release(level, root, state, gate);
@@ -149,7 +168,7 @@ public final class BarrierBlock extends Block implements EntityBlock {
         putPart(level,root.above(),gate,-1,false);
         return true;
     }
-    /** 上半机箱邻居变化时安排一次完整性检查；无持续 ticker，空洞在下一游戏刻恢复。 */
+    /** 上半机箱邻居变化时安排完整性检查，空洞在下一计划刻恢复。 */
     //? if >=1.21.11 {
     @Override
     public BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level, net.minecraft.world.level.ScheduledTickAccess ticks,
@@ -181,7 +200,7 @@ public final class BarrierBlock extends Block implements EntityBlock {
             if (!LoadedChunks.contains(level, pos)) return false;
             var rod = level.getBlockState(pos);
             if (!(rod.getBlock() instanceof BarrierRodBlock segment) || rod.getValue(FacilityBlock.FACING) != facing) break;
-            if (!level.mayInteract(player, pos) || !level.getWorldBorder().isWithinBounds(pos)) return false;
+            if ((player != null && !level.mayInteract(player, pos)) || !level.getWorldBorder().isWithinBounds(pos)) return false;
             length++;
             if (segment.hinge) {
                 if (joint != 0 || length == 1) return false;
@@ -193,7 +212,7 @@ public final class BarrierBlock extends Block implements EntityBlock {
         var closed = (gate.mirrored() ? chain.mirrored() : chain).shapes(0, facing);
         for (var offset : closed.keySet()) {
             var pos = root.offset(offset);
-            if (!LoadedChunks.contains(level, pos) || !level.mayInteract(player, pos)) return false;
+            if (!LoadedChunks.contains(level, pos) || (player != null && !level.mayInteract(player, pos))) return false;
             var existing = level.getBlockState(pos);
             if (!pos.equals(root) && !pos.equals(root.above()) && !existing.isAir()
                     && !(existing.getBlock() instanceof BarrierRodBlock)) return false;

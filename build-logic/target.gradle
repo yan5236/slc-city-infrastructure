@@ -55,6 +55,9 @@ stonecutter {
 
 apply from: rootProject.file('build-logic/resources.gradle')
 
+// 规则测试复用游戏已有依赖，不另外引入 JSON 库。
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+
 // 全目标运行同一套业务检查入口，避免复制测试或被 Gradle 误识别为无测试。
 tasks.register('verifyControlRules', JavaExec) {
     dependsOn tasks.named('testClasses')

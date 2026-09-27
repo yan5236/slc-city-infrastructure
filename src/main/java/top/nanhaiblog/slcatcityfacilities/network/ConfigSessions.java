@@ -24,6 +24,9 @@ public final class ConfigSessions extends SavedData {
         public final BlockPos pos;
         public final String dimension;
         public final String identity;
+        public String mode="device";
+        public net.minecraft.world.InteractionHand hand=net.minecraft.world.InteractionHand.MAIN_HAND;
+        public UUID target;
         public long touched;
         public long catalogRevision = -1;
         public PlanTransfer upload;
@@ -84,7 +87,7 @@ public final class ConfigSessions extends SavedData {
         });
         if (sessions.players.isEmpty()) return;
         var catalogSessions = sessions.players.entrySet().stream().filter(entry ->
-                !(server.getPlayerList().getPlayer(entry.getKey()).level().getBlockEntity(entry.getValue().pos)
+                entry.getValue().mode.equals("device") && !(server.getPlayerList().getPlayer(entry.getKey()).level().getBlockEntity(entry.getValue().pos)
                         instanceof top.nanhaiblog.slcatcityfacilities.model.ModelVariantTarget)).toList();
         if (catalogSessions.isEmpty()) return;
         top.nanhaiblog.slcatcityfacilities.group.GroupCatalog catalog;
@@ -109,9 +112,11 @@ public final class ConfigSessions extends SavedData {
     }
     /** 校验上下文而不强制加载目标区块；通用模型设备必须继续持有模型工具。 */
     private static boolean valid(ServerPlayer player, Session s) {
+        if(s.mode.equals("plate"))return player.level().dimension().identifier().toString().equals(s.dimension) && ParkingNetworking.validPlate(player,s);
         if (!player.level().dimension().identifier().toString().equals(s.dimension)
                 || !ControlAccess.allowed(player, s.pos, true)) return false;
         var entity = player.level().getBlockEntity(s.pos);
+        if(s.mode.equals("parking"))return ControlAccess.hasWrench(player) && s.identity.equals(top.nanhaiblog.slcatcityfacilities.parking.ParkingLinks.identity(entity));
         if (entity instanceof top.nanhaiblog.slcatcityfacilities.model.ModelVariantTarget target)
             return ConfigNetworking.hasModelTool(player) && target.identity().equals(s.identity);
         if (!ControlAccess.hasWrench(player)) return false;

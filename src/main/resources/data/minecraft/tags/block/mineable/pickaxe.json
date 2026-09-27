@@ -15,6 +15,7 @@
     "slcatcityfacilities:pedestrian_countdown_bottom",
     "slcatcityfacilities:double_signal_pole",
     "slcatcityfacilities:pole_signal",
-    "slcatcityfacilities:license_plate_recognizer"
+    "slcatcityfacilities:license_plate_recognizer",
+    "slcatcityfacilities:parking_server"
   ]
 }
