@@ -1,0 +1,115 @@
+package top.nanhaiblog.slcatcityfacilities.recognizer;
+
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import top.nanhaiblog.slcatcityfacilities.block.FacilityBlock;
+import top.nanhaiblog.slcatcityfacilities.registry.TrafficEntities;
+//? if >=1.21.11 {
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+//?}
+
+/** 装饰识别器只保存角度、外观和显示状态，无识别逻辑、ticker 或道闸引用。 */
+public final class RecognizerEntity extends BlockEntity implements top.nanhaiblog.slcatcityfacilities.model.ModelVariantTarget {
+    private String identity = UUID.randomUUID().toString();
+    private int angle, model, status;
+    private long revision;
+    private static final java.util.List<String> MODELS = java.util.List.of(
+            "model.slcatcityfacilities.recognizer.integrated", "model.slcatcityfacilities.recognizer.post", "model.slcatcityfacilities.recognizer.gold");
+    /** 创建下半部实体；默认正放、第一款模型及待识别状态。 */
+    public RecognizerEntity(BlockPos pos, BlockState state) { super(TrafficEntities.RECOGNIZER.get(), pos, state); }
+    /** 返回持久身份，位置被新设备复用时旧面板失效。 */
+    @Override public String identity() { return identity; }
+    /** 返回稳定编号对应的型号翻译键。 */
+    @Override public java.util.List<String> modelNames() { return MODELS; }
+    /** 返回三款制作源的预览图，通用页面不判断设备类型。 */
+    @Override public java.util.List<String> modelPreviews() {
+        return java.util.List.of("slcatcityfacilities:textures/gui/models/license_plate_recognizer.png",
+                "slcatcityfacilities:textures/gui/models/license_plate_recognizer_post.png",
+                "slcatcityfacilities:textures/gui/models/license_plate_recognizer_gold.png");
+    }
+    /** 返回当前型号编号。 */
+    @Override public int modelIndex() { return model; }
+    /** 返回当前型号修订号。 */
+    @Override public long modelRevision() { return revision; }
+    /** 返回相对于放置朝向的顺时针角度，范围零至三百五十五度。 */
+    public int angleDegrees() { return angle * 5; }
+    /** 返回待识别、通行、拒绝三态之一。 */
+    public int status() { return status; }
+    /** 按五度步长旋转并正向取模，逆转零度得到三百五十五度；同步至观察者。 */
+    public void rotate(int steps) { angle = Math.floorMod(angle + steps, 72); changed(); }
+    /** 循环装饰屏幕状态，不发出红石信号或控制道闸。 */
+    public void cycleStatus() { status = (status + 1) % 3; changed(); }
+    /** 只更新外观并增加修订号，保留设备角度和状态；越界选项不产生副作用。 */
+    @Override public void selectModel(int index) {
+        if (index < 0 || index >= MODELS.size()) throw new IllegalArgumentException("error.slcatcityfacilities.invalid_options");
+        if (model != index) { model = index; revision++; changed(); }
+    }
+    /** 标记磁盘数据并向观察本区块的玩家发送原生实体更新。 */
+    private void changed() {
+        setChanged();
+        if (level != null && !level.isClientSide()) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+    }
+    /** 读取并约束持久字段，缺失或损坏的编号恢复默认值。 */
+    //? if >=1.21.11 {
+    @Override
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+    //?} else if >=1.21.1 {
+    /*@Override
+    protected void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        var input = new top.nanhaiblog.slcatcityfacilities.storage.TagValues(tag);
+    *///?} else {
+    /*@Override
+    public void load(net.minecraft.nbt.CompoundTag tag) {
+        super.load(tag);
+        var input = new top.nanhaiblog.slcatcityfacilities.storage.TagValues(tag);
+    *///?}
+        identity = input.getStringOr("identity", identity);
+        angle = Math.floorMod(input.getIntOr("angle", 0), 72);
+        model = Math.max(0, Math.min(MODELS.size() - 1, input.getIntOr("model", 0)));
+        status = Math.max(0, Math.min(2, input.getIntOr("status", 0)));
+        revision = Math.max(0, input.getLongOr("revision", 0));
+    }
+    /** 保存外观、角度、状态和身份，供磁盘重载与多人同步共用。 */
+    //? if >=1.21.11 {
+    @Override
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+    //?} else if >=1.21.1 {
+    /*@Override
+    protected void saveAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        var output = new top.nanhaiblog.slcatcityfacilities.storage.TagValues(tag);
+    *///?} else {
+    /*@Override
+    protected void saveAdditional(net.minecraft.nbt.CompoundTag tag) {
+        super.saveAdditional(tag);
+        var output = new top.nanhaiblog.slcatcityfacilities.storage.TagValues(tag);
+    *///?}
+        output.putString("identity", identity);
+        output.putInt("angle", angle);
+        output.putInt("model", model);
+        output.putInt("status", status);
+        output.putLong("revision", revision);
+    }
+    /** 初次加载区块时同步设备所需配置；长方案柜体另行覆盖为小快照。 */
+    @Override
+    //? if >=1.21.1 {
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) { return saveWithoutMetadata(registries); }
+    //?} else {
+    /*public CompoundTag getUpdateTag() { return saveWithoutMetadata(); }
+    *///?}
+    /** 运行时使用原生方块实体消息同步。 */
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
+}

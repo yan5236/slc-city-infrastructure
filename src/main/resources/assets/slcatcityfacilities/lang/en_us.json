@@ -129,5 +129,20 @@
   "block.slcatcityfacilities.folding_barrier": "Barrier Motor",
   "block.slcatcityfacilities.barrier_part": "Barrier Motion Space",
   "block.slcatcityfacilities.barrier_rod": "Barrier Rod",
-  "block.slcatcityfacilities.barrier_hinge": "90 Degree Folding Joint"
+  "block.slcatcityfacilities.barrier_hinge": "90 Degree Folding Joint",
+  "block.slcatcityfacilities.license_plate_recognizer": "License Plate Recognizer",
+  "item.slcatcityfacilities.angle_rotator": "Angle Rotator",
+  "item.slcatcityfacilities.model_transformer": "Model Transformer",
+  "gui.slcatcityfacilities.models": "Choose Model",
+  "model.slcatcityfacilities.recognizer.integrated": "Integrated — Silver Trim",
+  "model.slcatcityfacilities.recognizer.post": "Black Post",
+  "model.slcatcityfacilities.recognizer.gold": "Champagne Gold",
+  "display.slcatcityfacilities.recognizer.parking": "P",
+  "display.slcatcityfacilities.recognizer.entry": "ENTRY",
+  "display.slcatcityfacilities.recognizer.status_0": "READY",
+  "display.slcatcityfacilities.recognizer.status_1": "WELCOME",
+  "display.slcatcityfacilities.recognizer.status_2": "STOP",
+  "display.slcatcityfacilities.recognizer.one_vehicle": "ONE AT A TIME",
+  "display.slcatcityfacilities.recognizer.decoration": "SMART PARKING",
+  "gui.slcatcityfacilities.models_hint": "Select a preview to change appearance"
 }

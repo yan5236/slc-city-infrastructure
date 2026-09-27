@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=north,half=lower": {
+      "model": "slcatcityfacilities:block/license_plate_recognizer"
+    },
+    "facing=north,half=upper": {
+      "model": "slcatcityfacilities:block/license_plate_recognizer"
+    },
+    "facing=east,half=lower": {
+      "model": "slcatcityfacilities:block/license_plate_recognizer"
+    },
+    "facing=east,half=upper": {
+      "model": "slcatcityfacilities:block/license_plate_recognizer"
+    },
+    "facing=south,half=lower": {
+      "model": "slcatcityfacilities:block/license_plate_recognizer"
+    },
+    "facing=south,half=upper": {
+      "model": "slcatcityfacilities:block/license_plate_recognizer"
+    },
+    "facing=west,half=lower": {
+      "model": "slcatcityfacilities:block/license_plate_recognizer"
+    },
+    "facing=west,half=upper": {
+      "model": "slcatcityfacilities:block/license_plate_recognizer"
+    }
+  }
+}

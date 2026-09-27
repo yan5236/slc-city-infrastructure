@@ -72,7 +72,7 @@ public final class ConfigSessions extends SavedData {
     public long charge() {
         return players.values().stream().mapToLong(Session::charge).sum();
     }
-    /** 每秒回收失效会话，即使之后没有新请求也不保留断线玩家缓冲。 */
+    /** 每秒回收失效会话；仅信号配置会话订阅目录变化，模型会话不创建或读取信号目录。 */
     public static void tick(net.minecraft.server.MinecraftServer server) {
         if (server.getTickCount() % 20 != 0) return;
         var sessions = TYPE.get(server.overworld().getDataStorage());
@@ -83,10 +83,14 @@ public final class ConfigSessions extends SavedData {
             return player == null || now - e.getValue().touched > 1200 || !valid(player, e.getValue());
         });
         if (sessions.players.isEmpty()) return;
+        var catalogSessions = sessions.players.entrySet().stream().filter(entry ->
+                !(server.getPlayerList().getPlayer(entry.getKey()).level().getBlockEntity(entry.getValue().pos)
+                        instanceof top.nanhaiblog.slcatcityfacilities.model.ModelVariantTarget)).toList();
+        if (catalogSessions.isEmpty()) return;
         top.nanhaiblog.slcatcityfacilities.group.GroupCatalog catalog;
         try { catalog = top.nanhaiblog.slcatcityfacilities.group.GroupCatalogStorage.get(server.overworld()).catalog(); }
         catch (IllegalStateException damaged) { return; }
-        for (var entry : sessions.players.entrySet()) {
+        for (var entry : catalogSessions) {
             var session = entry.getValue();
             if (session.catalogRevision != catalog.revision()) {
                 session.catalogRevision = catalog.revision();
@@ -103,11 +107,14 @@ public final class ConfigSessions extends SavedData {
             return player == null || now - e.getValue().touched > 1200 || !valid(player, e.getValue());
         });
     }
-    /** 校验上下文而不强制加载目标区块。 */
+    /** 校验上下文而不强制加载目标区块；通用模型设备必须继续持有模型工具。 */
     private static boolean valid(ServerPlayer player, Session s) {
         if (!player.level().dimension().identifier().toString().equals(s.dimension)
-                || !ControlAccess.hasWrench(player) || !ControlAccess.allowed(player, s.pos, true)) return false;
+                || !ControlAccess.allowed(player, s.pos, true)) return false;
         var entity = player.level().getBlockEntity(s.pos);
+        if (entity instanceof top.nanhaiblog.slcatcityfacilities.model.ModelVariantTarget target)
+            return ConfigNetworking.hasModelTool(player) && target.identity().equals(s.identity);
+        if (!ControlAccess.hasWrench(player)) return false;
         return entity instanceof ControllerEntity c && c.identity().equals(s.identity)
                 || entity instanceof SignalEntity lamp && lamp.identity().equals(s.identity);
     }

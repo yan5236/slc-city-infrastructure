@@ -27,6 +27,7 @@ public final class LegacyClientRegistration {
     @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(TrafficEntities.SIGNAL.get(), SignalDisplayRenderer::new);
         event.registerBlockEntityRenderer(TrafficEntities.BARRIER.get(), top.nanhaiblog.slcatcityfacilities.client.BarrierRenderer::new);
+        event.registerBlockEntityRenderer(TrafficEntities.RECOGNIZER.get(), top.nanhaiblog.slcatcityfacilities.client.RecognizerRenderer::new);
     }
     // 在原生变换与纹理解析完成后包装本模组模型，保持原模型的覆盖与随机语义。
     @SubscribeEvent public static void models(ModelEvent.ModifyBakingResult event) {

@@ -5,7 +5,7 @@ def sourceRoot = rootProject.projectDir
 if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProperty('signalGameTests').isPresent()) {
     def generatedChecks = layout.buildDirectory.dir('generated/legacyGameChecks')
     def generatedData = layout.buildDirectory.dir('generated/legacyGameData')
-    def names = ['BarrierGameTests', 'ControlGameTests', 'DoublePoleGameTests', 'ModernConfigGameTests', 'PlacementGameTests', 'SignalGameTests', 'YellowFlashGameTests']
+    def names = ['RecognizerGameTests', 'BarrierGameTests', 'ControlGameTests', 'DoublePoleGameTests', 'ModernConfigGameTests', 'PlacementGameTests', 'SignalGameTests', 'YellowFlashGameTests']
     def generatedFiles = fileTree(generatedChecks).matching { include '**/*.java' }
     def prepare = tasks.register('prepareLegacyGameChecks', Sync) {
         inputs.dir(new File(sourceRoot, 'src/gameTest/java'))
@@ -52,6 +52,7 @@ if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProper
                         .replace(', level.registryAccess())', ')')
                         .replace('.getOrThrow()', '.result().orElseThrow()')
                         .replace('.makeMockPlayer(GameType.CREATIVE)', '.makeMockPlayer()')
+                        .replace('.useWithoutItem(level,player,upper)', '.use(level,player,InteractionHand.MAIN_HAND,upper)')
                         .replace('.useWithoutItem(level, player, hit)', '.use(level, player, InteractionHand.MAIN_HAND, hit)')
                         .replace('.useWithoutItem(level, player, cabinetHit)', '.use(level, player, InteractionHand.MAIN_HAND, cabinetHit)')
                         .replace('.useWithoutItem(level, player, rodHit)', '.use(level, player, InteractionHand.MAIN_HAND, rodHit)')

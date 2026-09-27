@@ -38,6 +38,9 @@ def verify_target(target, assets):
                          'item/PairedSignalItem.class', 'block/PoleSignalBlock.class',
                          'barrier/BarrierBlock.class', 'barrier/BarrierPartBlock.class',
                          'barrier/BarrierEntity.class', 'barrier/BarrierAssembly.class',
+                         'recognizer/RecognizerBlock.class', 'recognizer/RecognizerEntity.class',
+                         'client/RecognizerRenderer.class', 'client/ModelVariantScreen.class',
+                         'model/ModelVariantTarget.class', 'item/AngleRotatorItem.class', 'item/ModelTransformerItem.class',
                          'barrier/BarrierRodBlock.class', 'barrier/BarrierHingeBlock.class', 'client/BarrierRenderer.class']:
             assert prefix + required in names, (target_id, required)
         classes = [name for name in names if name.endswith('.class')]

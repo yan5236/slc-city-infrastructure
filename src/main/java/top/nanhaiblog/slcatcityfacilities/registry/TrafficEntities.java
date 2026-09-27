@@ -22,6 +22,8 @@ public final class TrafficEntities {
     public static final Supplier<BlockEntityType<top.nanhaiblog.slcatcityfacilities.barrier.BarrierEntity>> BARRIER = ContentRegistration.entity("barrier",
             () -> ContentRegistration.entityType(top.nanhaiblog.slcatcityfacilities.barrier.BarrierEntity::new,
                     TrafficBlocks.STRAIGHT_BARRIER.get(), TrafficBlocks.FOLDING_BARRIER.get(), TrafficBlocks.BARRIER_PART.get(), TrafficBlocks.BARRIER_HINGE.get()));
+    public static final Supplier<BlockEntityType<top.nanhaiblog.slcatcityfacilities.recognizer.RecognizerEntity>> RECOGNIZER = ContentRegistration.entity("recognizer",
+            () -> ContentRegistration.entityType(top.nanhaiblog.slcatcityfacilities.recognizer.RecognizerEntity::new, TrafficBlocks.RECOGNIZER.get()));
     /** 注册工具类无需实例。 */
     private TrafficEntities() {}
     /** 将实体类型绑定到模组总线。 */

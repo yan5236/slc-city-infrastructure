@@ -28,6 +28,8 @@ public final class ConfigNetworking {
             if (request.action().equals("mutate")) {
                 JsonObject data = JsonParser.parseString(request.data()).getAsJsonObject();
                 var session = ConfigSessions.get(player).require(player, request.session());
+                if (player.level().getBlockEntity(session.pos) instanceof top.nanhaiblog.slcatcityfacilities.model.ModelVariantTarget)
+                    throw new IllegalArgumentException("error.slcatcityfacilities.invalid_options");
                 if (request.request().equals(session.mutationRequest)) return;
                 var catalog = GroupCatalogStorage.get((net.minecraft.server.level.ServerLevel) player.level()).catalog();
                 if (data.get("operation").getAsString().equals("deleteCategory") && catalog.snapshot().groups().size() > 512
@@ -69,10 +71,30 @@ public final class ConfigNetworking {
         try { ServerTransport.send(player, response(session, OPEN_REQUEST, "open", device(player, session))); }
         catch (RuntimeException invalid) { player.displayClientMessage(net.minecraft.network.chat.Component.translatable("error.slcatcityfacilities.read_config"), true); }
     }
-    /** 返回设备快照；柜体方案仅缓存在本会话并由客户端分块拉取。 */
+    /** 模型工具建立同一套短期设备会话；只支持实现通用外观契约的实体。 */
+    public static void openModel(ServerPlayer player, BlockPos pos) {
+        if (!hasModelTool(player) || !ControlAccess.allowed(player, pos, true)
+                || !(player.level().getBlockEntity(pos) instanceof top.nanhaiblog.slcatcityfacilities.model.ModelVariantTarget target)) return;
+        var session = ConfigSessions.get(player).open(player, pos, target.identity());
+        ServerTransport.send(player, response(session, OPEN_REQUEST, "open", device(player, session)));
+    }
+    /** 每次请求重新检查主副手工具，防止放下工具后继续写入。 */
+    public static boolean hasModelTool(ServerPlayer player) {
+        var tool = top.nanhaiblog.slcatcityfacilities.registry.TrafficItems.MODEL_TRANSFORMER.get();
+        return player.getMainHandItem().is(tool) || player.getOffhandItem().is(tool);
+    }
+    /** 返回设备快照；模型提供自己的列表，柜体方案仅缓存在本会话并由客户端分块拉取。 */
     private static JsonObject device(ServerPlayer player, ConfigSessions.Session session) {
         JsonObject data = new JsonObject(); data.addProperty("pos", session.pos.asLong()); data.addProperty("identity", session.identity);
         var entity = player.level().getBlockEntity(session.pos);
+        if (entity instanceof top.nanhaiblog.slcatcityfacilities.model.ModelVariantTarget target) {
+            data.addProperty("kind", "model");
+            data.addProperty("model", target.modelIndex());
+            data.addProperty("revision", target.modelRevision());
+            JsonArray names = new JsonArray(); target.modelNames().forEach(names::add); data.add("models", names);
+            JsonArray previews = new JsonArray(); target.modelPreviews().forEach(previews::add); data.add("previews", previews);
+            return data;
+        }
         if (entity instanceof ControllerEntity c) {
             session.download = c.plan().encode().getBytes(StandardCharsets.UTF_8);
             if (session.charge() + 48 * 1024 > playerBudget() || ConfigSessions.get(player).charge() > serverBudget()) {
@@ -133,8 +155,17 @@ public final class ConfigNetworking {
         if (session.charge() + 48 * 1024 > playerBudget() || ConfigSessions.get(player).charge() + 48 * 1024 > serverBudget())
             throw new IllegalArgumentException("error.slcatcityfacilities.editor_budget");
     }
-    /** 处理分块与目录动作，保存只在提交入口执行。 */
+    /** 模型会话仅接受外观、刷新及退出；其余设备继续处理分块与目录动作。 */
     private static JsonObject execute(ServerPlayer player, ConfigSessions.Session s, String action, JsonObject data) {
+        if (player.level().getBlockEntity(s.pos) instanceof top.nanhaiblog.slcatcityfacilities.model.ModelVariantTarget target) {
+            if (action.equals("refresh") || action.equals("abort")) return device(player, s);
+            if (!action.equals("model")) throw new IllegalArgumentException("error.slcatcityfacilities.invalid_options");
+            if (target.modelRevision() != data.get("revision").getAsBigDecimal().longValueExact()) throw new IllegalArgumentException("error.slcatcityfacilities.config_changed");
+            int index = data.get("model").getAsBigDecimal().intValueExact();
+            if (index < 0 || index >= target.modelNames().size()) throw new IllegalArgumentException("error.slcatcityfacilities.invalid_options");
+            target.selectModel(index);
+            return device(player, s);
+        }
         var storage = GroupCatalogStorage.get((net.minecraft.server.level.ServerLevel) player.level()); var catalog = storage.catalog();
         JsonObject result = new JsonObject();
         switch (action) {

@@ -129,5 +129,20 @@
   "block.slcatcityfacilities.folding_barrier": "道闸主机",
   "block.slcatcityfacilities.barrier_part": "道闸运动空间",
   "block.slcatcityfacilities.barrier_rod": "闸杆方块",
-  "block.slcatcityfacilities.barrier_hinge": "90°折臂关节"
+  "block.slcatcityfacilities.barrier_hinge": "90°折臂关节",
+  "block.slcatcityfacilities.license_plate_recognizer": "车牌识别器",
+  "item.slcatcityfacilities.angle_rotator": "角度旋转器",
+  "item.slcatcityfacilities.model_transformer": "模型变换器",
+  "gui.slcatcityfacilities.models": "选择模型",
+  "model.slcatcityfacilities.recognizer.integrated": "深灰银边一体式",
+  "model.slcatcityfacilities.recognizer.post": "黑色立杆式",
+  "model.slcatcityfacilities.recognizer.gold": "香槟金窄柱式",
+  "display.slcatcityfacilities.recognizer.parking": "P",
+  "display.slcatcityfacilities.recognizer.entry": "入口",
+  "display.slcatcityfacilities.recognizer.status_0": "待识别",
+  "display.slcatcityfacilities.recognizer.status_1": "允许通行",
+  "display.slcatcityfacilities.recognizer.status_2": "禁止通行",
+  "display.slcatcityfacilities.recognizer.one_vehicle": "一车一杆",
+  "display.slcatcityfacilities.recognizer.decoration": "智能停车",
+  "gui.slcatcityfacilities.models_hint": "点击预览，切换外观"
 }

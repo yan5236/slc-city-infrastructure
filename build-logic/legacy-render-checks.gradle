@@ -6,6 +6,7 @@ ext.adaptLegacyRenderChecks = { File folder ->
     def base = new File(folder, 'top/nanhaiblog/slcatcityfacilities/client')
     ['ControlClientTests.java', 'FolderBrowserClientTests.java', 'ModernScreenCaptures.java'].each { name ->
         def source = new File(sourceRoot, 'src/clientTest/java/top/nanhaiblog/slcatcityfacilities/client/' + name).getText('UTF-8').replace('\r\n', '\n')
+        source = source.replace('        RecognizerClientChecks.verify();', '')
         source = source.replaceAll(/(?m)^import net\.minecraft\.client\.renderer\.(SubmitNodeCollector|SubmitNodeStorage|state.CameraRenderState);\n/, '')
             .replace('import com.mojang.blaze3d.vertex.ByteBufferBuilder;', '')
             .replace('net.minecraft.client.renderer.rendertype.RenderType', 'net.minecraft.client.renderer.RenderType')

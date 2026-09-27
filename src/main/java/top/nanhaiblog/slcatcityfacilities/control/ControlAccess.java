@@ -12,10 +12,10 @@ import top.nanhaiblog.slcatcityfacilities.registry.TrafficItems;
 public final class ControlAccess {
     /** 纯工具类不保存玩家或世界。 */
     private ControlAccess() {}
-    /** 将上半柜门命中位置归一到保存数据的下半柜体。 */
+    /** 将控制柜或识别器的上半部命中归一到保存数据的下半部。 */
     public static BlockPos base(Level level, BlockPos pos) {
         var state = level.getBlockState(pos);
-        return state.getBlock() instanceof ControllerBlock && state.getValue(ControllerBlock.HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
+        return (state.getBlock() instanceof ControllerBlock || state.getBlock() instanceof top.nanhaiblog.slcatcityfacilities.recognizer.RecognizerBlock) && state.getValue(ControllerBlock.HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
     }
     /** 检查建造、领地交互、区块和距离；连接操作允许已选端点离开手臂距离。 */
     public static boolean allowed(ServerPlayer player, BlockPos pos, boolean near) {

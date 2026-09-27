@@ -31,6 +31,7 @@ public final class ControlClientTests {
     /** 复用已加载客户端检查信号与道闸实际顶点缓冲，不启动额外游戏世界。 */
     public static void verify(Minecraft minecraft) {
         BarrierClientChecks.verify();
+        RecognizerClientChecks.verify();
         geometry();
         pedestrianGeometry();
         screens();

@@ -419,11 +419,11 @@
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
-      "sha256": "f0c8caaaae3bfeafa3f9a2d0a67f8a2147a114afc1c85f540bd06b5511704507"
+      "sha256": "d18db0f30e943280b5b52967cb38e94a834722027d22d57cf4d0618fd760a1b3"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
-      "sha256": "6fef5123f2af51c769776eba695ce8f920f7bc41c951a7b81aa1e8965abc1bd5"
+      "sha256": "7c9ac958b8d1ad0e476920522780515b3ef9104bc003fe7a9a210f01194c8f6e"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/models/block/arm_segment.json",
@@ -21559,7 +21559,7 @@
     },
     {
       "path": "src/main/resources/data/minecraft/tags/block/mineable/pickaxe.json",
-      "sha256": "98288ead2ca8a603dd8184d563bafc9a14cf1e89b64c9bea504769e254a0f579"
+      "sha256": "020740ea94e9eb2bf7c8b567c4df6cef773eda0389490e180540e1375a0e31ea"
     },
     {
       "path": "src/main/resources/data/slcatcityfacilities/loot_table/blocks/arm_segment.json",
@@ -21932,6 +21932,106 @@
     {
       "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_rod_3_1_mirrored.json",
       "sha256": "db3134473779cb23fd40577df42e8e11b853b30f05b4658a4b3cb0af53b8a0f7"
+    },
+    {
+      "path": "models/recognizers/车牌识别器.bbmodel",
+      "sha256": "cffa7b77f296760075bdfcd6b5db3cd053dbab9d0f5d76a55b161daad7aad303"
+    },
+    {
+      "path": "models/recognizers/车牌识别器_香槟金窄柱式.bbmodel",
+      "sha256": "5c1c01d9430db39e6bd2bd823cf5f65a6b08a688ed3a3a37ae9a224eee90c278"
+    },
+    {
+      "path": "models/recognizers/车牌识别器_黑色立杆式.bbmodel",
+      "sha256": "e8bab932b8086d39681091809da040da07c29c66731f9596551de78e8ca8e928"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/blockstates/license_plate_recognizer.json",
+      "sha256": "542397a175818506c0fca0d03150be0d0cac496795ccf64cd46f1d94df3cd4cc"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/items/angle_rotator.json",
+      "sha256": "a334af351f1732914f384e059b3a9df9394e11f08bf9f8cdfd5a37b31bffca61"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/items/license_plate_recognizer.json",
+      "sha256": "5cbb23c95192548d517cc456c8a017c95a69ea3bc7c7920784263e19e913dcba"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/items/model_transformer.json",
+      "sha256": "d844d18e21aaa59886f84093cca2e1d52f4765f12ea1319aa5be4fceb34b7983"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/license_plate_recognizer.json",
+      "sha256": "734e5e263811e958c9a6b0d788a41eb41ca59725a28583afe3d8302edeed4a1c"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/item/angle_rotator.json",
+      "sha256": "d76c82d13556b3d1ca02fb158e0f69a46e545e9ffec17d329141cb90e33534f6"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/item/license_plate_recognizer.json",
+      "sha256": "52bec34dc2b4fa2805787ac46abf070892480484c387209cc2edf7cd582027b6"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/item/license_plate_recognizer_gold.json",
+      "sha256": "5286f00fd5c0017208b1528bdd80bbfb42b4f55176a0eeb0a4d46bc8ba56e7ed"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/item/license_plate_recognizer_post.json",
+      "sha256": "9c21aebf6ba5bce04aa447b9b4079008ad18780b89d9c059d8e168d527c302c0"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/item/model_transformer.json",
+      "sha256": "4e01d7b0e3ebe830c8defb41f76f7a36a1f6094a000a76ee82b63e08169ccbf3"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/recognizers/license_plate_recognizer.json",
+      "sha256": "15e4fe6026ab9f32618292a7685a474ec63c1ae9e1a7952f05dfa7f1a437649b"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/recognizers/license_plate_recognizer_gold.json",
+      "sha256": "8f5a65a90f12df1bce27eaadf3a2f99d97315102011eb4f4d56d9bc2fb3d4e4d"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/recognizers/license_plate_recognizer_post.json",
+      "sha256": "60fb21c77b67116ee3f632d76cb72708599af2437b934416f27b51a72db336b3"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/textures/block/license_plate_recognizer.png",
+      "sha256": "b702c213488c784daa8c301a6c97b9c4243151cf27e09b50ee7b4a43463125fe"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/textures/block/license_plate_recognizer_gold.png",
+      "sha256": "12cf182caa026204e4db5d583d0543e376d4b193fd88b097bb456b2309e28d90"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/textures/block/license_plate_recognizer_post.png",
+      "sha256": "dceefab66df76d1ce17d1daacb2a98e0d899c3373e2e78b3b79b520de1f70148"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/textures/item/angle_rotator.png",
+      "sha256": "b5ebdbcb5325bfbbe03a8a8ec9780a146eb1274f6e30d525564233604cd0fc22"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/textures/item/model_transformer.png",
+      "sha256": "dcf39d76ec2e9361f6a75d39fb27b630f68e8f6a78c81748fc9726da1886c6ae"
+    },
+    {
+      "path": "src/main/resources/data/slcatcityfacilities/loot_table/blocks/license_plate_recognizer.json",
+      "sha256": "b532850133cbc75589b514984c02e23c23383e588bb6c0938f21446fda2b3556"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/textures/gui/models/license_plate_recognizer.png",
+      "sha256": "ba590758e085f2b174a01373f7fc9e10a050807918c7c8cee9c8a52d0f3ace68"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/textures/gui/models/license_plate_recognizer_gold.png",
+      "sha256": "6e98ec742efa4bdfaf0c5d335ff2d196c9a1a89fef481578f35e2dac56cd5ce6"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/textures/gui/models/license_plate_recognizer_post.png",
+      "sha256": "1db41d3754ff4a425d4bed07f915b88df5cc064e200859ee5bb31a5e4f905cd7"
     }
   ],
   "barrier_update": {
@@ -21992,5 +22092,9 @@
       "src/main/resources/assets/slcatcityfacilities/models/block/barrier_rod_3_0_mirrored.json",
       "src/main/resources/assets/slcatcityfacilities/models/block/barrier_rod_3_1_mirrored.json"
     ]
+  },
+  "recognizer_update": {
+    "date": "2026-09-27",
+    "description": "Three decorative recognizer models with original P/lamp headers, status-colored full-bright lamps, localized screen bodies, complete item screen textures, angle rotator and generic model transformer. Original source textures retained."
   }
 }

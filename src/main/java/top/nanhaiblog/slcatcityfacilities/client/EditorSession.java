@@ -39,6 +39,7 @@ public final class EditorSession {
             if (response.action().equals("catalogChanged")) { screen.catalogChanged(); return; }
             screen.session.accept(response);
         }
+        if (minecraft.screen instanceof ModelVariantScreen screen && screen.session.token.equals(response.session())) screen.session.accept(response);
     }
     /** 注册请求回调，失败时保留草稿并结束忙碌状态。 */
     public UUID request(String action, JsonObject data, Consumer<JsonObject> success) {
@@ -55,9 +56,10 @@ public final class EditorSession {
         if (response.action().equals("error")) { error = data.get("error").getAsString(); busy = false; return; }
         callback.accept(data);
     }
-    /** 根据设备种类打开页面，长方案逐块读取且核对摘要。 */
+    /** 根据设备种类打开信号或通用模型页面，长方案逐块读取且核对摘要。 */
     public void load() {
         if (device.get("kind").getAsString().equals("signal")) { Minecraft.getInstance().setScreen(new SignalScreen(this)); return; }
+        if (device.get("kind").getAsString().equals("model")) { Minecraft.getInstance().setScreen(new ModelVariantScreen(this)); return; }
         busy = true; download(new ByteArrayOutputStream());
     }
     /** 每次仅请求一块，避免大方案把客户端消息队列一次填满。 */

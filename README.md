@@ -10,6 +10,8 @@ SLCat City Facilities (`slcat 的城市设施`) puts the hardware of a Chinese r
 
 **Modular barrier gates:** place a motor, then build its arm from individual rod blocks. The same motor automatically supports straight arms or a player-positioned folding joint. Extend either side of the joint; only a continuous connected chain moves. Right-click to raise/lower with animated collision and anti-pinch handling, then edit the rods again once lowered. See [barrier details](docs/BARRIERS.md).
 
+**License plate recognizer** — Three selectable models with localized displays. Use the Angle Rotator for 5° steps (Shift reverses direction), or the Model Transformer to choose a model. Decorative only; no barrier linkage. See [recognizer details](docs/RECOGNIZERS.md).
+
 ## What is in the box
 
 **Signal hardware** — pole base, pole and arm segments, a top cap, thin pedestrian poles, and a double-signal pole that mounts two heads on a single block centre.

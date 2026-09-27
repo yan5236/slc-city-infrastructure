@@ -270,3 +270,43 @@ IDEA Problems 面板的独有检查原文未直接取得，因此不声明 IDE �
 客户端 `.local/barrier-front-client.log` 的 656 个实际渲染姿态通过：以主机原始正面为独立基准检查反向杆顶点与静态碰撞位置，保留连杆轴座、UV、法线、光照和碰撞覆盖断言。`.local/barrier-front-build.log` 八目标 `check` 及 NeoForge 1.21.11 `build` 全部通过（4m 52s）。`verify_artifacts.py 1.21.11-neoforge` 确认 5401 项制作源/资源哈希一致，发布包不含测试入口。
 
 新版交付 JAR：`versions/1.21.11-neoforge/build/libs/slcatcityfacilities-1.21.11-neoforge-1.0.0.jar`，3068790 字节，SHA-256 `74a83acec430aa4182b3bcf7352fb847263edc8efc82c5fe4d9deec6f9e386f2`。本次修改的 Java/Python 文件均少于 500 行，差异空白检查通过。未执行玩家存档现场人工截图复验及其他版本客户端运行；本轮修复保留为未提交更改。
+
+## 2026-09-27 车牌识别器与图片模型选择器
+
+先将已有道闸修复提交为 `53a2cce`，再新增本节功能。识别器使用三份原始模型，提供 5° 双向旋转、三种装饰状态、动态中英文屏幕和通用模型切换契约；不接入道闸或红石。用户补充界面要求后，选择页改为独立图片画廊，显示三款模型预览与名称，整张卡片可点击，保留原生键盘和旁白入口。
+
+已执行：
+
+- `.local/recognizer-game-final.log`：完整 11 项 GameTest 通过，覆盖已有信号与道闸回归，以及识别器放置、工具旋转、状态切换、型号请求、非法索引/小数/过期修订、身份替换、存储恢复和拆除。图库完成后 `.local/recognizer-gallery-game.log` 再次通过识别器与默认检查 2 项，新增核对预览快照。
+- `.local/recognizer-gallery-clients.log`：NeoForge 1.21.11 英文及 Fabric 1.21.11 中文真实客户端通过；每端识别器 648 种姿态检查模型顶点、UV、碰撞包络及动态文本，已有道闸 656 姿态回归通过。两个客户端各生成四张 GUI 截图，人工查看 `modern-3.png` 确认三张图片卡片及名称正常；小窗口 320×240 控件边界断言通过。
+- `tools/verify_recognizers.py`：源模型转换、纹理、空白屏幕 UV、多语言与工具资源检查通过。
+
+未验证：玩家存档现场模型观感、真实 TCP 多人操作、区块卸载重载与大规模同屏性能；其他六个目标没有运行实际客户端。GameTest 使用已有会话入口验证服务端选择请求，不能替代模型工具的真实联网往返验收。
+
+Fabric 发布打包在默认目录及独立输出目录均遇到 ZIP/JAR 写入错误（`.local/recognizer-build.log`、`.local/recognizer-release.log`），本轮不交付或声称完成 Fabric 发布包。运行成功的 Fabric 中文客户端不等同于打包成功。
+
+最终发布检查：`.local/recognizer-gallery-final.log` 的八目标 `check` 与 NeoForge 1.21.11 普通 `build` 全部通过（77 项任务，4m 21s）。`verify_resources.py` 核对 20 方块、22 物品、26457 变体及 5261 模型通过；`verify_artifacts.py 1.21.11-neoforge` 核对 5426 项制作源/资源哈希、113 个业务类和测试入口排除通过。JAR SHA-256：`91591f232a3f6ed8ba0cea99d3eaab00d7d6c1925100617a91077ec4605cd6a5`。新增运行时 Java 文件均少于 500 行，`git diff --check` 通过。新功能保留为未提交更改。
+
+
+## 识别器 P 标与指示灯修复（2026-09-27）
+
+原导入器将整个屏幕正面改为空白 UV，清除了原 P 标和灯；动态渲染又将 P 作为第一行居中绘制。现仅清空正文，按源 UV 保留一体式和立杆式的图标头部，并跳过这两款的动态 P；物品恢复完整屏幕贴图。源模型与 PNG 未修改，灯保持源素材颜色。
+
+- `tools/verify_recognizers.py`：新增头部几何、原 UV、正文接缝与物品屏幕断言；修复前资源失败，重新导入后通过。
+- `.local/recognizer-header-client.log`：NeoForge 1.21.11 英文真实客户端通过识别器 648 姿态、道闸 656 姿态及已有 26276 状态检查。检查原生顶点缓冲、四／五行动态文字数量及禁止重复动态 P。
+- `tools/verify_resources.py`：20 方块、22 物品、26457 变体、5261 模型通过。
+- `.local/recognizer-header-build.log`：NeoForge 1.21.11 普通 `build` 通过；`tools/verify_artifacts.py 1.21.11-neoforge` 核对 5426 项源资源、113 个业务类及无测试入口通过。
+
+未验证：本次未进入玩家存档进行现场视觉验收，未重跑其他七个目标的实际客户端。客户端 GUI 截图不作为世界中识别器外观的截图证据。
+
+
+## 识别器灯色随状态切换（2026-09-27）
+
+上一节只恢复静态灯贴图，未实现灯色变化。本次从源 PNG 提取一体式方灯与立杆式圆灯的行轮廓，生成独立可染色灯面，复用现有满亮、无方向光且启用深度测试的渲染层。灯与文字共用待识别黄、通行绿、禁止红的映射，状态仍由原实体右键循环及同步路径提供；源 PNG、P 标与机身不改色。
+
+- `tools/verify_recognizers.py`：方灯位置和 17 行轮廓、圆灯位置和 28 行轮廓、近白采样、深度偏移、原贴图与物品 UV 均通过。
+- `.local/recognizer-lamp-client.log`：NeoForge 1.21.11 实际客户端 648 姿态通过，逐顶点断言灯面三态 RGBA、满亮度、无方向光材质以及机身环境光；既有 656 道闸姿态和 26276 方块状态回归通过。
+- `.local/recognizer-lamp-build.log`：NeoForge 1.21.11 普通构建和 Fabric 1.20.1 旧渲染接口编译通过。
+- `tools/verify_artifacts.py 1.21.11-neoforge`：5426 项源资源、113 个业务类及测试入口排除通过。
+
+未验证：本轮未在玩家存档中目视检查，也未执行真实多人同步往返；其余目标未运行实际客户端。

@@ -15,7 +15,7 @@ import top.nanhaiblog.slcatcityfacilities.control.TimingPlan;
 /** 测试客户端用实际渲染管线截图三种页面；数据为固定夹具，不作为联机操作证据。 */
 @EventBusSubscriber(modid = SLCatCityFacilities.MODID, value = Dist.CLIENT)
 public final class ModernScreenCaptures {
-    private static final List<ModernScreen> screens = new ArrayList<>();
+    private static final List<net.minecraft.client.gui.screens.Screen> screens = new ArrayList<>();
     private static int index, frames, resizeAttempts;
     private static boolean saving;
     private static volatile boolean saved;
@@ -44,6 +44,14 @@ public final class ModernScreenCaptures {
         for (int i = 1; i <= 12; i++) rows.add(EditorSession.object("id", UUID.randomUUID(), "name", "测试灯组 " + i,
                 "displayName", "未分类 / 测试灯组 " + i, "revision", 0, "categoryId", new UUID(0, 0)));
         screens.add(catalog);
+        var models = EditorSession.object("pos",0L,"kind","model","model",0,"revision",0);
+        var modelNames = new com.google.gson.JsonArray();
+        for (String name : List.of("integrated","post","gold")) modelNames.add("model.slcatcityfacilities.recognizer." + name);
+        models.add("models",modelNames);
+        var previews = new com.google.gson.JsonArray();
+        for (String suffix : List.of("","_post","_gold")) previews.add("slcatcityfacilities:textures/gui/models/license_plate_recognizer" + suffix + ".png");
+        models.add("previews",previews);
+        screens.add(new ModelVariantScreen(new EditorSession(UUID.randomUUID(), models)));
         var minecraft = Minecraft.getInstance();
         minecraft.options.guiScale().set(4);
         org.lwjgl.glfw.GLFW.glfwSetWindowSize(minecraft.getWindow().handle(), 1920, 1017);
