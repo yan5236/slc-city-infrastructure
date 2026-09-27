@@ -331,3 +331,24 @@ Fabric 发布打包在默认目录及独立输出目录均遇到 ZIP/JAR 写入�
 - **Fabric 发布包未完成**：`.local/parking-fabric-release.log` 的普通构建再次在 `:1.21.11-fabric:remapJar` 失败，错误为目标 JAR `can't be written`，与装饰基线阶段的问题一致。本轮不交付 Fabric 发布 JAR，不以源码编译、客户端运行或联机通过替代包验证。
 
 证据边界：联机脚本使用真实进程与生产网络通道自动操作，不代表人工鼠标完成所有游戏流程。游戏断言使用隔离测试世界；未验证玩家原有存档现场、任意规模性能、全部原版载具逐种骑乘交互，或所有六个其他目标的真实客户端。旧设备读取沿用原字段，新增停车字段缺失使用默认值；旧模组命名空间迁移不属于本功能。
+
+
+## 停车识别器默认显示与连接交互修复（2026-09-27）
+
+修复前联动实现已独立提交为 `92e1cd3`。默认待机顶部灯改红色，正文按参考图采用红、绿、绿、红（时间、车牌识别、减速慢行、一车一杆）；允许、拒绝、等待正文保留红绿搭配。完整未修改的旧默认模板自动迁移，任何自定义模板均保留。
+
+连接成功按道闸或停车场服务器显示反馈。持连接仪时通过既有原生连线材质显示两个连接端点，连线不跟随识别器模型旋转。主机统一交互入口让出主副手连接仪，上下机箱无需潜行且不会误触升降。
+
+- `.local/parking-fix-client.log`：NeoForge 1.21.11 真实客户端通过 864 组识别器姿态，逐顶点检查红绿灯色、四行混排及两条连线的固定世界端点；既有信号灯连线、656 道闸姿态、26276 方块状态和小窗口控件检查通过。
+- `.local/parking-fix-game-native.log`：NeoForge 停车 GameTest 通过，新增主副手、上下机箱生产 `ServerPlayerGameMode.useItemOn` 路径验证。
+- Fabric 原生交互复现了原生进度检查以邻格坐标查询主机碰撞时读取上半机箱动画状态的异常（`.local/parking-fix-fabric-diagnostic.log`）。主机碰撞查询补充实体类型检查后，`.local/parking-fix-fabric-focused.log` 中停车 GameTest 通过。
+- `tools/verify_resources.py`：21 方块、24 物品、26465 方块变体、5263 模型通过。
+
+本轮使用隔离测试世界和真实渲染缓冲；未在玩家存档中进行人工鼠标及目视验收，未重新验证多人网络或 Fabric 发布包。
+
+- `.local/parking-fix-fabric-regression.log`：修复后 Fabric 1.21.11 全部 12 项 GameTest 通过，包含 80 组原生物品拼装道闸链。
+- `.local/parking-fix-game-regression.log`：NeoForge 1.21.11 全套 12 项中 11 项通过（含停车及 80 组道闸链），信号灯 `signal_mount` 射线被石块命中而失败；该项使用相同代码单独运行后通过（`.local/parking-fix-mount-isolated.log`）。不把此轮全套描述为一次全部通过；未修改无关信号灯放置代码。
+
+- `.local/parking-fix-current-build.log`：NeoForge 1.21.11 普通 `build` 与 Fabric 1.21.11 `check` 通过。`tools/verify_artifacts.py 1.21.11-neoforge` 核对 5432 项资源、132 个业务类及测试入口排除通过；语言资源清单仅更新本次新增的两条设备连接提示。
+
+- `.local/parking-fix-compat.log`：其余六目标 `check` 通过，合计八目标编译与规则检查完成；停车规则覆盖默认四态混排、完整旧默认迁移、自定义模板不变。最终 `git diff --check` 通过。

@@ -66,7 +66,7 @@ public final class BarrierBlock extends Block implements EntityBlock {
     /** 机箱实体保存杆链与联动状态，动画步数保存在方块状态。 */
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new BarrierEntity(pos, state); }
-    /** 当前格返回真实模型裁切形状，远端碰撞由对应占位格独立查询。 */
+    /** 返回主机真实裁切形状；原生进度检查可能以邻格坐标查询旧状态，仅匹配主机实体时读取动画碰撞。 */
     //? if <=1.20.4 {
     /*// 旧版原生入口仍要求覆写，调用者通过 BlockState 分派。
     @SuppressWarnings("deprecation")
@@ -74,7 +74,7 @@ public final class BarrierBlock extends Block implements EntityBlock {
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         var base = cabinet(false, state.getValue(FacilityBlock.FACING));
-        return level.getBlockEntity(pos) instanceof BarrierEntity gate
+        return level.getBlockEntity(pos) instanceof BarrierEntity gate && gate.getBlockState().getBlock() instanceof BarrierBlock
                 ? net.minecraft.world.phys.shapes.Shapes.or(base, gate.shapes().getOrDefault(BlockPos.ZERO, net.minecraft.world.phys.shapes.Shapes.empty())) : base;
     }
     /** 原生右键入口只允许有编辑权限的玩家操作，潜行时让出交互。 */
@@ -89,8 +89,10 @@ public final class BarrierBlock extends Block implements EntityBlock {
     *///?}
         return toggle(state, level, pos, player);
     }
-    /** 机箱上下部共用服务端切换入口；途中反向沿当前姿态连续运动。 */
+    /** 机箱上下部共用切换入口；持连接仪时让出物品交互，避免连接操作触发升降。 */
     public InteractionResult toggle(BlockState state, Level level, BlockPos pos, Player player) {
+        if (player.getMainHandItem().getItem() instanceof top.nanhaiblog.slcatcityfacilities.item.SignalLinkerItem
+                || player.getOffhandItem().getItem() instanceof top.nanhaiblog.slcatcityfacilities.item.SignalLinkerItem) return InteractionResult.PASS;
         if (player.isShiftKeyDown() || !player.mayBuild() || !level.mayInteract(player, pos)) return InteractionResult.PASS;
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof BarrierEntity gate) {
             if (!gate.traffic.readers.isEmpty()) return InteractionResult.FAIL;

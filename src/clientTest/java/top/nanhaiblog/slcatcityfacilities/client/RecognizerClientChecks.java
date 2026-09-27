@@ -14,16 +14,18 @@ import net.minecraft.util.FormattedCharSequence;
 public final class RecognizerClientChecks {
     /** 检查入口无需实例。 */
     private RecognizerClientChecks() {}
-    /** 执行三款生产渲染，核对三态灯色、灯面亮度、文字数量与边界及最小窗口下的型号按钮。 */
+    /** 执行三款生产渲染，核对四态灯色、灯面亮度、文字数量与边界及最小窗口下的型号按钮。 */
     public static void verify() {
         var renderer = new RecognizerRenderer(null);
         for (int model=0;model<3;model++) for (int angle=0;angle<72;angle++) for (int status=0;status<4;status++) {
             var state = renderer.createRenderState(); state.model=model; state.rotation=-angle*5; state.status=status; state.light=0x00B00090;
             var templates=new top.nanhaiblog.slcatcityfacilities.parking.ParkingText();
             for(int row=0;row<4;row++){state.lines[row]=templates.line(status,row,java.util.Map.of("时间","12:34:56","车牌","粤B16888","车辆类型","常驻车","余位","12","原因","车位已满"));state.colors[row]=templates.color(status,row);}
+            state.origin=new net.minecraft.core.BlockPos(10,20,30);
+            state.gate=state.origin.offset(5,2,3);state.server=state.origin.offset(-4,1,6);
             var collector = new Collector(model, status);
             renderer.submit(state,new PoseStack(),collector,new CameraRenderState());
-            if (collector.batches!=(model==2 ? 1 : 2) || collector.lines!=4) throw new AssertionError("Recognizer geometry, lamp or text missing");
+            if (collector.batches!=(model==2 ? 1 : 2) || collector.lines!=4 || collector.links!=2) throw new AssertionError("Recognizer geometry, lamp or text missing");
         }
         var screen = new ModelVariantScreen(new EditorSession(java.util.UUID.randomUUID(), snapshot()));
         screen.init(320,240);
@@ -47,11 +49,14 @@ public final class RecognizerClientChecks {
     /** 捕获实际生产渲染提交，不重写被测的模型变换算法。 */
     private static final class Collector extends SubmitNodeStorage {
         private final int model, status;
-        private int batches, lines;
+        private int batches, lines, links;
         /** 保存型号与预期状态，独立核对生产提交的顶点颜色。 */
         Collector(int model, int status) { this.model=model; this.status=status; }
-        /** 使用真实缓冲校验机身环境光，以及独立灯面批次的三态 RGB、满亮度与无方向光材质。 */
+        /** 使用真实缓冲校验机身环境光，以及独立灯面批次的四态 RGB、满亮度与无方向光材质。 */
         @Override public void submitCustomGeometry(PoseStack poses, RenderType type, SubmitNodeCollector.CustomGeometryRenderer render) {
+            if(type==net.minecraft.client.renderer.rendertype.RenderTypes.lines()) {
+                verifyLink(poses,type,render);return;
+            }
             batches++;
             try (var allocator=new ByteBufferBuilder(65536)) {
                 var buffer=new BufferBuilder(allocator,type.mode(),type.format()); render.render(poses.last(),buffer);
@@ -70,7 +75,7 @@ public final class RecognizerClientChecks {
                         if (!Float.isFinite(x+y+z) || x<3/16F || x>13/16F || z<3/16F || z>13/16F || y<0 || y>2)
                             throw new AssertionError("Model outside two-block collision envelope");
                         if (bytes.getInt(at+light)!=(lamp ? 0xF000F0 : 0x00B00090)) throw new AssertionError("Incorrect lamp/cabinet lighting");
-                        int expected=lamp ? new int[]{0xFFFFCC55,0xFF55FF88,0xFFFF5555,0xFFFFCC55}[status] : 0xFFFFFFFF;
+                        int expected=lamp ? new int[]{0xFFFF5555,0xFF55FF88,0xFFFF5555,0xFFFF5555}[status] : 0xFFFFFFFF;
                         for (int k=0;k<4;k++) {
                             int shift=k==3 ? 24 : 16-k*8;
                             if (Byte.toUnsignedInt(bytes.get(at+color+k))!=((expected>>>shift)&255)) throw new AssertionError("Lamp color does not match status "+status);
@@ -80,8 +85,27 @@ public final class RecognizerClientChecks {
                 }
             }
         }
+        /** 实际线缓冲必须连向主机与服务器，角度变化不得旋转世界端点。 */
+        private void verifyLink(PoseStack poses,RenderType type,SubmitNodeCollector.CustomGeometryRenderer render) {
+            float[] end=links++==0?new float[]{5.5F,2.9F,3.5F}:new float[]{-3.5F,1.9F,6.5F};
+            try(var allocator=new ByteBufferBuilder(4096)) {
+                var buffer=new BufferBuilder(allocator,type.mode(),type.format());render.render(poses.last(),buffer);
+                try(var mesh=buffer.buildOrThrow()) {
+                    var bytes=mesh.vertexBuffer().order(ByteOrder.nativeOrder());int stride=type.format().getVertexSize();
+                    int offset=type.format().getOffset(VertexFormatElement.POSITION),count=mesh.drawState().vertexCount();
+                    if(count<2)throw new AssertionError("Connection vertices missing");
+                    for(int axis=0;axis<3;axis++) {
+                        if(Math.abs(bytes.getFloat(offset+axis*4)-new float[]{.5F,.9F,.5F}[axis])>.0001F
+                                || Math.abs(bytes.getFloat((count-1)*stride+offset+axis*4)-end[axis])>.0001F)
+                            throw new AssertionError("Parking link endpoints rotated or misplaced");
+                    }
+                }
+            }
+        }
         /** 检查翻译与字体边界；含贴图 P 的型号禁止重复提交居中的 P，所有文字启用深度测试。 */
         @Override public void submitText(PoseStack poses,float x,float y,FormattedCharSequence text,boolean shadow,Font.DisplayMode mode,int light,int color,int background,int outline) {
+            int expected=(lines==0 || lines==3 || (status==2 && lines==2))?0xFFFF5555:0xFF55FF88;
+            if(color!=expected)throw new AssertionError("Default text must retain mixed red/green rows");
             lines++;
             StringBuilder value=new StringBuilder(); text.accept((index,style,point)->{value.appendCodePoint(point);return true;});
             if (model!=2 && value.toString().equals("P")) throw new AssertionError("Parking icon must come from the original header texture");

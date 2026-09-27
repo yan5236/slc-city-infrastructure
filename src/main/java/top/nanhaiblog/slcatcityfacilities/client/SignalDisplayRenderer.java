@@ -181,9 +181,14 @@ public final class SignalDisplayRenderer implements BlockEntityRenderer<SignalEn
         float dx = state.controller.getX() - state.blockPos.getX() + 0.5F;
         float dy = state.controller.getY() - state.blockPos.getY() + 0.9F;
         float dz = state.controller.getZ() - state.blockPos.getZ() + 0.5F;
-        Vector3f direction = new Vector3f(dx - x, dy - 0.5F, dz - z).normalize();
+        submitLink(poses, collector, x, .5F, z, dx, dy, dz);
+    }
+    /** 复用原生连线材质绘制两个局部世界端点；供信号灯和停车识别器共享，不旋转端点。 */
+    static void submitLink(PoseStack poses, SignalGeometrySink collector, float x, float y, float z, float dx, float dy, float dz) {
+        if(x==dx && y==dy && z==dz)return;
+        Vector3f direction = new Vector3f(dx - x, dy - y, dz - z).normalize();
         collector.submitCustomGeometry(poses, RenderTypes.lines(), (pose, consumer) -> {
-            lineVertex(pose, consumer, x, 0.5F, z, direction);
+            lineVertex(pose, consumer, x, y, z, direction);
             lineVertex(pose, consumer, dx, dy, dz, direction);
         });
     }

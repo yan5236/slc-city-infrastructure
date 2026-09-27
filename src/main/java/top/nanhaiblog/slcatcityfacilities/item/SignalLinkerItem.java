@@ -15,7 +15,7 @@ import top.nanhaiblog.slcatcityfacilities.control.SignalEntity;
 public final class SignalLinkerItem extends Item {
     /** 每件连接仪独立保存选择，禁止堆叠导致选点混淆。 */
     public SignalLinkerItem(Properties properties) { super(properties.stacksTo(1)); }
-    /** 服务端验证双端权限、维度、实体身份与一百二十八格连接距离。 */
+    /** 验证双端权限、维度、身份与连接距离；停车设备按目标类型反馈，信号灯保留灯组提示。 */
     @Override
     public InteractionResult useOn(UseOnContext context) {
         if (!(context.getPlayer() instanceof ServerPlayer player)) return InteractionResult.SUCCESS;
@@ -47,7 +47,7 @@ public final class SignalLinkerItem extends Item {
                 if(top.nanhaiblog.slcatcityfacilities.parking.ParkingLinks.connect(other,entity)) {
                     var parking=((top.nanhaiblog.slcatcityfacilities.recognizer.RecognizerEntity)other).parking;
                     boolean linked=entity instanceof top.nanhaiblog.slcatcityfacilities.parking.ParkingServerEntity?parking.server!=null:parking.gate!=null;
-                    message(player,linked?"linked":"unlinked");return InteractionResult.SUCCESS;
+                    message(player,linked?(entity instanceof top.nanhaiblog.slcatcityfacilities.parking.ParkingServerEntity?"parking_server_linked":"barrier_linked"):"unlinked");return InteractionResult.SUCCESS;
                 }
             } catch(IllegalArgumentException invalid) {player.displayClientMessage(Component.translatable(invalid.getMessage()),true);return InteractionResult.FAIL;}
             SignalEntity signal = entity instanceof SignalEntity value ? value : other instanceof SignalEntity value ? value : null;

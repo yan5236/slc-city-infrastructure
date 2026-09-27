@@ -419,11 +419,11 @@
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
-      "sha256": "2a4ce49eabe688d75adcb01a3723f04d910b85f9483ff317c993499d1e6e5ce5"
+      "sha256": "820a08412dca062db21b3fba3a0e86b90687096e971eab999013fdcd6530f555"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
-      "sha256": "4d8c9308cdbe477ee952a5c73246b31e3d91e5e730ce554e4e064ebd1be27729"
+      "sha256": "7a005598eedb7624904349cac67d5088875b9c50854a86fefa81cd4ce7014f5b"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/models/block/arm_segment.json",

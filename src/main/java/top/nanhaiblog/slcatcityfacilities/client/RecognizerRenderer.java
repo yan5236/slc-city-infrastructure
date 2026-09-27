@@ -38,6 +38,7 @@ public final class RecognizerRenderer implements BlockEntityRenderer<RecognizerE
     /*public static final class State {
     *///?}
         int model, status, light;
+        net.minecraft.core.BlockPos origin, gate, server;
         String[] lines=new String[4];
         int[] colors=new int[4];
         float rotation;
@@ -48,9 +49,14 @@ public final class RecognizerRenderer implements BlockEntityRenderer<RecognizerE
     //? if >=1.21.11
     @Override
     public State createRenderState() { return new State(); }
-    /** 复制同步后的型号、状态及五度角度，与默认放置的四向朝向叠加。 */
+    /** 复制外观和显示文本；主副手持连接仪时保存已同步端点，连线不随模型旋转。 */
     private void extract(RecognizerEntity device, State state) {
         state.model = device.modelIndex(); state.status = device.status();
+        state.origin=device.getBlockPos();
+        var player=net.minecraft.client.Minecraft.getInstance().player;
+        boolean links=player!=null && (player.getMainHandItem().getItem() instanceof top.nanhaiblog.slcatcityfacilities.item.SignalLinkerItem
+                || player.getOffhandItem().getItem() instanceof top.nanhaiblog.slcatcityfacilities.item.SignalLinkerItem);
+        state.gate=links?device.parking.gate:null; state.server=links?device.parking.server:null;
         var values=device.parking.values();
         for(int i=0;i<4;i++){state.lines[i]=device.parking.text.line(state.status,i,values);state.colors[i]=device.parking.text.color(state.status,i);}
         state.rotation = 180 - device.getBlockState().getValue(FacilityBlock.FACING).toYRot() - device.angleDegrees();
@@ -76,8 +82,11 @@ public final class RecognizerRenderer implements BlockEntityRenderer<RecognizerE
                 net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, 0xF000F0));
     }
     *///?}
-    /** 共用旋转提交机身与灯面；机身受环境光影响，原轮廓灯面按同步状态满亮染色。 */
+    /** 先提交固定世界端点连线，再旋转机身与灯面；灯面按运行状态满亮染色。 */
     private static void draw(State state, PoseStack poses, SignalGeometrySink sink) {
+        for(var endpoint:new net.minecraft.core.BlockPos[]{state.gate,state.server}) if(endpoint!=null)
+            SignalDisplayRenderer.submitLink(poses,sink,.5F,.9F,.5F,
+                    endpoint.getX()-state.origin.getX()+.5F,endpoint.getY()-state.origin.getY()+.9F,endpoint.getZ()-state.origin.getZ()+.5F);
         Mesh mesh = MESHES[state.model];
         poses.pushPose(); poses.translate(.5, 0, .5); poses.mulPose(Axis.YP.rotationDegrees(state.rotation));
         //? if >=26.1 {
@@ -97,9 +106,9 @@ public final class RecognizerRenderer implements BlockEntityRenderer<RecognizerE
         });
         poses.popPose();
     }
-    /** 将同步的待识别／通行／拒绝状态映射为黄／绿／红，供灯面和状态文字共用。 */
+    /** 顶部指示灯只有允许通行为绿，其余状态均为红；不限制正文逐行自定义颜色。 */
     private static int statusColor(int status) {
-        return status == 2 ? 0xFFFF5555 : status == 1 ? 0xFF55FF88 : 0xFFFFCC55;
+        return status == 1 ? 0xFF55FF88 : 0xFFFF5555;
     }
     /** 按本地语言绘制满亮、深度测试文字；已有贴图头部的型号跳过 P，保留原图标与灯的位置。 */
     private void text(State state, PoseStack poses, java.util.function.BiConsumer<net.minecraft.network.chat.Component, Integer> submit) {
@@ -133,6 +142,8 @@ public final class RecognizerRenderer implements BlockEntityRenderer<RecognizerE
     //?} else {
     /*public boolean shouldRenderOffScreen(RecognizerEntity device) { return true; }
     *///?}
+    /** 与连接仪的一百二十八格连接上限一致，不额外加载远端设备。 */
+    @Override public int getViewDistance() { return 128; }
     /** NeoForge 视锥边界覆盖两格整体，避免摄像头突然消失。 */
     //? if neoforge
     @Override

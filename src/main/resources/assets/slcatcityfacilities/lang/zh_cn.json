@@ -204,5 +204,7 @@
   "error.slcatcityfacilities.invalid_region": "区域或高度无效",
   "error.slcatcityfacilities.invalid_template": "文案、参数或颜色无效",
   "error.slcatcityfacilities.archive_conflict": "档案仍被占用或不可用；此服务器已建立独立空档案",
-  "error.slcatcityfacilities.parking_link": "连接冲突、道闸运行中或端点未加载"
+  "error.slcatcityfacilities.parking_link": "连接冲突、道闸运行中或端点未加载",
+  "message.slcatcityfacilities.barrier_linked": "已连接道闸主机",
+  "message.slcatcityfacilities.parking_server_linked": "已连接停车场服务器"
 }

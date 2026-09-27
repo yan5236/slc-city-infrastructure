@@ -62,7 +62,7 @@ public final class ParkingGameTests {
         var exit=reader(helper,root.offset(-2,0,4),true,root.offset(1,-1,3),root.offset(2,-1,5),root);
         top.nanhaiblog.slcatcityfacilities.parking.ParkingLinks.connect(entry,server);
         top.nanhaiblog.slcatcityfacilities.parking.ParkingLinks.connect(exit,server);
-        top.nanhaiblog.slcatcityfacilities.parking.ParkingLinks.connect(entry,gate);
+        verifyLinker(helper,entry,gate);
         top.nanhaiblog.slcatcityfacilities.parking.ParkingLinks.connect(exit,gate);
         var car=helper.spawn(net.minecraft.world.entity.EntityType.PIG,new BlockPos(5,3,2));car.setNoAi(true);car.setNoGravity(true);
         var other=helper.spawn(net.minecraft.world.entity.EntityType.PIG,new BlockPos(5,3,10));other.setNoAi(true);other.setNoGravity(true);
@@ -205,6 +205,26 @@ public final class ParkingGameTests {
         helper.assertTrue(drops.size()==1 && top.nanhaiblog.slcatcityfacilities.item.PlateConfiguratorItem.value(drops.get(0),"parkingArchive").equals(archive),"真实掉落携带档案标识");
         level.removeBlock(oldPos,false);helper.assertTrue(replacement.restore(archive)&&replacement.lot().present.containsKey("A"),"拆除原服务器后恢复在场记录");
     }
+    /** 原生玩家右键覆盖主机上下部、主副手与解除重连；无需潜行且不得启动闸杆。 */
+    private static void verifyLinker(GameTestHelper helper,top.nanhaiblog.slcatcityfacilities.recognizer.RecognizerEntity reader,BarrierEntity gate) {
+        var player=GameTestPlayers.create(helper);player.setGameMode(GameType.CREATIVE);
+        var level=helper.getLevel();var root=gate.getBlockPos();
+        ((BarrierBlock)gate.getBlockState().getBlock()).setPlacedBy(level,root,gate.getBlockState(),player,ItemStack.EMPTY);
+        for(var hand:InteractionHand.values())for(var target:java.util.List.of(root,root.above())) {
+            player.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);player.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+            var stack=new ItemStack(top.nanhaiblog.slcatcityfacilities.registry.TrafficItems.SIGNAL_LINKER.get());player.setItemInHand(hand,stack);
+            for(var pos:java.util.List.of(reader.getBlockPos(),target)) {
+                player.setPos(pos.getX()+.5,pos.getY(),pos.getZ()-1);
+                player.gameMode.useItemOn(player,level,stack,hand,new BlockHitResult(Vec3.atLowerCornerOf(pos).add(.5,.2,.25),Direction.NORTH,pos,false));
+            }
+            helper.assertTrue(!level.getBlockState(root).getValue(BarrierBlock.OPEN),"连接仪不能触发道闸升降");
+            helper.assertTrue(reader.parking.gate!=null && reader.parking.gate.equals(root) && gate.traffic.readers.containsKey(reader.getBlockPos()),"上下机箱主副手正常连接");
+            top.nanhaiblog.slcatcityfacilities.parking.ParkingLinks.connect(reader,gate);
+        }
+        top.nanhaiblog.slcatcityfacilities.parking.ParkingLinks.connect(reader,gate);
+        player.discard();
+    }
+
     /** 所有配置写入通过生产信封和会话校验，不直接调用被测修改方法。 */
     private static top.nanhaiblog.slcatcityfacilities.network.ConfigResponse request(net.minecraft.server.level.ServerPlayer player,
             top.nanhaiblog.slcatcityfacilities.network.ConfigSessions.Session session,String action,com.google.gson.JsonObject data) {

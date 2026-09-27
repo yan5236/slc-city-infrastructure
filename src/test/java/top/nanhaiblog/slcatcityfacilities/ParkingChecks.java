@@ -23,7 +23,20 @@ public final class ParkingChecks {
         for(int i=0;i<10020;i++)lot.log("B","denied_full","entry");check(lot.logs.size()==10000,"Log retention bounded");
         check(PlateText.validate("  粤B16888  ").equals("粤B16888"),"Trim plate edges");
         for(String bad:new String[]{"","abc\ndef","12345678901234567","A\u200BB","A B","A\u0000B"})reject(()->PlateText.validate(bad));
-        var text=new ParkingText();var data=text.encode();data.get(1).getAsJsonArray().get(0).getAsJsonObject().addProperty("text","{车牌} {车辆类型} {余位}");
+        var text=new ParkingText();
+        for(int state=0;state<4;state++) {
+            check(text.color(state,0)==0xFFFF5555 && text.color(state,1)==0xFF55FF88,"Every default state mixes red and green");
+            var custom=text.encode();custom.get(state).getAsJsonArray().get(2).getAsJsonObject().addProperty("color",0x123456);
+            check(ParkingText.decode(custom).color(state,2)==0xFF123456,"Custom color preserved in every state");
+        }
+        check(text.line(0,3,Map.of()).equals("一车一杆") && text.color(0,2)==0xFF55FF88 && text.color(0,3)==0xFFFF5555,"Idle defaults match reference");
+        var legacy=text.encode();
+        for(int state=0;state<4;state++)for(int row=0;row<4;row++)legacy.get(state).getAsJsonArray().get(row).getAsJsonObject().addProperty("color",state==2?0xFF5555:state==1?0x55FF88:0xFFCC55);
+        legacy.get(0).getAsJsonArray().get(3).getAsJsonObject().addProperty("text","余位{余位}");
+        check(ParkingText.decode(legacy).encode().equals(text.encode()),"Untouched old default migrates");
+        legacy.get(0).getAsJsonArray().get(0).getAsJsonObject().addProperty("text","自定义");
+        check(ParkingText.decode(legacy).encode().equals(legacy),"Edited old template is preserved");
+        var data=text.encode();data.get(1).getAsJsonArray().get(0).getAsJsonObject().addProperty("text","{车牌} {车辆类型} {余位}");
         text=ParkingText.decode(data);check(text.line(1,0,Map.of("车牌","粤B16888","车辆类型","常驻车","余位","2")).equals("粤B16888 常驻车 2"),"Template expansion");
         data.get(0).getAsJsonArray().get(0).getAsJsonObject().addProperty("text","{未知}");reject(()->ParkingText.decode(data));
         System.out.println("Parking checks passed: admission, capacity, persistence, retention, plate validation, templates");

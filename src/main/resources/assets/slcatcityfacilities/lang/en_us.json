@@ -204,5 +204,7 @@
   "error.slcatcityfacilities.invalid_region": "Invalid region or height",
   "error.slcatcityfacilities.invalid_template": "Invalid text, parameter or color",
   "error.slcatcityfacilities.archive_conflict": "Archive occupied or unavailable; this server uses a new empty archive",
-  "error.slcatcityfacilities.parking_link": "Connection conflict, active gate or unloaded endpoint"
+  "error.slcatcityfacilities.parking_link": "Connection conflict, active gate or unloaded endpoint",
+  "message.slcatcityfacilities.barrier_linked": "Connected to barrier gate",
+  "message.slcatcityfacilities.parking_server_linked": "Connected to parking server"
 }
