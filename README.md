@@ -8,6 +8,8 @@
 
 SLCat City Facilities (`slcat 的城市设施`) puts the hardware of a Chinese road junction into Minecraft: signal heads you assemble from poles, arms and brackets; pedestrian signals with countdowns; and a traffic controller cabinet that runs a real timing plan. One shared source tree builds every supported Fabric and NeoForge target, so the same behaviour ships to all of them.
 
+**Modular barrier gates:** place a motor, then build its arm from individual rod blocks. The same motor automatically supports straight arms or a player-positioned folding joint. Extend either side of the joint; only a continuous connected chain moves. Right-click to raise/lower with animated collision and anti-pinch handling, then edit the rods again once lowered. See [barrier details](docs/BARRIERS.md).
+
 ## What is in the box
 
 **Signal hardware** — pole base, pole and arm segments, a top cap, thin pedestrian poles, and a double-signal pole that mounts two heads on a single block centre.
@@ -141,7 +143,7 @@ The full eight-target build runs 93 Gradle tasks. Results and logs for the curre
 | `fabric-legacy.gradle`, `fabric-modern.gradle`, `neoforge.gradle` | The three loader build flows. |
 | `build-logic/` | Shared compile, metadata, run and check conventions. |
 | `src/main/java` | Shared business logic; per-loader Java adapters live in the same source set behind conditions. |
-| `src/main/resources` | 5331 canonical assets and models, hashed in `docs/migration-source.json`. |
+| `src/main/resources` | 5354 canonical assets and models, hashed in `docs/migration-source.json`. |
 | `platform/` | Loader metadata and the legacy render shaders. |
 | `tools/` | Python verification, smoke and asset-import scripts. |
 | `docs/`, `specs/` | Architecture, security, style, verification, and the migration record. |

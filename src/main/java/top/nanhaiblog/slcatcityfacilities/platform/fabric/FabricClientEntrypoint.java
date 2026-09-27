@@ -18,7 +18,7 @@ import top.nanhaiblog.slcatcityfacilities.registry.TrafficEntities;
 
 /^* Fabric 客户端装配，专用服务端不加载模型、面板或渲染管线。 ^/
 public final class FabricClientEntrypoint implements ClientModInitializer {
-    /^* 在客户端注册共享响应处理、数字渲染及灯面烘焙。 ^/
+    /^* 在客户端注册共享响应处理、数字和道闸渲染及灯面烘焙。 ^/
     @Override
     public void onInitializeClient() {
         //? if >=1.21.1 {
@@ -30,6 +30,7 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
         });
         ^///?}
         BlockEntityRenderers.register(TrafficEntities.SIGNAL.get(), SignalDisplayRenderer::new);
+        BlockEntityRenderers.register(TrafficEntities.BARRIER.get(), top.nanhaiblog.slcatcityfacilities.client.BarrierRenderer::new);
         //? if >=1.21.11 {
         SignalDigitRenderType.register(RenderPipelines::register);
         SignalModelLoader.register();

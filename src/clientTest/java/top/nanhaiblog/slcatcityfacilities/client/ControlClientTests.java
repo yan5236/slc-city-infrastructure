@@ -28,8 +28,9 @@ import top.nanhaiblog.slcatcityfacilities.registry.TrafficBlocks;
 public final class ControlClientTests {
     /** 测试工具无需实例。 */
     private ControlClientTests() {}
-    /** 复用资源已加载客户端，不启动额外游戏世界。 */
+    /** 复用已加载客户端检查信号与道闸实际顶点缓冲，不启动额外游戏世界。 */
     public static void verify(Minecraft minecraft) {
+        BarrierClientChecks.verify();
         geometry();
         pedestrianGeometry();
         screens();

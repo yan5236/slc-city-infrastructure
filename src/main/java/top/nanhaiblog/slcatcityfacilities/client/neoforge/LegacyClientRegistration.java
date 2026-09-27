@@ -23,9 +23,10 @@ public final class LegacyClientRegistration {
     @SubscribeEvent public static void shaders(RegisterShadersEvent event) throws java.io.IOException {
         event.registerShader(new ShaderInstance(event.getResourceProvider(), top.nanhaiblog.slcatcityfacilities.compat.Ids.of("slcatcityfacilities", "signal_digit"), DefaultVertexFormat.NEW_ENTITY), SignalDigitRenderType::shader);
     }
-    // 共用信号实体渲染器，数字与连接线算法不复制。
+    // 注册共享信号与道闸渲染器，跨版本不复制显示算法。
     @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(TrafficEntities.SIGNAL.get(), SignalDisplayRenderer::new);
+        event.registerBlockEntityRenderer(TrafficEntities.BARRIER.get(), top.nanhaiblog.slcatcityfacilities.client.BarrierRenderer::new);
     }
     // 在原生变换与纹理解析完成后包装本模组模型，保持原模型的覆盖与随机语义。
     @SubscribeEvent public static void models(ModelEvent.ModifyBakingResult event) {

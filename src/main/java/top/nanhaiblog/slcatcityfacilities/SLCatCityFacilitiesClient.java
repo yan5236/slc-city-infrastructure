@@ -27,10 +27,12 @@ public final class SLCatCityFacilitiesClient {
                 new top.nanhaiblog.slcatcityfacilities.client.neoforge.SignalModelLoader());
     }
 
-    /** 数显和连接线使用客户端实体渲染器，不增加灯色模型状态组合。 */
+    /** 为数字、连线和道闸杆件注册共享实体渲染器；静态柜体仍由区块绘制。 */
     private static void registerRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(top.nanhaiblog.slcatcityfacilities.registry.TrafficEntities.SIGNAL.get(),
                 top.nanhaiblog.slcatcityfacilities.client.SignalDisplayRenderer::new);
+        event.registerBlockEntityRenderer(top.nanhaiblog.slcatcityfacilities.registry.TrafficEntities.BARRIER.get(),
+                top.nanhaiblog.slcatcityfacilities.client.BarrierRenderer::new);
     }
 
     /** 收到合法设置后在默认主线程打开面板。 */

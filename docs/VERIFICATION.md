@@ -156,3 +156,87 @@ IDEA Problems 面板的独有检查原文未直接取得，因此不声明 IDE �
 ## 模组身份更名（2026-09-26）
 
 按项目正式命名为 slcat 的城市设施，统一将模组 ID、资源命名空间和 Java 包从 `slcattrafficlights` 改为 `slcatcityfacilities`，显示名更新为“slcat的城市设施 / SLCat City Facilities”。`docs/migration-source.json` 保留上游来源提交，并记录更名后的文件哈希；更名后检查结果以本节为准。该 ID 变更会影响旧世界中的注册表内容，升级旧存档前需先处理 ID 迁移。
+
+## 道闸接入（2026-09-26）
+
+直杆与折臂两款已接入共享注册、创造物品栏、原生右键交互、40 刻动画、分格碰撞和防夹。两款机箱统一橙色，杆底改白；折臂两根 15° 斜撑及远端水平运动保留。模型源、外置纹理及工作区原资源包已同步修色。
+
+本轮已运行：
+
+- `tools/verify_barriers.py`：两款内嵌/外置 PNG 一致，逐面确认橙色机箱和白色杆底，骨骼数量、局部旋转和四个动画契约通过。
+- `tools/verify_resources.py`：17 个注册方块、17 件物品、26305 个方块变体和 5215 个模型及纹理链路通过。
+- 1.21.11 NeoForge `runGameTestServer -PsignalGameTests`：10 项全部通过。新增回归通过真实物品与 BlockState 右键分派验证四向放置、扣物品、拒绝覆盖、权限、上半机箱、杆件不触发开关、途中反向、实体远端阻挡/开启通行、防夹及拆除；64 台道闸通过原生计划刻同时完成升起，终点没有待执行机箱刻，所有机箱无 ticker。日志：`.local/barrier-game-final.log`。
+- 1.21.11 NeoForge `runClient -PsignalClientTests`：328 种道闸姿态通过真实客户端顶点缓冲的 UV、法线、环境光和可见角点碰撞覆盖检查；原 26276 个烘焙状态、数字/连线和 GUI 检查通过。日志：`.local/barrier-client.log`。Blockbench 中另查看了修色后的两款实际预览，它们不作为游戏内截图。
+- 八目标 `check` 全部通过，同时运行 1.21.1、1.21.11、26.1 NeoForge 普通 `build` 成功，79 个任务，无新增编译告警。日志：`.local/barrier-release-final.log`。
+- `tools/verify_artifacts.py 1.21.1-neoforge 1.21.11-neoforge 26.1-neoforge`：5354 项制作源/规范资源哈希一致，三个发布包均含道闸类及资源，Java 版本正确，无测试入口或 bbmodel。正式包仍位于对应 `versions/<id>/build/libs/`。
+
+环境限制：当前会话默认命令沙箱初始化出现 Windows ACL 错误，共享 `E:/gr123` Wrapper 锁也拒绝写入。本次使用现有 Gradle 程序及复制到 `.local/barrier-gradle` 的独立缓存完成上述检查，没有改写 ACL。Fabric 1.20.1/1.20.4/1.21.1/1.21.11 的 `remapJar` 报输出 JAR 不可写；26.1 Fabric 的 `jar` 报 `ReadOnlyFileSystemException`。临时独立 JAR 最小复现也失败，`Files.isWritable` 对当前目录返回 false，因此 **Fabric 发布打包未通过，不能把编译通过当作可发布包**。诊断日志：`.local/barrier-all-build.log`、`.local/barrier-release.log`。在正常写权限的环境可重新运行普通 `build` 与产物校验。
+
+未验证：大量道闸同屏的 FPS、不同硬件上的性能上限、各版本完整客户端/游戏运行矩阵、新增道闸的多人 TCP/跨区块卸载重载专项测试。64 台服务端调度回归不等于任意数量或任意显卡都不卡。放置数量不设人为上限，但单根长度固定，需预留真实升降空间，细节见 `BARRIERS.md`。
+
+## 可拼装道闸修正（2026-09-26）
+
+本节取代上节“单根长度固定”的行为说明；上节固定模型、固定扫掠范围和 64 台旧模型回归不作为可拼装版本的性能证据。
+
+主机物品现在只放机箱，另用闸杆方块逐格连接；断链截断驱动范围，完全降下后还原可编辑方块。折臂主机支持玩家决定单个关节的位置，近端抬起、远端保持水平。运动使用实际杆链几何、分格碰撞及长杆中间姿态检查。静止连接第一节时补齐轴心至格边界的短连接段。活动占位格保存带身份的主机引用和杆件还原凭据。
+
+本轮已运行的核心证据：
+
+- `tools/verify_barriers.py`：两款制作源与 PNG 一致；新增检查确认实际闸杆上下表面为白色、主机物品图标无固定长杆。
+- `tools/verify_resources.py`：19 个注册方块 / 19 件物品、26313 个方块变体、5219 个模型及纹理链通过。
+- 1.21.11 NeoForge `runGameTestServer -PsignalGameTests`：10 项全部通过。24 条真实物品拼装杆链覆盖两种主机、四个朝向与 1/7/13 格长度；验证连续连接、折臂关节、断开后段不动、编辑权限、原生实体碰撞、防夹、途中反向、存档载入继续运动、降下还原及拆主机后归还全部杆件。另验证中段拆除、多个关节拒绝、首刻前取消、建筑阻挡不覆盖、障碍移除继续，以及九格折臂通过原生计划刻完整抬起。日志 `.local/modular-barrier-game-final.log`。
+- 1.21.11 NeoForge `runClient -PsignalClientTests`：328 个九格直杆/折臂姿态通过实际渲染缓冲 UV、法线、环境光和碰撞覆盖，额外检查空主机无杆件提交、折臂远端始终水平；原设施与 GUI 客户端检查通过。日志 `.local/modular-barrier-client-final.log`。
+
+定位并修正过的失败：新闸杆最初继承 FacilityBlock，被信号灯安装规则错误识别为灯具支架，现改为独立 Block。早期防夹测试把实体放在当刻新加载但尚未开始跟踪实体的远处区块，现移到测试区已跟踪区块，先断言实体进入真实空间索引，再执行防夹。旧版生成规则不接受全限定 Shapes.rotateHorizontal 调用，已沿用项目的导入方式。
+
+未验证：多人 TCP、真实区块卸载/重载全流程、各目标客户端运行矩阵、超长杆与大量同屏 FPS。存档 loadStatic 回归不等于真实区块卸载重载验证。每个活动占位格每秒检查归属，超长杆还增加防穿透细分，不声称任意长度或任意数量都不卡。
+
+最终复验（含短连接段）：以上游戏测试与客户端测试在最终源码上重跑通过；客户端另验证四向短连接段的真实顶点/碰撞覆盖。八目标 `check` 全部通过，无新增编译告警；1.21.1、1.21.11、26.1 NeoForge 普通 `build` 成功。`tools/verify_artifacts.py 1.21.1-neoforge 1.21.11-neoforge 26.1-neoforge` 核对 5364 项资源/制作源哈希，三个包均包含 BarrierAssembly、BarrierRodBlock 等新实现且不含测试入口。
+
+当前 1.21.11 NeoForge 包为 `versions/1.21.11-neoforge/build/libs/slcatcityfacilities-1.21.11-neoforge-1.0.0.jar`，3035108 字节，SHA-256 `2cb9128fbd5972b3e7176cdec78ed99c9fd9abbea66658d71cda486677c21b7c`。构建日志：`.local/modular-barrier-build.log`、`.local/modular-barrier-release.log`。本轮 Fabric 1.20.1/1.20.4/1.21.1/1.21.11 的 remapJar 仍报输出 JAR 无法写入，26.1 Fabric jar 报 ReadOnlyFileSystemException；因此五个 Fabric 发布包均未通过，不能用编译成功代替发布成功。最终 `git diff --check` 与新增生产文件 UTF-8 / 500 行检查通过。
+
+
+## 可拼装道闸外观修复（2026-09-26）
+
+用户游戏截图暴露了前轮验证的缺口：UV 在范围内并不代表原纹理比例正确。旧实现将整根源杆的红纹缩到每格，半格连接段再压缩；关节没有复用原金属构件。本轮按源纹理每模型单位两个纹素裁切，四格相位连续，半格连接段同尺度。静止连接段改走区块模型以统一光照，内部重复端面剔除。折臂恢复制作源的销轴、双侧夹板、两根 15° 斜撑及可延长平行连杆，独立关节和活动总成都使用折臂源金属纹理。
+
+- `tools/verify_barriers.py` 通过：在原制作源一致性之外，逐采样比较四种杆节相位、半格连接段与原杆面的 UV 和实际红纹比例。
+- `tools/verify_resources.py` 通过：19 个方块 / 19 件物品、26377 个变体、5237 个模型及纹理链路。
+- 1.21.11 NeoForge 游戏回归通过（`.local/barrier-visual-game.log`）：新增真实放置纹理相位、静止连接段切换和降下恢复检查，原杆链拼装、升降、折臂、障碍、防夹和存档回归继续通过。
+- 1.21.11 NeoForge 真实客户端通过（`.local/barrier-visual-client.log`）：328 个姿态，分别验证杆面/金属批次、真实缓冲中的纹素比例、端面数量、局部斜撑旋转、独立关节和碰撞覆盖；原设施与 GUI 检查继续通过。
+- 将真实客户端提交顶点导出后投影，人工检查 `.local/barrier-visual-preview.png` 和 `.local/barrier-joint-preview.png`：长条红纹、金属夹板和斜撑、45°/90° 折臂外观符合本次修复目标。这是顶点投影检查图，并非游戏内截图；游戏现场光照、接缝最终观感与同屏 FPS 尚未人工验收。
+
+最终发布复验：八目标 `check` 全部通过，1.21.1、1.21.11、26.1 NeoForge 普通 `build` 成功（79 项任务，4 分 53 秒，`.local/barrier-visual-release.log`），无新增编译告警。三个发布包通过 `tools/verify_artifacts.py`，5383 项资源/制作源哈希一致，包含新的 BarrierHingeBlock 且不含测试入口。1.21.11 NeoForge 最新包 SHA-256 为 `edf3d624a53286842f4cc0f568ca072538e52478ee7b84379bf7b22e0d4f028a`；此前可拼装版本的包哈希已被本次更新取代。新增/修改道闸 Java 与工具文件均不超过 500 行，UTF-8 和 `git diff --check` 通过。Fabric 发布打包仍沿用上节记录的环境限制，本轮不声称完成 Fabric 发布包。
+
+
+## 2026-09-26 统一道闸主机、连续条纹与 NeoForge 裁剪修复
+
+本轮先在修复前源码运行 `:1.21.11-neoforge:runGameTestServer -PsignalGameTests`，10 项通过（`.local/barrier-review-before.log`）。结合用户确认未使用旧折臂主机，定位为 `assemble` 对直杆主机的关节限制；不是折臂动画失效。现在两个旧注册均接受直杆或单关节，物品栏只展示统一主机，旧折臂主机掉落也归一化。
+
+用本轮开始时的导入器在内存生成 20 格杆链，实际 PNG 采样复现完整白间隔为 6 或 10 模型单位，红纹为 6 单位：64 单位源杆含端部留白，不能当作完整周期反复铺设。现裁切 12 单位周期，三个杆节循环，保留第四状态兼容旧存档。`python -X utf8 tools/verify_barriers.py` 核对实际静态模型两侧跨 20 格的红纹和白间隔，完整段均为 6；源 PNG、杆顶底色、主机图标及每单位两纹素检查全部通过。
+
+本地 NeoForge 源码确认 `BlockEntityRenderDispatcher` 在提取渲染状态前额外用 `getRenderBoundingBox` 做视锥裁剪，默认只有主机格，`shouldRenderOffScreen` 不能绕过这一层。现在使用包含杆长、关节及插值姿态的有限包围盒。Context7 官方文档查询未命中该版本接口，接口签名与调用顺序以本地已构建依赖源码核实。
+
+已运行：
+
+- `.local/barrier-review-after-game.log`：全部 10 项 GameTest 通过。道闸扩展到 40 条真实物品拼装链，两个旧主机分别覆盖 1/7/13 格、四向、直杆/关节、完整升降、断链、存档恢复、权限、防夹和原生计划刻。
+- `.local/barrier-review-client-final.log`：真实客户端 328 姿态顶点缓冲、UV 密度、法线、光照及碰撞覆盖通过；每个姿态都检查渲染包围盒包含杆身。原生 `Frustum` 确認高处杆身可见而主机格不可见时，杆件包围盒仍通过裁剪。首次运行发现旧水平检查错误地要求每个纹理分片都长 16，改为检查完整杆节两端后重跑通过；不将那次 Gradle 的成功退出当作客户端通过。
+- `python -X utf8 tools/verify_resources.py`：19 个注册方块 / 19 件物品、26377 变体、5237 模型及纹理链通过。注册数量包含用于兼容旧存档的隐藏主机。
+
+未执行：玩家存档中手动转动视角的截图复验、多人 TCP、其余版本实际客户端运行及大规模同屏性能。视锥回归是实际客户端中的原生裁剪断言，不是手动游玩截图。
+
+最终构建：`check :1.21.11-neoforge:build --continue` 成功，八目标 `check` 全部通过（`.local/barrier-review-build.log`）。`tools/verify_artifacts.py 1.21.11-neoforge` 核对发布包资源哈希及测试入口排除通过。本轮只交付 NeoForge 1.21.11 JAR，3052669 字节，SHA-256 `203677d8a4b95c8dd50d99cde626d2c64c1bcf8f46acc32605b4a93f0feb68d8`；其他目标仅完成源码和规则检查，不声称运行或发布验证。
+
+
+## 2026-09-26 折臂支撑按真实关节连接显示
+
+修正上一轮统一主机时把折臂连杆设为默认显示的回归。运动几何只从实际 `joint` 生成支撑，取消可误用的三参数构造器；静态普通杆检查后方是否连续接主机、前方是否有同向关节，接入/移除关节和断链时双向刷新 BRACED。主机短连接、原生碰撞与落杆归还使用同样条件，关节远端无支撑。利用上半机箱已有计划刻刷新旧版错误支撑，不增加方块实体 ticker 或强制加载区块；长链编辑扫描最坏 O(n²)，超长链编辑性能未验证。
+
+第一轮 `.local/support-fix-game.log` 全部 10 项通过，包含 40 条杆链的四向直杆/折臂升降，以及本轮新增的纯直杆无支撑、关节移除与接回、断链与接回、落杆后支撑范围检查。
+
+环境处理：首次 createMinecraftArtifacts 无法替换正在占用的 NeoForge JAR。现有 JAR 与待生成临时 JAR 的封装字节不同，但 ZIP 中全部条目名称及内容逐一比较一致，故使用 `-x :1.21.11-neoforge:createMinecraftArtifacts` 复用同一依赖，未终止用户游戏或其他进程。JVM 临时目录显式指向项目 `.local/tmp`。
+
+
+补测上一版错误 BRACED 状态时，发现仅靠邻居传播会在中间状态已正确时提前停止，末端仍残留支撑。已修正为上半机箱归属检查时读取完整静止杆链，逐节按首个关节位置更新支撑，使用已知形状更新避免重复递归；并保留该真实世界回归断言。该清理依赖主机及相关区块已加载，不等同于完整区块卸载/重载测试。
+
+最终结果：`.local/support-fix-game-final.log` 全部 10 项 GameTest 通过，包括 40 条四向杆链和模拟旧版错误支撑状态的自动清理；`.local/support-fix-client-final.log` 的 328 姿态实际顶点/碰撞/视锥检查通过，无关节只提交杆面批次，有关节才提交五金支撑批次。正常 NeoForge 1.21.11 build 与规则检查通过（`.local/support-fix-build.log`）。`verify_artifacts.py 1.21.11-neoforge` 确认 5383 项资源哈希和测试入口排除通过。交付 JAR：3053689 字节，SHA-256 `52c746fd7e56c99513319d6a59798fc97ff6027d74262d9b06f99538638bb443`。本轮未执行手动游戏截图验收、其他目标客户端运行和超长链性能测试。

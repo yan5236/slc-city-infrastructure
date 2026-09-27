@@ -1,0 +1,39 @@
+{
+  "variants": {
+    "connected=false": {
+      "model": "slcatcityfacilities:block/barrier_part"
+    },
+    "connected=true,facing=north,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_connector_0",
+      "y": 0
+    },
+    "connected=true,facing=east,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_connector_0",
+      "y": 90
+    },
+    "connected=true,facing=south,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_connector_0",
+      "y": 180
+    },
+    "connected=true,facing=west,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_connector_0",
+      "y": 270
+    },
+    "connected=true,facing=north,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_connector_1",
+      "y": 0
+    },
+    "connected=true,facing=east,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_connector_1",
+      "y": 90
+    },
+    "connected=true,facing=south,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_connector_1",
+      "y": 180
+    },
+    "connected=true,facing=west,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_connector_1",
+      "y": 270
+    }
+  }
+}

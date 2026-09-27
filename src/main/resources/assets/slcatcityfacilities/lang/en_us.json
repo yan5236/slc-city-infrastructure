@@ -124,5 +124,10 @@
   "error.slcatcityfacilities.plan_stages": "Keep at least one stage; yellow and clearance must be 1–10 seconds.",
   "error.slcatcityfacilities.plan_duration": "Stage duration must be 1–600 seconds; stage IDs must be unique.",
   "error.slcatcityfacilities.invalid_plan": "Invalid timing data.",
-  "error.slcatcityfacilities.download_incomplete": "Timing download incomplete. Please refresh."
+  "error.slcatcityfacilities.download_incomplete": "Timing download incomplete. Please refresh.",
+  "block.slcatcityfacilities.straight_barrier": "Barrier Motor",
+  "block.slcatcityfacilities.folding_barrier": "Barrier Motor",
+  "block.slcatcityfacilities.barrier_part": "Barrier Motion Space",
+  "block.slcatcityfacilities.barrier_rod": "Barrier Rod",
+  "block.slcatcityfacilities.barrier_hinge": "90 Degree Folding Joint"
 }

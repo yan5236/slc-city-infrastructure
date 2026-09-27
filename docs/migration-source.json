@@ -419,11 +419,11 @@
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
-      "sha256": "31c0d1423aefa77c7df6003582946e9a1e39ed4be00fa90f5475990a1ae9c2c2"
+      "sha256": "f0c8caaaae3bfeafa3f9a2d0a67f8a2147a114afc1c85f540bd06b5511704507"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
-      "sha256": "8c2521bfdf8b02cca8e4be249860349103fe09c3872d31ef7d1dda8280151f8e"
+      "sha256": "6fef5123f2af51c769776eba695ce8f920f7bc41c951a7b81aa1e8965abc1bd5"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/models/block/arm_segment.json",
@@ -21652,6 +21652,255 @@
     {
       "path": "tools/verify_resources.py",
       "sha256": "c9399e7699a19b1d1a47c81afb585a496f8597c692bf91fd0ad4e4ff6455e651"
+    },
+    {
+      "path": "models/barriers/90度折臂道闸.bbmodel",
+      "sha256": "1d3c61b163637f0d40c5e8e7ac0907c2bd13d0e1854b46df219282dd4f2f1cde"
+    },
+    {
+      "path": "models/barriers/直杆道闸.bbmodel",
+      "sha256": "5384294c1d79d72d63fb97a28df529f9f2ece0b60296e1453a8551b8be097ab8"
+    },
+    {
+      "path": "src/main/resources/data/slcatcityfacilities/loot_table/blocks/barrier_part.json",
+      "sha256": "f2ef2d7bc8fa2d343b0a7dd834f0eb550f84937bc0ce41f37b2cbae81c945496"
+    },
+    {
+      "path": "src/main/resources/data/slcatcityfacilities/loot_table/blocks/folding_barrier.json",
+      "sha256": "3f800e8c6ed6c8acb0e75dccb0534b05fc3511e4eced0ce965d61af43c1228ae"
+    },
+    {
+      "path": "src/main/resources/data/slcatcityfacilities/loot_table/blocks/straight_barrier.json",
+      "sha256": "3f800e8c6ed6c8acb0e75dccb0534b05fc3511e4eced0ce965d61af43c1228ae"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/animations/folding_barrier.animation.json",
+      "sha256": "036f427cbf675f33bf821221cac97a809228f7105eb587124c420f9a7c9235fe"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/animations/straight_barrier.animation.json",
+      "sha256": "aa18192e25831f03e1722f2249097a1071cf35daeb72af3cc6083ab4c3a128df"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/barriers/folding_barrier.json",
+      "sha256": "e97920f2cac61ad2a659b065f8eb1893e1a273b805cbb0982c5652bc567486e0"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/barriers/straight_barrier.json",
+      "sha256": "fd164ca0803fb47b459c4f4ecd63a73fdef837954cadbdec5787b1082db2265d"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/blockstates/barrier_part.json",
+      "sha256": "7a12c66b7e280c7e3c2036f707b327ee716d647c0c79ec8d87bb39bc98f67830"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/blockstates/folding_barrier.json",
+      "sha256": "37502cdb47296ef3f6c8c1726d7b6c8522bb7ef26d6d3643e6e79a30a08abaf3"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/blockstates/straight_barrier.json",
+      "sha256": "213d308dd4b6a0b58717322c34b9cccd343e3b8bd7c6440c9cbb217d65ced69c"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/geo/folding_barrier.geo.json",
+      "sha256": "2185cd91df274708a4d62f109bec19faa3a5c354574a30acbe1647b872ca4517"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/geo/straight_barrier.geo.json",
+      "sha256": "09cb2b7ce95dd70596d498dfbe2e0d95510cbcb2295657c1bc08d6e6ecdecbfd"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/items/folding_barrier.json",
+      "sha256": "a5bf8c792f578789cdb6490f0f90f300b50b799958148080a1048a5b51a10b71"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/items/straight_barrier.json",
+      "sha256": "def3b42785f44a71102eebfa031f73d2d4599b5f8a72c2d792154df43aba93fd"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/textures/block/folding_barrier.png",
+      "sha256": "86930af2e45d90db65c470fbee5583fc75079c434eb87e855177ad3f79c865f5"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/textures/block/straight_barrier.png",
+      "sha256": "eddd6e750f998bd39811a8f04316a026964a1411eaab5ad7f878f6968f8b8fc4"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_part.json",
+      "sha256": "dcf209bd3c59f1b2852d0a9d74d093f5d20b821da912c83a076ef905bf18fded"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/folding_barrier.json",
+      "sha256": "3c3cc9d50e8d29af7363bc9d738212597cf201af5414aa0bc2b2138e9daf1bb0"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/straight_barrier.json",
+      "sha256": "a3e09e68d575a32399fd16dade287f7152332a7365d44b18caec7363ec361ab0"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/item/folding_barrier.json",
+      "sha256": "1b67c74b5e1b9f1b04da9c5d682ada5aa071f2e42bd62dc42648b9988bcb22e7"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/item/straight_barrier.json",
+      "sha256": "c79af05913e47be68c8a82afd8908c09cc234dbfee2748e9455220313f571f4b"
+    },
+    {
+      "path": "src/main/resources/data/slcatcityfacilities/loot_table/blocks/barrier_hinge.json",
+      "sha256": "c4c291cd28a43f0055bae718592b3c8bf26e663510af06277c615717b77a3c1a"
+    },
+    {
+      "path": "src/main/resources/data/slcatcityfacilities/loot_table/blocks/barrier_rod.json",
+      "sha256": "b620c2494766b0d0a0ab2a700f250f0b81c4e2a65dec284d0b9d8875fbccbd32"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/blockstates/barrier_hinge.json",
+      "sha256": "9c559873b18c2831107f059aa3d6af540f42a9ea9bb7bf333720a8620c3ec00c"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/blockstates/barrier_rod.json",
+      "sha256": "a3ee21e10a9d6e1fcebeb9c762aa8b22785d9b7da55feb7e634bdcf5561e60df"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/items/barrier_hinge.json",
+      "sha256": "055f118627c65f0e8b49f22acd34f3913389f3d16777b640284baca31f33884a"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/items/barrier_rod.json",
+      "sha256": "46f106442d7392dd81f41b3774a43e652d39fcc87c52fa9d40414e177c5589e3"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_hinge.json",
+      "sha256": "71ff560ced6eb4af9e991c91de07b00bf11a35f461cda925fdfce09e447f2645"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_rod.json",
+      "sha256": "c93498c4aaf3ddfd6bcb6967ce03feb25baadc5ba08ba573d64f98f19c445581"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/item/barrier_hinge.json",
+      "sha256": "164a81e06c0062394526fcfc4ed8cce41ad71b8808054d5a78ab5a75ae3ac0c8"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/item/barrier_rod.json",
+      "sha256": "2ac3dd2e58488eb3f0831bb60b5e1741a4bd3ae44683b01b4927b4c1edc88e5c"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/barriers/modular_rod.json",
+      "sha256": "a380eeb9da0d72de44fefb0c45162dce3ee533bc93c248d251df1a61ca240be3"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_connector_0.json",
+      "sha256": "d9d3bce706c0add90cd9a3a11ea692d89ad314b5893e6962f6d451f34e473935"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_connector_1.json",
+      "sha256": "b84a5822f4691701b46c38214cfd20d6e312a4443ba4c70122e52af0c98b8ecd"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_hinge_0_0.json",
+      "sha256": "ec2dc57cae9ba5f53897605b13908dcbae759dc8a02f6403312f19c4cf396899"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_hinge_0_1.json",
+      "sha256": "02a003579fd554808326e0f207810fa72bcc8e636f78bb79f6867eb3164018c0"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_hinge_1_0.json",
+      "sha256": "5df2b37ddcece038e976304c18e1751d4a3d759af0d0219dd1bc9b0b2afccc4d"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_hinge_1_1.json",
+      "sha256": "fc15c3ae695612e0452969b2f5f84c9bf0b8da091e148ffffe750538173e56f4"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_hinge_2_0.json",
+      "sha256": "61f5e52f1c2250532dfc096277ca2e302286b656f557b841c8c0f9edc4ec6283"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_hinge_2_1.json",
+      "sha256": "c5195e594ae993eb3a5b98e09e2c3dde7b0a78bc7f1a5d0aa619ca35075c8281"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_hinge_3_0.json",
+      "sha256": "ec2dc57cae9ba5f53897605b13908dcbae759dc8a02f6403312f19c4cf396899"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_hinge_3_1.json",
+      "sha256": "02a003579fd554808326e0f207810fa72bcc8e636f78bb79f6867eb3164018c0"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_rod_0_0.json",
+      "sha256": "ec2dc57cae9ba5f53897605b13908dcbae759dc8a02f6403312f19c4cf396899"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_rod_0_1.json",
+      "sha256": "02a003579fd554808326e0f207810fa72bcc8e636f78bb79f6867eb3164018c0"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_rod_1_0.json",
+      "sha256": "5df2b37ddcece038e976304c18e1751d4a3d759af0d0219dd1bc9b0b2afccc4d"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_rod_1_1.json",
+      "sha256": "fc15c3ae695612e0452969b2f5f84c9bf0b8da091e148ffffe750538173e56f4"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_rod_2_0.json",
+      "sha256": "61f5e52f1c2250532dfc096277ca2e302286b656f557b841c8c0f9edc4ec6283"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_rod_2_1.json",
+      "sha256": "c5195e594ae993eb3a5b98e09e2c3dde7b0a78bc7f1a5d0aa619ca35075c8281"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_rod_3_0.json",
+      "sha256": "ec2dc57cae9ba5f53897605b13908dcbae759dc8a02f6403312f19c4cf396899"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/barrier_rod_3_1.json",
+      "sha256": "02a003579fd554808326e0f207810fa72bcc8e636f78bb79f6867eb3164018c0"
     }
-  ]
+  ],
+  "barrier_update": {
+    "date": "2026-09-26",
+    "reason": "Unified barrier motor with legacy block compatibility; periodic six-unit red/white stripes and matching static/animated geometry. Unrelated resource hashes are unchanged.",
+    "updated": [
+      {
+        "path": "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
+        "previous_sha256": "31c0d1423aefa77c7df6003582946e9a1e39ed4be00fa90f5475990a1ae9c2c2",
+        "sha256": "f0c8caaaae3bfeafa3f9a2d0a67f8a2147a114afc1c85f540bd06b5511704507"
+      },
+      {
+        "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
+        "previous_sha256": "8c2521bfdf8b02cca8e4be249860349103fe09c3872d31ef7d1dda8280151f8e",
+        "sha256": "6fef5123f2af51c769776eba695ce8f920f7bc41c951a7b81aa1e8965abc1bd5"
+      }
+    ],
+    "added": [
+      "models/barriers/90度折臂道闸.bbmodel",
+      "models/barriers/直杆道闸.bbmodel",
+      "src/main/resources/assets/slcatcityfacilities/animations/folding_barrier.animation.json",
+      "src/main/resources/assets/slcatcityfacilities/animations/straight_barrier.animation.json",
+      "src/main/resources/assets/slcatcityfacilities/barriers/folding_barrier.json",
+      "src/main/resources/assets/slcatcityfacilities/barriers/straight_barrier.json",
+      "src/main/resources/assets/slcatcityfacilities/blockstates/barrier_part.json",
+      "src/main/resources/assets/slcatcityfacilities/blockstates/folding_barrier.json",
+      "src/main/resources/assets/slcatcityfacilities/blockstates/straight_barrier.json",
+      "src/main/resources/assets/slcatcityfacilities/geo/folding_barrier.geo.json",
+      "src/main/resources/assets/slcatcityfacilities/geo/straight_barrier.geo.json",
+      "src/main/resources/assets/slcatcityfacilities/items/folding_barrier.json",
+      "src/main/resources/assets/slcatcityfacilities/items/straight_barrier.json",
+      "src/main/resources/assets/slcatcityfacilities/models/block/barrier_part.json",
+      "src/main/resources/assets/slcatcityfacilities/models/block/folding_barrier.json",
+      "src/main/resources/assets/slcatcityfacilities/models/block/straight_barrier.json",
+      "src/main/resources/assets/slcatcityfacilities/models/item/folding_barrier.json",
+      "src/main/resources/assets/slcatcityfacilities/models/item/straight_barrier.json",
+      "src/main/resources/assets/slcatcityfacilities/textures/block/folding_barrier.png",
+      "src/main/resources/assets/slcatcityfacilities/textures/block/straight_barrier.png",
+      "src/main/resources/data/slcatcityfacilities/loot_table/blocks/barrier_part.json",
+      "src/main/resources/data/slcatcityfacilities/loot_table/blocks/folding_barrier.json",
+      "src/main/resources/data/slcatcityfacilities/loot_table/blocks/straight_barrier.json"
+    ]
+  }
 }

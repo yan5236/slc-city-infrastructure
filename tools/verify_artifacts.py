@@ -25,7 +25,7 @@ def verify_source():
 
 
 def verify_target(target, assets):
-    """检查当前版本业务包、Java 版本、加载器隔离、真实资源和测试入口排除。"""
+    """检查当前版本业务包（含道闸）、Java 版本、加载器隔离、真实资源和测试入口排除。"""
     target_id = target['id']
     jars = list((ROOT / 'versions' / target_id / 'build/libs').glob('slcatcityfacilities-*-1.0.0.jar'))
     assert len(jars) == 1, (target_id, 'Expected one current release jar', jars)
@@ -35,7 +35,10 @@ def verify_target(target, assets):
         for required in ['control/SignalEntity.class', 'control/ControllerEntity.class',
                          'control/CompiledTiming.class', 'group/GroupCatalog.class',
                          'network/ConfigNetworking.class', 'client/EditorSession.class',
-                         'item/PairedSignalItem.class', 'block/PoleSignalBlock.class']:
+                         'item/PairedSignalItem.class', 'block/PoleSignalBlock.class',
+                         'barrier/BarrierBlock.class', 'barrier/BarrierPartBlock.class',
+                         'barrier/BarrierEntity.class', 'barrier/BarrierAssembly.class',
+                         'barrier/BarrierRodBlock.class', 'barrier/BarrierHingeBlock.class', 'client/BarrierRenderer.class']:
             assert prefix + required in names, (target_id, required)
         classes = [name for name in names if name.endswith('.class')]
         for name in classes:

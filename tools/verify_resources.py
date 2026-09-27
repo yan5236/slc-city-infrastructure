@@ -7,8 +7,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "src/main/resources/assets/slcatcityfacilities"
 NAMESPACE = "slcatcityfacilities"
-BLOCKS = {"double_signal_pole", "pole_base", "pole_segment", "arm_segment", "pole_top", "ped_pole", "vertical", "horizontal", "pedestrian", "countdown", "traffic_controller", "pedestrian_countdown_top", "pedestrian_countdown_bottom"}
-HIDDEN_BLOCKS = {"pole_signal"}
+BLOCKS = {"barrier_rod", "barrier_hinge", "straight_barrier", "folding_barrier", "double_signal_pole", "pole_base", "pole_segment", "arm_segment", "pole_top", "ped_pole", "vertical", "horizontal", "pedestrian", "countdown", "traffic_controller", "pedestrian_countdown_top", "pedestrian_countdown_bottom"}
+HIDDEN_BLOCKS = {"barrier_part", "straight_barrier", "folding_barrier", "pole_signal"}
 TOOLS = {"configuration_wrench", "signal_linker"}
 
 
@@ -56,7 +56,7 @@ def verify_model(path, stack=()):
 
 
 def main():
-    """验证全部物品、全部方向灯态、掉落表及品牌名称，并输出计数。"""
+    """验证全部物品、方向灯态、道闸占位资源、掉落表及品牌名称，并输出计数。"""
     assert {p.stem for p in (ASSETS / "items").glob("*.json")} == BLOCKS | TOOLS
     assert {p.stem for p in (ASSETS / "blockstates").glob("*.json")} == BLOCKS | HIDDEN_BLOCKS
     for path in ASSETS.rglob("*.json"):
@@ -82,6 +82,10 @@ def main():
                         key += f"number={number},"
                     extra.add(key + f"phase={phase}")
             assert set(variants) == extra, name
+        elif name == "barrier_part":
+            assert set(variants) == {"connected=false"} | {f"connected=true,facing={d},braced={b}" for d in ("north","east","south","west") for b in ("true","false")}, name
+        elif name in ("barrier_rod","barrier_hinge"):
+            assert set(variants) == {f"facing={d},phase={p},braced={b}" for d in ("north","east","south","west") for p in range(4) for b in ("true","false")}, name
         elif name == "traffic_controller":
             assert set(variants) == {f"facing={d},half={h}" for d in ("north", "east", "south", "west")
                                      for h in ("lower", "upper")}
@@ -97,7 +101,10 @@ def main():
             assert item["type"] == "minecraft:model"
             local_model(item["model"])
         loot = read(ROOT / "src/main/resources/data/slcatcityfacilities/loot_table/blocks" / (name + ".json"))
-        assert loot["pools"][0]["entries"][0]["name"] == NAMESPACE + ":" + ("vertical" if name == "pole_signal" else name)
+        if name == "barrier_part":
+            assert loot["pools"] == []
+            continue
+        assert loot["pools"][0]["entries"][0]["name"] == NAMESPACE + ":" + ({"pole_signal":"vertical", "folding_barrier":"straight_barrier"}.get(name,name))
     for phase, number in itertools.product(("red", "yellow", "green"), range(100)):
         model = read(ASSETS / "models/block" / f"countdown_{phase}_{number:02}.json")
         assert model["textures"]["digit0"] == f"{NAMESPACE}:block/digit_{phase}_{number // 10}"

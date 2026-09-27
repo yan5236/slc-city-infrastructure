@@ -53,9 +53,19 @@ public final class TrafficBlocks {
             CountdownBlock::new, TrafficBlocks::properties);
     public static final Supplier<ControllerBlock> TRAFFIC_CONTROLLER = ContentRegistration.block("traffic_controller",
             ControllerBlock::new, TrafficBlocks::properties);
+    public static final Supplier<top.nanhaiblog.slcatcityfacilities.barrier.BarrierBlock> STRAIGHT_BARRIER = ContentRegistration.block("straight_barrier",
+            p -> new top.nanhaiblog.slcatcityfacilities.barrier.BarrierBlock(p, top.nanhaiblog.slcatcityfacilities.barrier.BarrierGeometry.STRAIGHT), TrafficBlocks::properties);
+    public static final Supplier<top.nanhaiblog.slcatcityfacilities.barrier.BarrierBlock> FOLDING_BARRIER = ContentRegistration.block("folding_barrier",
+            p -> new top.nanhaiblog.slcatcityfacilities.barrier.BarrierBlock(p, top.nanhaiblog.slcatcityfacilities.barrier.BarrierGeometry.FOLDING), TrafficBlocks::properties);
+    public static final Supplier<top.nanhaiblog.slcatcityfacilities.barrier.BarrierPartBlock> BARRIER_PART = ContentRegistration.block("barrier_part",
+            top.nanhaiblog.slcatcityfacilities.barrier.BarrierPartBlock::new, TrafficBlocks::properties);
+    public static final Supplier<top.nanhaiblog.slcatcityfacilities.barrier.BarrierRodBlock> BARRIER_ROD = ContentRegistration.block("barrier_rod",
+            p -> new top.nanhaiblog.slcatcityfacilities.barrier.BarrierRodBlock(p, false), TrafficBlocks::properties);
+    public static final Supplier<top.nanhaiblog.slcatcityfacilities.barrier.BarrierRodBlock> BARRIER_HINGE = ContentRegistration.block("barrier_hinge",
+            top.nanhaiblog.slcatcityfacilities.barrier.BarrierHingeBlock::new, TrafficBlocks::properties);
     public static final List<Supplier<? extends Block>> ALL = List.of(
             POLE_BASE, POLE_SEGMENT, ARM_SEGMENT, POLE_TOP, PED_POLE, DOUBLE_SIGNAL_POLE, VERTICAL, HORIZONTAL, PEDESTRIAN,
-            PEDESTRIAN_COUNTDOWN_TOP, PEDESTRIAN_COUNTDOWN_BOTTOM, COUNTDOWN, TRAFFIC_CONTROLLER);
+            PEDESTRIAN_COUNTDOWN_TOP, PEDESTRIAN_COUNTDOWN_BOTTOM, COUNTDOWN, TRAFFIC_CONTROLLER, STRAIGHT_BARRIER, FOLDING_BARRIER, BARRIER_ROD, BARRIER_HINGE);
 
     /** 注册表由静态定义持有，不创建额外管理对象。 */
     private TrafficBlocks() {}
@@ -65,7 +75,7 @@ public final class TrafficBlocks {
         return properties.mapColor(MapColor.METAL).strength(2.0F).sound(SoundType.METAL).noOcclusion();
     }
 
-    /** 为设施方块建立物品并接入同名物品栏，最后绑定模组事件总线。 */
+    /** 保留旧折臂主机注册以兼容存档，物品栏只展示统一主机；注册设施物品和工具。 */
     public static void register() {
         ALL.stream().filter(block -> block != VERTICAL).forEach(ContentRegistration::blockItem);
         ContentRegistration.item("vertical",
@@ -80,7 +90,7 @@ public final class TrafficBlocks {
                 .title(Component.translatable("itemGroup.slcatcityfacilities"))
                 .icon(() -> VERTICAL.get().asItem().getDefaultInstance())
                 .displayItems((parameters, output) -> {
-                    ALL.forEach(block -> output.accept(block.get()));
+                    ALL.stream().filter(block -> block != FOLDING_BARRIER).forEach(block -> output.accept(block.get()));
                     output.accept(TrafficItems.CONFIGURATION_WRENCH.get());
                     output.accept(TrafficItems.SIGNAL_LINKER.get());
                 })

@@ -18,6 +18,8 @@
 
 **灯面图案** —— 圆盘、左转、直行、右转、掉头五种图案，配合红、黄、绿、熄灭四种灯色，灯面可选内嵌数字。
 
+**道闸** —— 放主机后用闸杆方块自由接长；同一主机可在自选位置接入 90° 关节并自动变为折臂，关节前后都能延长。只有连续连接的杆会随右键升降，带动态碰撞与防夹；降下后可继续拆装，详见 [道闸说明](docs/BARRIERS.md)。
+
 ## 实际效果
 
 下面都是 1.21.11 NeoForge 客户端检查留下的真实截图，不是效果图。
@@ -141,7 +143,7 @@ python -X utf8 tools/smoke_server.py 1.21.11-neoforge
 | `fabric-legacy.gradle`、`fabric-modern.gradle`、`neoforge.gradle` | 三类加载器构建流程。 |
 | `build-logic/` | 共享的编译、元数据、运行与检查约定。 |
 | `src/main/java` | 共享业务逻辑；平台 Java 适配也在同一源集内按条件隔离。 |
-| `src/main/resources` | 5331 个规范资源与建模文件，哈希记录在 `docs/migration-source.json`。 |
+| `src/main/resources` | 5354 个规范资源与建模文件，哈希记录在 `docs/migration-source.json`。 |
 | `platform/` | 加载器元数据与旧版渲染着色器。 |
 | `tools/` | Python 校验、冒烟与素材导入脚本。 |
 | `docs/`、`specs/` | 架构、安全、风格、验证记录与迁移规格。 |

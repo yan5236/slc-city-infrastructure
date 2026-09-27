@@ -124,5 +124,10 @@
   "error.slcatcityfacilities.plan_stages": "至少保留一个阶段，黄灯及清空为 1–10 秒",
   "error.slcatcityfacilities.plan_duration": "阶段时长须为 1–600 秒，阶段身份不可重复",
   "error.slcatcityfacilities.invalid_plan": "配时数据无效",
-  "error.slcatcityfacilities.download_incomplete": "配时读取不完整，请刷新"
+  "error.slcatcityfacilities.download_incomplete": "配时读取不完整，请刷新",
+  "block.slcatcityfacilities.straight_barrier": "道闸主机",
+  "block.slcatcityfacilities.folding_barrier": "道闸主机",
+  "block.slcatcityfacilities.barrier_part": "道闸运动空间",
+  "block.slcatcityfacilities.barrier_rod": "闸杆方块",
+  "block.slcatcityfacilities.barrier_hinge": "90°折臂关节"
 }

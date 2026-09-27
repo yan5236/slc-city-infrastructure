@@ -1,0 +1,132 @@
+{
+  "variants": {
+    "facing=north,phase=0,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_hinge_0_0",
+      "y": 0
+    },
+    "facing=east,phase=0,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_hinge_0_0",
+      "y": 90
+    },
+    "facing=south,phase=0,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_hinge_0_0",
+      "y": 180
+    },
+    "facing=west,phase=0,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_hinge_0_0",
+      "y": 270
+    },
+    "facing=north,phase=0,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_hinge_0_1",
+      "y": 0
+    },
+    "facing=east,phase=0,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_hinge_0_1",
+      "y": 90
+    },
+    "facing=south,phase=0,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_hinge_0_1",
+      "y": 180
+    },
+    "facing=west,phase=0,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_hinge_0_1",
+      "y": 270
+    },
+    "facing=north,phase=1,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_hinge_1_0",
+      "y": 0
+    },
+    "facing=east,phase=1,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_hinge_1_0",
+      "y": 90
+    },
+    "facing=south,phase=1,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_hinge_1_0",
+      "y": 180
+    },
+    "facing=west,phase=1,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_hinge_1_0",
+      "y": 270
+    },
+    "facing=north,phase=1,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_hinge_1_1",
+      "y": 0
+    },
+    "facing=east,phase=1,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_hinge_1_1",
+      "y": 90
+    },
+    "facing=south,phase=1,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_hinge_1_1",
+      "y": 180
+    },
+    "facing=west,phase=1,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_hinge_1_1",
+      "y": 270
+    },
+    "facing=north,phase=2,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_hinge_2_0",
+      "y": 0
+    },
+    "facing=east,phase=2,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_hinge_2_0",
+      "y": 90
+    },
+    "facing=south,phase=2,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_hinge_2_0",
+      "y": 180
+    },
+    "facing=west,phase=2,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_hinge_2_0",
+      "y": 270
+    },
+    "facing=north,phase=2,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_hinge_2_1",
+      "y": 0
+    },
+    "facing=east,phase=2,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_hinge_2_1",
+      "y": 90
+    },
+    "facing=south,phase=2,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_hinge_2_1",
+      "y": 180
+    },
+    "facing=west,phase=2,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_hinge_2_1",
+      "y": 270
+    },
+    "facing=north,phase=3,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_hinge_3_0",
+      "y": 0
+    },
+    "facing=east,phase=3,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_hinge_3_0",
+      "y": 90
+    },
+    "facing=south,phase=3,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_hinge_3_0",
+      "y": 180
+    },
+    "facing=west,phase=3,braced=false": {
+      "model": "slcatcityfacilities:block/barrier_hinge_3_0",
+      "y": 270
+    },
+    "facing=north,phase=3,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_hinge_3_1",
+      "y": 0
+    },
+    "facing=east,phase=3,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_hinge_3_1",
+      "y": 90
+    },
+    "facing=south,phase=3,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_hinge_3_1",
+      "y": 180
+    },
+    "facing=west,phase=3,braced=true": {
+      "model": "slcatcityfacilities:block/barrier_hinge_3_1",
+      "y": 270
+    }
+  }
+}
