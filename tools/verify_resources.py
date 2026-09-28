@@ -1,6 +1,8 @@
 """检查已提交资源的完整性，不需要原始模型包或第三方依赖。"""
 import itertools
 import json
+import struct
+from import_control_assets import cabinet_half
 from import_models import signal_mounts, signal_translation
 from pathlib import Path
 
@@ -56,7 +58,7 @@ def verify_model(path, stack=()):
 
 
 def main():
-    """验证全部物品、方向灯态、道闸占位资源、掉落表及品牌名称，并输出计数。"""
+    """验证物品、方块资源链、停车设施独立外观、掉落表及品牌名称，并输出计数。"""
     assert {p.stem for p in (ASSETS / "items").glob("*.json")} == BLOCKS | TOOLS
     assert {p.stem for p in (ASSETS / "blockstates").glob("*.json")} == BLOCKS | HIDDEN_BLOCKS
     for path in ASSETS.rglob("*.json"):
@@ -135,6 +137,20 @@ def main():
     for half, height in (("lower", 16), ("upper", 11.4)):
         elements = read(ASSETS / "models/block" / f"traffic_controller_{half}.json")["elements"]
         assert all(0 <= e["from"][1] < e["to"][1] <= height + 0.00001 for e in elements)
+    server = read(ASSETS / "models/block/parking_server.json")
+    assert set(server["textures"].values()) == {f"{NAMESPACE}:block/parking_server"}
+    assert read(ASSETS / "models/item/parking_server.json")["parent"] == f"{NAMESPACE}:block/parking_server"
+    assert read(ASSETS / "models/item/plate_configurator.json")["textures"]["layer0"] == f"{NAMESPACE}:item/plate_configurator"
+    for half, bottom, top in (("lower", 0, 16), ("upper", 16, 32)):
+        part = read(ASSETS / "models/block" / f"parking_server_{half}.json")
+        assert part["elements"] == cabinet_half(server, bottom, top)["elements"]
+        assert all(0 <= e["from"][1] < e["to"][1] <= (16 if half == "lower" else 11.4) + 0.00001 for e in part["elements"])
+        for facing, rotation in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
+            assert read(ASSETS / "blockstates/parking_server.json")["variants"][f"facing={facing},half={half}"] == {
+                "model": f"{NAMESPACE}:block/parking_server_{half}", "y": rotation}
+    for texture, size in (("block/parking_server", 64), ("item/plate_configurator", 32)):
+        png = (ASSETS / "textures" / (texture + ".png")).read_bytes()
+        assert png[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II", png[16:24]) == (size, size)
     # 新物品只包含原杆和两道横撑，原杆几何与纹理保持不变。
     pole = read(ASSETS / "models/block/double_signal_pole.json")
     original = read(ASSETS / "models/block/pole_segment.json")

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/handheld",
   "textures": {
-    "layer0": "slcatcityfacilities:item/model_transformer"
+    "layer0": "slcatcityfacilities:item/plate_configurator"
   }
 }

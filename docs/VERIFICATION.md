@@ -352,3 +352,10 @@ Fabric 发布打包在默认目录及独立输出目录均遇到 ZIP/JAR 写入�
 - `.local/parking-fix-current-build.log`：NeoForge 1.21.11 普通 `build` 与 Fabric 1.21.11 `check` 通过。`tools/verify_artifacts.py 1.21.11-neoforge` 核对 5432 项资源、132 个业务类及测试入口排除通过；语言资源清单仅更新本次新增的两条设备连接提示。
 
 - `.local/parking-fix-compat.log`：其余六目标 `check` 通过，合计八目标编译与规则检查完成；停车规则覆盖默认四态混排、完整旧默认迁移、自定义模板不变。最终 `git diff --check` 通过。
+
+## 停车设施独立外观（2026-09-28）
+
+- Blockbench MCP 创建并重载 `models/parking/parking_server.bbmodel`：22 个立方体、64×64 图集，模型检查 0 问题；已查看正面、侧面及背面预览。
+- 车牌配置器由 Blockbench 逐像素绘制：PNG 实测 32×32、11 色，Alpha 仅 0/255；放大预览使用最近邻采样。
+- `tools/verify_resources.py` 通过：21 方块、24 物品、26465 变体、5266 模型；新增独立引用、上下裁切一致性、四向旋转及 PNG 尺寸检查。另检查导出 UV 均位于 0–16、几何位于原碰撞包围范围内。
+- `:1.21.11-fabric:processResources :1.21.11-neoforge:processResources --offline` 通过。本轮未启动 Minecraft 进行目视验收，未重新打包发布 JAR；Blockbench 预览不作为游戏内渲染证据。

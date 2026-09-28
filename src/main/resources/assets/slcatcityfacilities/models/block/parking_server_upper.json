@@ -1,0 +1,121 @@
+{
+  "credit": "Made with Blockbench",
+  "texture_size": [
+    64,
+    64
+  ],
+  "textures": {
+    "0": "slcatcityfacilities:block/parking_server",
+    "particle": "slcatcityfacilities:block/parking_server"
+  },
+  "parent": "minecraft:block/block",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        -2.5,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        -2.5,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        1.5,
+        0
+      ],
+      "scale": [
+        0.35,
+        0.35,
+        0.35
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        -1,
+        0
+      ],
+      "scale": [
+        0.35,
+        0.35,
+        0.35
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        -1,
+        0
+      ],
+      "scale": [
+        0.35,
+        0.35,
+        0.35
+      ]
+    }
+  },
+  "elements": [
+    {"name": "rack_body", "from": [1, 0, 2], "to": [15, 10, 14], "rotation": {"angle": 0, "axis": "y", "origin": [1, 1.5, 2]}, "faces": {"north": {"uv": [0, 0.0, 1, 0.40816326530612246], "texture": "#0"}, "east": {"uv": [8, 8.0, 14, 11.26530612244898], "texture": "#0"}, "south": {"uv": [0, 0.0, 1, 0.40816326530612246], "texture": "#0"}, "west": {"uv": [8, 8.0, 14, 11.26530612244898], "texture": "#0"}, "up": {"uv": [0, 0, 1, 1], "texture": "#0"}}},
+    {"name": "top_cap", "from": [0, 10, 1], "to": [16, 11.399999999999999, 15], "rotation": {"angle": 0, "axis": "y", "origin": [0, 26, 1]}, "faces": {"north": {"uv": [4, 0.0, 5, 1.0], "texture": "#0"}, "east": {"uv": [4, 0.0, 5, 1.0], "texture": "#0"}, "south": {"uv": [4, 0.0, 5, 1.0], "texture": "#0"}, "west": {"uv": [4, 0.0, 5, 1.0], "texture": "#0"}, "up": {"uv": [4, 0, 5, 1], "texture": "#0"}, "down": {"uv": [4, 0, 5, 1], "texture": "#0"}}},
+    {"name": "rail_left", "from": [0.4, 0, 1.4], "to": [1.5, 9.899999999999999, 2.5], "rotation": {"angle": 0, "axis": "y", "origin": [0.4, 1.6, 1.4]}, "faces": {"north": {"uv": [3, 0.0, 4, 0.4074074074074074], "texture": "#0"}, "east": {"uv": [3, 0.0, 4, 0.4074074074074074], "texture": "#0"}, "south": {"uv": [3, 0.0, 4, 0.4074074074074074], "texture": "#0"}, "west": {"uv": [3, 0.0, 4, 0.4074074074074074], "texture": "#0"}, "up": {"uv": [3, 0, 4, 1], "texture": "#0"}}},
+    {"name": "rail_right", "from": [14.5, 0, 1.4], "to": [15.6, 9.899999999999999, 2.5], "rotation": {"angle": 0, "axis": "y", "origin": [14.5, 1.6, 1.4]}, "faces": {"north": {"uv": [3, 0.0, 4, 0.4074074074074074], "texture": "#0"}, "east": {"uv": [3, 0.0, 4, 0.4074074074074074], "texture": "#0"}, "south": {"uv": [3, 0.0, 4, 0.4074074074074074], "texture": "#0"}, "west": {"uv": [3, 0.0, 4, 0.4074074074074074], "texture": "#0"}, "up": {"uv": [3, 0, 4, 1], "texture": "#0"}}},
+    {"name": "screen_bezel", "from": [2, 2, 1.4], "to": [14, 8.8, 2.4], "rotation": {"angle": 0, "axis": "y", "origin": [2, 18, 1.4]}, "faces": {"north": {"uv": [1, 0.0, 2, 1.0], "texture": "#0"}, "east": {"uv": [1, 0.0, 2, 1.0], "texture": "#0"}, "south": {"uv": [1, 0.0, 2, 1.0], "texture": "#0"}, "west": {"uv": [1, 0.0, 2, 1.0], "texture": "#0"}, "up": {"uv": [1, 0, 2, 1], "texture": "#0"}, "down": {"uv": [1, 0, 2, 1], "texture": "#0"}}},
+    {"name": "parking_screen", "from": [2.8, 3, 1], "to": [13.2, 8, 1.6], "rotation": {"angle": 0, "axis": "y", "origin": [2.8, 19, 1]}, "faces": {"north": {"uv": [0, 4.0, 6, 7.0], "texture": "#0"}, "east": {"uv": [6, 0.0, 7, 1.0], "texture": "#0"}, "south": {"uv": [6, 0.0, 7, 1.0], "texture": "#0"}, "west": {"uv": [6, 0.0, 7, 1.0], "texture": "#0"}, "up": {"uv": [6, 0, 7, 1], "texture": "#0"}, "down": {"uv": [6, 0, 7, 1], "texture": "#0"}}},
+    {"name": "status_strip", "from": [2.8, 1, 1.5], "to": [13.2, 1.6000000000000014, 2.3], "rotation": {"angle": 0, "axis": "y", "origin": [2.8, 17, 1.5]}, "faces": {"north": {"uv": [0, 7.5, 6, 8.0], "texture": "#0"}, "east": {"uv": [4, 0.0, 5, 1.0], "texture": "#0"}, "south": {"uv": [4, 0.0, 5, 1.0], "texture": "#0"}, "west": {"uv": [4, 0.0, 5, 1.0], "texture": "#0"}, "up": {"uv": [4, 0, 5, 1], "texture": "#0"}, "down": {"uv": [4, 0, 5, 1], "texture": "#0"}}},
+    {"name": "rear_service_panel", "from": [2, 0, 13.7], "to": [14, 7, 14.4], "rotation": {"angle": 0, "axis": "y", "origin": [2, 3, 13.7]}, "faces": {"north": {"uv": [1, 0.0, 2, 0.35], "texture": "#0"}, "east": {"uv": [1, 0.0, 2, 0.35], "texture": "#0"}, "south": {"uv": [0, 10.0, 6, 12.1], "texture": "#0"}, "west": {"uv": [1, 0.0, 2, 0.35], "texture": "#0"}, "up": {"uv": [1, 0, 2, 1], "texture": "#0"}}}
+  ]
+}
