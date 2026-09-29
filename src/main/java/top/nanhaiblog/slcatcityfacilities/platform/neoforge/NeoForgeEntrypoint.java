@@ -12,8 +12,11 @@ import top.nanhaiblog.slcatcityfacilities.registry.TrafficBlocks;
 @Mod(SLCatCityFacilities.MODID)
 public final class NeoForgeEntrypoint {
 
-    /** 绑定设施注册和配置协议，不在公共入口加载客户端类。 */
+    /** 绑定设施注册、配置协议和物品提示事件；提示仅使用公共物品与文本类型，不加载客户端类。 */
     public NeoForgeEntrypoint(IEventBus modEventBus) {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) ->
+                        top.nanhaiblog.slcatcityfacilities.item.ParkingCardItem.appendTooltip(event.getItemStack(), event.getToolTip()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific event)->{
             if(top.nanhaiblog.slcatcityfacilities.item.PlateConfiguratorItem.interact(event.getEntity(),event.getHand(),event.getTarget())) {
                 event.setCanceled(true);event.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);

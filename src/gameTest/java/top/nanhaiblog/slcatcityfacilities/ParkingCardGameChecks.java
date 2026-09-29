@@ -24,7 +24,7 @@ public final class ParkingCardGameChecks {
     /** 测试类不保存跨世界状态。 */
     private ParkingCardGameChecks() {}
 
-    /** 在隔离位置创建真实设施；先验证背包选卡与物品名称，再异步观察离区落杆后，再通过副手出口刷卡释放车位。 */
+    /** 在隔离位置创建真实设施；先验证背包选卡、物品名称和空白卡/绑定卡提示，再异步观察离区落杆后，再通过副手出口刷卡释放车位。 */
     public static void run(GameTestHelper helper) {
         var world=helper.getLevel();var pos=helper.absolutePos(new BlockPos(4,12,6));
         var owner=GameTestPlayers.create(helper);owner.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);owner.setNoGravity(true);
@@ -48,8 +48,10 @@ public final class ParkingCardGameChecks {
         helper.assertTrue(!id.isEmpty() && card.getCount()==1 && lot.cards.entries.size()==1,"只绑定背包中一张实际卡");
         helper.assertTrue(card.getHoverName().getString().equals(originalName),"绑定不改变物品名称或添加 UUID");
         var tooltip=new java.util.ArrayList<net.minecraft.network.chat.Component>();
-        card.getItem().appendHoverText(card,net.minecraft.world.item.Item.TooltipContext.EMPTY,
-                net.minecraft.world.item.component.TooltipDisplay.DEFAULT,tooltip::add,net.minecraft.world.item.TooltipFlag.NORMAL);
+        ParkingCardItem.appendTooltip(spare,tooltip);
+        ParkingCardItem.appendTooltip(new ItemStack(net.minecraft.world.item.Items.STONE),tooltip);
+        helper.assertTrue(tooltip.isEmpty(),"空白卡及其他物品不追加绑定提示");
+        ParkingCardItem.appendTooltip(card,tooltip);
         helper.assertTrue(tooltip.size()==1 && tooltip.getFirst().equals(net.minecraft.network.chat.Component.translatable("parking.slcatcityfacilities.card_bound")),"悬浮说明仅标注已绑定");
         helper.assertTrue(ParkingCardItem.id(existing).equals("existing-card") && ParkingCardItem.id(spare).isEmpty(),"跳过已有卡且不批量绑定其他空卡");
         request(owner,session,issue,requestId);

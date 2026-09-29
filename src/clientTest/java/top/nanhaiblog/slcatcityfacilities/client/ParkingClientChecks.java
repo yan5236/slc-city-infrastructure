@@ -42,8 +42,16 @@ public final class ParkingClientChecks {
             return result;
         }catch(ReflectiveOperationException error){throw new AssertionError(error);}
     }
-    /** 在最小窗口初始化真实控件，并核对其完整落在可见区域内。 */
+    /** 核对真实客户端提示事件，再在最小窗口初始化控件并检查其完整落在可见区域内。 */
     public static void verify(){
+        var card=new net.minecraft.world.item.ItemStack(top.nanhaiblog.slcatcityfacilities.registry.TrafficItems.PARKING_CARD.get());
+        var bound=net.minecraft.network.chat.Component.translatable("parking.slcatcityfacilities.card_bound");
+        var context=net.minecraft.world.item.Item.TooltipContext.EMPTY;
+        var flag=net.minecraft.world.item.TooltipFlag.NORMAL;
+        if(card.getTooltipLines(context,null,flag).contains(bound))throw new AssertionError("空白卡误显示绑定提示");
+        top.nanhaiblog.slcatcityfacilities.item.PlateConfiguratorItem.value(card,"parkingCard","tooltip-test");
+        if(card.getTooltipLines(context,null,flag).stream().filter(bound::equals).count()!=1)
+            throw new AssertionError("客户端原生提示事件必须恰好追加一次绑定说明");
         for(var screen:screens()) {
             screen.init(320,240);
             for(var child:screen.children())if(child instanceof AbstractWidget w) {

@@ -396,3 +396,12 @@ Fabric 发布打包在默认目录及独立输出目录均遇到 ZIP/JAR 写入�
 - `ParkingCardGameChecks` 新增副手为空时绑定背包第 12 格、跳过已有卡、保留第二张空白卡、无空卡拒绝、名称不变与悬浮说明断言；保留请求去重、权限和通行回归。
 - 直接使用本地 JDK 21 和 NeoForge 1.21.11 构建缓存，编译本次三个生产类、卡片 GameTest 与其玩家夹具成功（`.local/card-fix-javac.args`、`.local/card-fix-javac.log`）。资源检查和 `git diff --check` 通过。
 - Gradle 启动失败：Windows 套接字 `No buffer space available (maximum connections reached?): bind`；单次 daemon 和 IPv4 重试均未恢复。因此本次没有执行 GameTest、全版本构建、实机界面验证或更新发布 JAR，上节旧版构建证据不能代替本次验证。恢复环境后运行 `tools/gradle.ps1 :1.21.11-neoforge:runGameTestServer -PsignalGameTests -PsignalTestFilter=slcatcityfacilities:parking`。
+
+## 停车卡提示 API 与 IDEA 警告（2026-09-29）
+
+- 修改前工作区已提交为 `4b35881`。停车卡改用 Fabric `ItemTooltipCallback` / NeoForge `ItemTooltipEvent`，移除已废弃的 `Item.appendHoverText` 覆写；继续动态读取旧卡标签，不修改名称或卡片数据。现代版本补充 `@NullMarked` 空值契约。
+- 经本地 IDEA MCP SSE 调用 `get_file_problems(errorsOnly=false)`，`ParkingCardItem` 初始有 1 条废弃覆写及 6 条空值契约警告，修改后返回空诊断列表（`.local/idea-card-final.jsonl`）。另检查 `ParkingCards`、`CardAccess`、`ParkingPayments`、`ParkingCardScreen`、`SLCatCityFacilitiesClient`、`NeoForgeEntrypoint`，均返回空诊断；这不是全项目 IDEA 扫描。
+- `.local/warnings-check.log`：八目标 `check` 全部通过，本次日志无 Java 编译警告或错误。
+- `.local/warnings-clients.log`：1.21.11 NeoForge / Fabric 真实自动测试客户端均通过并正常退出。新增断言通过 `ItemStack.getTooltipLines` 验证空白卡无绑定提示、已有标签的卡片恰好显示一次绑定说明；原页面与模型检查同时通过。
+- `.local/warnings-game.log`：1.21.11 NeoForge 精确停车 GameTest 实际执行并通过，包含背包绑卡、空白卡和普通物品无提示、绑定卡提示及既有通行回归。
+- 运行日志仍含原版命令歧义、终端能力和 Windows 性能计数器等环境/依赖警告，未通过屏蔽日志处理。其他游戏版本本轮仅有编译及规则检查；未更新发布 JAR。

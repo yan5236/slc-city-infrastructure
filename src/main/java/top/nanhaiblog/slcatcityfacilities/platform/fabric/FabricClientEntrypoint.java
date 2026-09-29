@@ -18,9 +18,16 @@ import top.nanhaiblog.slcatcityfacilities.registry.TrafficEntities;
 
 /^* Fabric 客户端装配，专用服务端不加载模型、面板或渲染管线。 ^/
 public final class FabricClientEntrypoint implements ClientModInitializer {
-    /^* 在客户端注册共享响应处理、数字和道闸渲染及灯面烘焙。 ^/
+    /^* 在客户端注册共享响应处理、停车卡提示、数字和道闸渲染及灯面烘焙。 ^/
     @Override
     public void onInitializeClient() {
+        net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register(
+                //? if >=1.21.1 {
+                (stack, context, flag, lines) ->
+                //?} else {
+                /^(stack, flag, lines) ->^/
+                //?}
+                        top.nanhaiblog.slcatcityfacilities.item.ParkingCardItem.appendTooltip(stack, lines));
         //? if >=1.21.1 {
         ClientPlayNetworking.registerGlobalReceiver(ConfigResponse.TYPE, (response, context) -> EditorSession.receive(response));
         //?} else {
