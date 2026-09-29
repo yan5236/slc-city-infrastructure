@@ -15,10 +15,31 @@ public final class ParkingStorage extends SavedData {
             value -> ParkingLot.decode(value.convert(com.mojang.serialization.JsonOps.INSTANCE).getValue().getAsJsonObject()),
             lot -> new com.mojang.serialization.Dynamic<>(com.mojang.serialization.JsonOps.INSTANCE,lot.encode()));
     public static final Codec<ParkingStorage> CODEC = RecordCodecBuilder.create(i -> i.group(
-            Codec.unboundedMap(Codec.STRING,LOT).fieldOf("archives").forGetter(s -> s.lots)).apply(i, ParkingStorage::decode));
+            Codec.unboundedMap(Codec.STRING,LOT).fieldOf("archives").forGetter(s -> s.lots),
+            Codec.LONG.optionalFieldOf("runtime",0L).forGetter(s -> s.runtime),
+            Codec.unboundedMap(Codec.STRING,Codec.LONG).optionalFieldOf("gameClocks",Map.of()).forGetter(s -> s.gameClocks)).apply(i, ParkingStorage::decode));
     private static final SavedDataTypes<ParkingStorage> TYPE = SavedDataTypes.create("slcatcityfacilities_parking", ParkingStorage::new, CODEC);
     private final Map<String, ParkingLot> lots = new LinkedHashMap<>();
     private long savedRevision = -1;
+    private long runtime;
+    private final Map<String,Long> gameClocks = new LinkedHashMap<>();
+    /** 原生循环确认世界推进后累计时钟，档案不依赖停车服务器区块保持加载。 */
+    public void advance(long millis, net.minecraft.server.MinecraftServer server) {
+        runtime = Math.addExact(runtime, millis);
+        for (var world : server.getAllLevels()) {
+            //? if >=1.21.11 {
+            boolean daylight = world.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.ADVANCE_TIME);
+            //?} else {
+            /*boolean daylight = world.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DAYLIGHT);
+            *///?}
+            if (daylight) gameClocks.merge(world.dimension().identifier().toString(),3600L,Math::addExact);
+        }
+        if (!lots.isEmpty()) setDirty();
+    }
+    /** 给指定维度停车场提供持久时钟快照，现实时间只在访问时读取。 */
+    public void clocks(ParkingLot lot, ServerLevel world) {
+        lot.clocks(runtime, gameClocks.getOrDefault(world.dimension().identifier().toString(),0L),System.currentTimeMillis());
+    }
     /** 建立空档案库，不创建任何默认停车场。 */
     private ParkingStorage() {}
     /** 返回本服务器档案库；已存在但损坏时拒绝新建以避免丢失停车记录。 */
@@ -39,8 +60,10 @@ public final class ParkingStorage extends SavedData {
     /** 只有成功保存时更新修订基线。 */
     @Override public void setDirty(boolean dirty) { super.setDirty(dirty); if (!dirty) savedRevision = revision(); }
     /** 解码结构化档案字典，日志逐条保存，避免触及 NBT 单字符串长度上限。 */
-    private static ParkingStorage decode(Map<String,ParkingLot> data) {
+    private static ParkingStorage decode(Map<String,ParkingLot> data, long runtime, Map<String,Long> clocks) {
         ParkingStorage storage = new ParkingStorage();
+        if (runtime < 0 || clocks.values().stream().anyMatch(v -> v < 0)) throw new IllegalArgumentException("Invalid parking clocks");
+        storage.runtime = runtime; storage.gameClocks.putAll(clocks);
         data.forEach((id,lot) -> storage.lots.put(UUID.fromString(id).toString(),lot));
         return storage;
     }

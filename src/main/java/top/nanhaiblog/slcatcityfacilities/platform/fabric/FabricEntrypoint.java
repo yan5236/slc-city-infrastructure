@@ -21,6 +21,8 @@ public final class FabricEntrypoint implements ModInitializer {
         ServerTransport.register();
         net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player,world,hand,entity,hit)->
                 top.nanhaiblog.slcatcityfacilities.item.PlateConfiguratorItem.interact(player,hand,entity)?net.minecraft.world.InteractionResult.SUCCESS:net.minecraft.world.InteractionResult.PASS);
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player,world,hand,hit)->
+                top.nanhaiblog.slcatcityfacilities.parking.ParkingPayments.interact(player,world,hand,hit.getBlockPos())?net.minecraft.world.InteractionResult.SUCCESS:net.minecraft.world.InteractionResult.PASS);
         ServerTickEvents.END_SERVER_TICK.register(ConfigSessions::tick);
         ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof ControlEntity control) LoadedControlReferences.track(control);

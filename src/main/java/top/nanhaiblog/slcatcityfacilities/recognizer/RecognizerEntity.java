@@ -51,7 +51,18 @@ public final class RecognizerEntity extends BlockEntity implements top.nanhaiblo
     public void display(int state, String plate, String reason, top.nanhaiblog.slcatcityfacilities.parking.ParkingLot lot) {
         String before = parking.encode().toString(); int previous=status;
         status=state; parking.time=System.currentTimeMillis()/1000; parking.plate=plate; parking.reason=reason;
-        if(lot!=null) { parking.resident=lot.residents.contains(plate); parking.remaining=lot.remaining(); parking.capacity=lot.capacity; parking.zone=lot.zone; }
+        if(lot!=null) { parking.resident=lot.residentAtEntry(plate); parking.remaining=lot.remaining(); parking.capacity=lot.capacity; parking.zone=lot.zone; }
+        parking.amount=lot==null || !parking.exit || state==1?"0":top.nanhaiblog.slcatcityfacilities.parking.ParkingCurrencies.format(lot.currency,lot.due(plate));
+        if(lot!=null) {
+            parking.currency=lot.currency; parking.gameDisplay=lot.gameDisplay;
+            var money=top.nanhaiblog.slcatcityfacilities.parking.ParkingCurrencies.find(lot.currency);
+            parking.currencyName=money==null?lot.currency:money.name();
+            //? if >=26.1 {
+            /*parking.dayTime=level.getDefaultClockTime();
+            *///?} else {
+            parking.dayTime=level.getDayTime();
+            //?}
+        }
         if(previous!=status || !before.equals(parking.encode().toString())) changed();
     }
     /** 保存配置修订并同步当前识别器，外观修订保持独立。 */

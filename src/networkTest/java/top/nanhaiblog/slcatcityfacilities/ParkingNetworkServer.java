@@ -38,7 +38,7 @@ public final class ParkingNetworkServer {
             if(stage==1){
                 level.setBlock(SERVER,Blocks.AIR.defaultBlockState(),3);level.setBlock(SERVER.above(),Blocks.AIR.defaultBlockState(),3);
                 level.setBlock(SERVER.below(),Blocks.STONE.defaultBlockState(),3);level.setBlock(SERVER,TrafficBlocks.PARKING_SERVER.get().defaultBlockState(),3);
-                TrafficBlocks.PARKING_SERVER.get().setPlacedBy(level,SERVER,level.getBlockState(SERVER),null,net.minecraft.world.item.ItemStack.EMPTY);
+                TrafficBlocks.PARKING_SERVER.get().setPlacedBy(level,SERVER,level.getBlockState(SERVER),player,net.minecraft.world.item.ItemStack.EMPTY);
                 stage=4;openDelay=0;
             }else if(stage==2){
                 var lot=((ParkingServerEntity)level.getBlockEntity(SERVER)).lot();

@@ -25,7 +25,7 @@ public final class ParkingServerEntity extends BlockEntity {
         if(archive.isEmpty()) { archive=storage.create(); var lot=storage.find(archive); lot.owner=owner(); lot.revision++; changed(); }
         var result=storage.find(archive);
         if(result==null || !result.owner.equals(owner())) throw new IllegalArgumentException("error.slcatcityfacilities.archive_conflict");
-        return result;
+        storage.clocks(result,(ServerLevel)level); return result;
     }
     /** 放置带档案物品时只认领已卸任档案；冲突时保持新设备为空，不共享数据。 */
     public boolean restore(String id) {

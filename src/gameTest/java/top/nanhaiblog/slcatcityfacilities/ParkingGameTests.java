@@ -49,6 +49,7 @@ public final class ParkingGameTests {
     }
     /** 在真实世界验证共闸排队、抬杆记账、区域防夹、对向抑制及身份持久化。 */
     private static void verify(GameTestHelper helper) {
+        ParkingBillingGameChecks.run(helper);
         var level=helper.getLevel();var root=helper.absolutePos(new BlockPos(4,3,6));
         var gateBlock=TrafficBlocks.STRAIGHT_BARRIER.get();level.setBlock(root,gateBlock.defaultBlockState(),3);
         var gate=(BarrierEntity)level.getBlockEntity(root);
@@ -123,6 +124,7 @@ public final class ParkingGameTests {
         var player=GameTestPlayers.create(helper);var pos=server.getBlockPos();player.setPos(pos.getX()+.5,pos.getY(),pos.getZ()-1);
         player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(top.nanhaiblog.slcatcityfacilities.registry.TrafficItems.CONFIGURATION_WRENCH.get()));
         var session=top.nanhaiblog.slcatcityfacilities.network.ConfigSessions.get(player).open(player,pos,server.identity);session.mode="parking";
+        server.lot().proprietor=player.getUUID().toString();
         long revision=server.lot().revision;
         var change=new com.google.gson.JsonObject();change.addProperty("op","resident_add");change.addProperty("plate","A");change.addProperty("revision",revision);
         helper.assertTrue(request(player,session,"parking",change).action().equals("ok") && server.lot().residents.contains("A"),"服务器常驻名单通过生产请求保存");

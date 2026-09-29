@@ -40,7 +40,8 @@ def verify_target(target, assets):
                          'barrier/BarrierEntity.class', 'barrier/BarrierAssembly.class',
                          'recognizer/RecognizerBlock.class', 'recognizer/RecognizerEntity.class',
                          'client/RecognizerRenderer.class', 'client/ModelVariantScreen.class',
-                         'parking/ParkingStorage.class', 'parking/ParkingServerBlock.class', 'parking/VehiclePlates.class',
+                         'parking/ParkingRate.class', 'parking/ParkingPayments.class', 'parking/ParkingCurrencies.class',
+                         'client/ParkingBillingScreen.class', 'mixin/ParkingClockMixin.class', 'parking/ParkingStorage.class', 'parking/ParkingServerBlock.class', 'parking/VehiclePlates.class',
                          'barrier/GateTraffic.class', 'client/ParkingServerScreen.class', 'item/PlateConfiguratorItem.class',
                          'model/ModelVariantTarget.class', 'item/AngleRotatorItem.class', 'item/ModelTransformerItem.class',
                          'barrier/BarrierRodBlock.class', 'barrier/BarrierHingeBlock.class', 'client/BarrierRenderer.class']:
@@ -51,7 +52,7 @@ def verify_target(target, assets):
             assert magic == 0xCAFEBABE and major == target['java'] + 44, (target_id, name, major)
             assert not any(marker in name for marker in ['GameTests', 'ClientModelTests', 'ClientChecks',
                            'NetworkFixture', 'NetworkServerCheck', 'NetworkClientCheck', 'NetworkNeo', 'NetworkFabric',
-                           'ParkingNetworkServer', 'ParkingNetworkClient', 'ParkingNetworkObserver', 'ParkingChecks',
+                           'ParkingBillingGameChecks', 'ParkingBillingChecks', 'ParkingNetworkServer', 'ParkingNetworkClient', 'ParkingNetworkObserver', 'ParkingChecks',
                            'SignalLightingProbe', 'ModelParts26', 'LegacyRenderBuffers', 'ControlClientTests',
                            'FolderBrowserClientTests', 'SignalLightingChecks', 'FabricLightingChecks', 'LegacyModelAccess', 'LegacyGameAssertions', 'LegacyGamePlayers', 'GameTestPlayers', 'TimingChecks', 'CatalogChecks', 'ModernScreenCaptures']), (target_id, name)
         assert not any(name.endswith('.bbmodel') for name in names), target_id

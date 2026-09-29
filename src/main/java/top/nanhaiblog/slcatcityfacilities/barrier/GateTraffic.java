@@ -99,6 +99,7 @@ public final class GateTraffic {
         Set<RecognizerEntity> displayed=new HashSet<>();
         for(var candidate:candidates) {
             var reader=candidate.reader; if(!displayed.add(reader)) continue;
+            reader.parking.target=candidate.vehicle.getUUID();
             ParkingLot lot=lot(level,reader); String rejection=lot==null?"offline":lot.reason(candidate.plate,reader.parking.exit);
             if(!rejection.isEmpty()) {
                 reader.display(2,candidate.plate,rejection,lot);
@@ -114,6 +115,7 @@ public final class GateTraffic {
             reader.display(1,candidate.plate,"",lot);
         }
         for(var reader:loaded) if(!displayed.contains(reader)) {
+            reader.parking.target=null;
             var lot=lot(level,reader);
             if(active!=null && reader.getBlockPos().equals(source)) reader.display(1,reader.parking.plate,"",lot);
             else {reader.display(0,"",lot==null?"offline":"",lot);reader.parking.resetEvent();}

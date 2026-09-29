@@ -68,9 +68,11 @@ public final class ParkingServerBlock extends DoublePlantBlock implements net.mi
             //?} else {
             /*String archive=tag.getString("parkingArchive");
             *///?}
-            if(!archive.isEmpty() && !server.restore(archive) && placer instanceof net.minecraft.server.level.ServerPlayer player)
+            boolean restored=!archive.isEmpty() && server.restore(archive);
+            if(!archive.isEmpty() && !restored && placer instanceof net.minecraft.server.level.ServerPlayer player)
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("error.slcatcityfacilities.archive_conflict"),true);
-            server.lot();
+            var lot=server.lot();
+            if(!restored && placer!=null) { lot.proprietor=placer.getUUID().toString(); lot.revision++; }
         }
     }
 

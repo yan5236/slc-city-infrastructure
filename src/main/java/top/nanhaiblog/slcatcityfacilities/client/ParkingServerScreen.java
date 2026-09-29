@@ -27,6 +27,7 @@ public final class ParkingServerScreen extends ModernScreen {
                 catch(NumberFormatException invalid){session.error="error.slcatcityfacilities.invalid_config";}
             });
             button(label("refresh"),left+80,footer,62,false,this::refreshPrompt);
+            button(label("billing"),left+10,top+169,panelWidth-20,true,()->minecraft.setScreen(new ParkingBillingScreen(this,session)));
         }else{
             if(tab==1){field(plate,left+10,top+58,panelWidth-92,32,v->plate=v);button(label("add"),left+panelWidth-74,top+58,64,true,()->mutate(EditorSession.object("op","resident_add","plate",plate)));}
             int visible=Math.min(rows.size(),Math.max(1,(footer-top-(tab==1?104:78))/20));

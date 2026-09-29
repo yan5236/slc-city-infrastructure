@@ -47,8 +47,9 @@ public abstract class ModernScreen extends Screen {
     /*// 这些版本在父类 render 内再次绘制背景，会遮盖已经完成的面板及标题。
     @Override public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {}
     *///?}
-    /** 离开设备或目标已移除时关闭；服务端仍对每个请求独立校验。 */
+    /** 页面打开期间自动续期；离开设备或目标已移除时关闭，服务端仍独立校验每个请求。 */
     @Override public void tick() {
+        session.keepAlive();
         if (minecraft.player == null || minecraft.level == null || !InteractionRange.within(minecraft.player, session.pos, 1)) { onClose(); return; }
         var entity = minecraft.level.getBlockEntity(session.pos);
         String identity = entity instanceof top.nanhaiblog.slcatcityfacilities.control.ControllerEntity c ? c.identity()

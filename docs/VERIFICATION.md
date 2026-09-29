@@ -359,3 +359,20 @@ Fabric 发布打包在默认目录及独立输出目录均遇到 ZIP/JAR 写入�
 - 车牌配置器由 Blockbench 逐像素绘制：PNG 实测 32×32、11 色，Alpha 仅 0/255；放大预览使用最近邻采样。
 - `tools/verify_resources.py` 通过：21 方块、24 物品、26465 变体、5266 模型；新增独立引用、上下裁切一致性、四向旋转及 PNG 尺寸检查。另检查导出 UV 均位于 0–16、几何位于原碰撞包围范围内。
 - `:1.21.11-fabric:processResources :1.21.11-neoforge:processResources --offline` 通过。本轮未启动 Minecraft 进行目视验收，未重新打包发布 JAR；Blockbench 预览不作为游戏内渲染证据。
+
+
+## 2026-09-28 停车计费
+
+- `.local/parking-billing-final-check.log`：八目标编译和规则检查通过。新增 `ParkingBillingChecks` 覆盖免费/首段/续费边界、滚动封顶与关闭封顶、费率及常驻快照、部分付款、宽限补差、旧档不追收、补票重入保护、切币和提款余额；确定纳秒输入覆盖低 TPS、暂停/恢复及亚毫秒累计。
+- `.local/parking-billing-game-all.log`：NeoForge 1.21.11 全部 12 个 GameTest 通过；Fabric 同轮 11 个通过，停车用例发现服务端误用旧显示币种的问题。修复后 `.local/parking-billing-fabric-focused.log` 和最终 `.local/parking-billing-fabric-final.log` 的精确停车用例通过。空跑的筛选日志不计验证结果。
+- `.local/parking-billing-neoforge-final.log`、`.local/parking-billing-fabric-final.log`：两加载器实际执行缴费断言。覆盖主手 64 个与副手 36 个分次支付、上下半部、重复点击、目标离区拒付、背包只接收部分余额、不掉落、非所有者取款和有效配置会话越权拒绝、两位小数测试经济接口、服务不可用时保留余额、欠费落杆、付清后成功抬杆才结账、SavedData Codec 保留收入与玩家所有者。另观察原生服务器循环确实推进累计时钟，`time add 24000` 不增加游戏计费时长。
+- `.local/parking-billing-client.log`：NeoForge 中文真实客户端通过 13 个停车页面的 320×240 控件边界、语言检查及原有烘焙/渲染检查。已查看 `versions/1.21.11-neoforge/build/client-tests/screenshots/modern-7.png`、`modern-8.png`、`modern-11.png`，分别为收费、首段和收入页；实际截图视口为 480×255。最后的毫秒级时长格式化和草稿币种余额显示修复另经最终编译。
+- `verify_resources.py`：21 方块、24 物品、26465 变体、5266 模型及贴图通过。资源清单校正了此前提交中三个停车外观 JSON 的旧哈希，逐字节确认与 HEAD 一致，未改变素材内容。
+- `.local/parking-billing-release-final.log`：最终 NeoForge 1.21.11 普通 `build` 通过。`verify_artifacts.py 1.21.11-neoforge` 核对 5433 项清单资源及 140 个业务类，不含收费测试类或其他测试入口。JAR 为 `versions/1.21.11-neoforge/build/libs/slcatcityfacilities-1.21.11-neoforge-1.0.0.jar`，SHA-256 `bc4e65892dc9ea6090913f23aa849480baebc00ebcb60b2bc78ddd21e87ac49f`。
+
+边界：没有接入实际第三方经济模组；使用的是可运行测试适配器。实际单机暂停、停服后重新启动及睡觉操作未单独实机执行，分别有确定时钟、账单/时钟序列化与原生时间指令检查。其他游戏版本已编译并执行规则检查，新增支付流程的真实 GameTest 只在 1.21.11 两加载器运行。外部经济数据库和世界保存之间的崩溃原子性不在同步 API 的保证范围，见 PARKING-ECONOMY-API.md。
+# GUI 闲置续期回归（2026-09-28）
+
+- NeoForge 1.21.11 `modern_config` GameTest 通过（`.local/gui-session-game.log`）：重复续期更新活动时间且不累积缓存；停止续期超过 1200 刻仍失效，失去工具权限仍拒绝续期，既有长方案与修订校验通过。
+- 真实客户端与独立服务器联机通过（`.local/gui-session-network.log`、`.local/network-1.21.11-neoforge-client.log`）：控制柜页面静置 70 秒后上传 384 阶段方案，重新打开验证完整摘要和运行/黄闪开关一致；既有停车配置联机流程也通过。
+- 续期共用于配置页及其子页、模型选择页和车牌页；本轮 70 秒实测对象为控制柜，未逐页面或逐游戏版本运行闲置测试。

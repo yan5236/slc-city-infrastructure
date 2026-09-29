@@ -66,6 +66,13 @@ tasks.register('verifyControlRules', JavaExec) {
 }
 tasks.named('test') { exclude '**/*Checks.class' }
 tasks.named('check') { dependsOn 'verifyControlRules' }
+// 停车计费使用确定时钟检查真实金额与持久化，不依赖外部经济服务。
+tasks.register('verifyParkingRules', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
+    mainClass = 'top.nanhaiblog.slcatcityfacilities.ParkingBillingChecks'
+}
+tasks.named('check') { dependsOn 'verifyParkingRules' }
 
 
 

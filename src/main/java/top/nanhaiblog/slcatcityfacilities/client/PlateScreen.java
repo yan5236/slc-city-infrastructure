@@ -29,8 +29,8 @@ public final class PlateScreen extends ModernScreen {
             g.drawString(font,Component.translatable("parking.slcatcityfacilities.new_plate",plate),left+10,top+96,0xFFCCDDE0,false);
         }
     }
-    /** 工具页不要求玩家留在打开时所在方块，实体范围由每次服务端请求验证。 */
-    @Override public void tick(){if(minecraft.player==null||minecraft.level==null)onClose();}
+    /** 工具页自动续期且允许移动；实体范围由服务端请求验证，离开世界时关闭。 */
+    @Override public void tick(){if(minecraft.player==null||minecraft.level==null)onClose();else session.keepAlive();}
     /** 翻译操作标签。 */
     private static Component label(String key){return Component.translatable("parking.slcatcityfacilities."+key);}
 }

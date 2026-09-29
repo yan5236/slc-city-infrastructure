@@ -122,11 +122,12 @@ public final class ConfigNetworking {
         } else throw new IllegalArgumentException("error.slcatcityfacilities.device_removed");
         return data;
     }
-    /** 校验会话后分派请求；同一请求重试返回缓存，失败不提交半份配置。 */
+    /** 校验会话后分派请求；续期仅刷新有效上下文且不占缓存，业务重试返回缓存，失败不提交半份配置。 */
     public static ConfigResponse apply(ServerPlayer player, ConfigRequest request) {
         ConfigSessions.Session session = null;
         try {
             session = ConfigSessions.get(player).require(player, request.session());
+            if (request.action().equals("keepAlive")) return response(session, request.request(), "ok", new JsonObject());
             if (session.results.containsKey(request.request())) return session.results.get(request.request());
             if (session.recent.containsKey(request.request())) return session.recent.get(request.request());
             reserveResult(player, session);

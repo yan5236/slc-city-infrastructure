@@ -419,11 +419,11 @@
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
-      "sha256": "820a08412dca062db21b3fba3a0e86b90687096e971eab999013fdcd6530f555"
+      "sha256": "d1e6730d9e8196a41fe53ac21847ad0e034d2f82fce253a2af470ab06e362773"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
-      "sha256": "7a005598eedb7624904349cac67d5088875b9c50854a86fefa81cd4ce7014f5b"
+      "sha256": "b5bca097ed4c38ee34e0bd9a333b3928d7201be522204b4b2975e1ea9e27bcb8"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/models/block/arm_segment.json",
@@ -22035,7 +22035,7 @@
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/blockstates/parking_server.json",
-      "sha256": "9010afae914dd4b069fa71696ea9bc4fad03d19598f45985298979155e9dac5b"
+      "sha256": "2198a9ab3397426b7093f5d371a41099bcdf918da9c3176b5aa83c69f403c586"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/items/parking_server.json",
@@ -22047,15 +22047,19 @@
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/models/item/parking_server.json",
-      "sha256": "e5e803ca4bbf531eab118df5aee3298c52672bd71ba193b184174832ae4e9b68"
+      "sha256": "51a1d0a5e789a974ddf81b8ad3d3df826ac0dc36dc40557d829bd30d78af105b"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/models/item/plate_configurator.json",
-      "sha256": "4e01d7b0e3ebe830c8defb41f76f7a36a1f6094a000a76ee82b63e08169ccbf3"
+      "sha256": "a003359029ad52444aaf3452b46ac43cc894ca8fd928043f3b61aca7d874f67a"
     },
     {
       "path": "src/main/resources/data/slcatcityfacilities/loot_table/blocks/parking_server.json",
       "sha256": "000387d02b4b4864f98ea80eb6bee83f3f75a46df120c2b31eef03cefb008142"
+    },
+    {
+      "path": "src/main/resources/slcatcityfacilities.parking.mixins.json",
+      "sha256": "f4af860a71ad9c14a2d8c84e70cd85a9e9492a69e8aab275c0f02e0c1ee6897e"
     }
   ],
   "barrier_update": {
@@ -22134,6 +22138,44 @@
       "src/main/resources/assets/slcatcityfacilities/models/item/plate_configurator.json",
       "src/main/resources/data/minecraft/tags/block/mineable/pickaxe.json",
       "src/main/resources/data/slcatcityfacilities/loot_table/blocks/parking_server.json"
+    ]
+  },
+  "parking_billing_update": {
+    "date": "2026-09-28",
+    "description": "Parking billing clocks, bilingual configuration and payment messages; original hashes retained below.",
+    "previous": [
+      {
+        "path": "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
+        "sha256": "820a08412dca062db21b3fba3a0e86b90687096e971eab999013fdcd6530f555"
+      },
+      {
+        "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
+        "sha256": "7a005598eedb7624904349cac67d5088875b9c50854a86fefa81cd4ce7014f5b"
+      }
+    ],
+    "files": [
+      "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
+      "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
+      "src/main/resources/slcatcityfacilities.parking.mixins.json"
+    ]
+  },
+  "parking_asset_baseline_reconciliation": {
+    "date": "2026-09-28",
+    "commit": "144474547ff1888dd6d1f3de4b925b017d261143",
+    "description": "Reconcile stale manifest hashes with three unchanged committed parking asset JSON files; no asset content changed.",
+    "previous": [
+      {
+        "path": "src/main/resources/assets/slcatcityfacilities/blockstates/parking_server.json",
+        "sha256": "9010afae914dd4b069fa71696ea9bc4fad03d19598f45985298979155e9dac5b"
+      },
+      {
+        "path": "src/main/resources/assets/slcatcityfacilities/models/item/parking_server.json",
+        "sha256": "e5e803ca4bbf531eab118df5aee3298c52672bd71ba193b184174832ae4e9b68"
+      },
+      {
+        "path": "src/main/resources/assets/slcatcityfacilities/models/item/plate_configurator.json",
+        "sha256": "4e01d7b0e3ebe830c8defb41f76f7a36a1f6094a000a76ee82b63e08169ccbf3"
+      }
     ]
   }
 }

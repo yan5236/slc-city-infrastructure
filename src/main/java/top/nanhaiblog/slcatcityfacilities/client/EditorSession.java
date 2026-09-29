@@ -24,6 +24,7 @@ public final class EditorSession {
     public JsonObject device;
     public String error = "";
     public boolean busy;
+    private int idleTicks;
     public final Map<UUID, net.minecraft.network.chat.Component> groupNames = new HashMap<>();
     private final Map<UUID, Consumer<JsonObject>> pending = new HashMap<>();
     /** 初始化服务端快照，令牌只用于本次设备会话。 */
@@ -49,6 +50,13 @@ public final class EditorSession {
     }
     /** 取消过期页面回调，迟到错误也不能覆盖新查询状态。 */
     public void cancel(UUID request) { if (request != null) pending.remove(request); }
+    /** 当前页面每刻调用；每十秒续期一次，不注册回调、清除错误或改动草稿及忙碌状态。 */
+    public void keepAlive() {
+        if (++idleTicks < 200) return;
+        idleTicks = 0;
+        if (Minecraft.getInstance().getConnection() != null)
+            ClientTransport.send(new ConfigRequest(token, UUID.randomUUID(), "keepAlive", "{}"));
+    }
     /** 已被更新搜索替代的回调仍可接收，但由查询代次决定是否使用数据。 */
     private void accept(ConfigResponse response) {
         var callback = pending.remove(response.request()); if (callback == null) return;

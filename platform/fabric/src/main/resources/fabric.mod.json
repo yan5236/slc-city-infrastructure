@@ -22,6 +22,7 @@
     "fabric-api": ">=${api_version}"
   },
   "mixins": [
-    "slcatcityfacilities.mixins.json"
+    "slcatcityfacilities.mixins.json",
+    "slcatcityfacilities.parking.mixins.json"
   ]
 }

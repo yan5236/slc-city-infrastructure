@@ -41,7 +41,7 @@ public final class ModernConfigGameTests {
     @SubscribeEvent public static void registerTests(RegisterGameTestsEvent event) {
         event.registerTest(ID, new FunctionGameTestInstance(FUNCTION, new TestData<>(event.registerEnvironment(ID), Identifier.withDefaultNamespace("empty"), 100, 0, true)));
     }
-    /** 创建柜体后走真实配置入口，验证失败不写入和原生存档恢复。 */
+    /** 创建柜体后走真实配置入口，验证会话续期、失败不写入和原生存档恢复。 */
     private static void verify(GameTestHelper h) {
         var level = h.getLevel(); var storage = GroupCatalogStorage.get(level); var catalog = storage.catalog();
         h.assertTrue(storage == GroupCatalogStorage.get(level.getServer().getLevel(Level.NETHER)), "跨维度共享同一目录");
@@ -59,6 +59,12 @@ public final class ModernConfigGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, TrafficItems.CONFIGURATION_WRENCH.get().getDefaultInstance());
         player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
         var session = ConfigSessions.get(player).open(player, pos, cabinet.identity());
+        for (int i = 0; i < 8; i++) {
+            session.touched = ConfigSessions.now(player) - 1000;
+            ok(h, player, session, "keepAlive", data());
+            h.assertTrue(session.touched == ConfigSessions.now(player) && session.charge() == 0,
+                    "续期刷新活动时间且不累积响应缓存");
+        }
         // 通过真实配置响应检查名称结构，服务端不得拼接客户端语言。
         var resolved = ok(h, player, session, "resolve", data("id", group.id())).getAsJsonObject("name");
         h.assertTrue(resolved.get("name").getAsString().equals(group.name())
@@ -127,7 +133,12 @@ public final class ModernConfigGameTests {
             h.assertTrue(storage.catalog().snapshot().groups().size() == countBefore + 1 && storage.catalog().group(oldPresetId) == null,
                     "保存预设只创建缺失新身份，不复活旧映射");
         } finally { storage.replace(catalog); }
+        session.touched = ConfigSessions.now(player) - 1201;
+        h.assertTrue(request(player, session, "keepAlive", data()).data().contains("error.slcatcityfacilities.session_expired"),
+                "停止续期后仍回收会话，心跳不能复活过期令牌");
+        session = ConfigSessions.get(player).open(player, pos, cabinet.identity());
         player.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        h.assertTrue(request(player, session, "keepAlive", data()).action().equals("error"), "续期不能绕过工具权限检查");
         h.assertTrue(request(player, session, "page", data("revision", -1, "offset", 0, "search", "", "category", "", "categories", false)).action().equals("error"), "每次请求复核扳手权限");
         var independent = catalog.addGroup("独立路口", category.id());
         cabinet.configure(new TimingPlan(List.of(new TimingPlan.Stage(UUID.randomUUID(), 20, Set.of(independent.id()))), 1, 1), true, false);

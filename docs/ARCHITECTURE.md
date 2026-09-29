@@ -53,3 +53,6 @@ CI 从同一目标清单生成独立工作目录中的构建任务，安装三�
 ## 识别器与停车场
 
 `recognizer` 保存设备角度、状态和型号；`model/ModelVariantTarget` 为通用外观工具提供型号列表与修订契约。复用配置协议和短期会话，模型请求不进入信号目录路径。原生实体渲染器提交三款预烘焙几何与独立参数化文本，停车配置与外观修订分离。`parking` 负责档案、记账、车牌及参数模板，识别器保存区域和显示快照，道闸的 `GateTraffic` 每五刻协调本闸候选，落杆每刻复核防夹。服务器通过 `SavedDataTypes` 保存结构化档案，方块和掉落物只携带身份与档案引用；渲染器只展开同步快照，不修改业务。停车面板与车牌工具复用短期配置会话，独立模式禁止进入信号目录。见 [PARKING.md](PARKING.md) 与 [RECOGNIZERS.md](RECOGNIZERS.md)。
+
+
+停车收费复用原档案和道闸：`ParkingRate` 是纯整数费率，`ParkingBill` 保存入场快照及付款，`ParkingPayments` 处理真实手栈、账户和取款，`ParkingCurrencies` 为公开同步经济接入。`ParkingClockMixin` 围绕服务器原生循环采样，暂停分支仍更新单调时钟基线；运行时长及各维度自然游戏时长保存于 `ParkingStorage`。设备认领 `owner` 与玩家所有权 `proprietor` 分开。配置仍使用既有会话/修订协议，收费页面独立于原名单与日志页。

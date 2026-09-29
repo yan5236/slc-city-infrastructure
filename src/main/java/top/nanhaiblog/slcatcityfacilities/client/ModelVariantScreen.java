@@ -61,8 +61,9 @@ public final class ModelVariantScreen extends Screen {
     /*// 旧版父类会追加背景，画廊已经绘制过遮罩。
     @Override public void renderBackground(GuiGraphics g,int mouseX,int mouseY,float partialTick) {}
     *///?}
-    /** 玩家离开或目标被替换时退出，服务端仍独立校验每个请求。 */
+    /** 选图期间自动续期；玩家离开或目标被替换时退出，服务端仍独立校验每个请求。 */
     @Override public void tick() {
+        session.keepAlive();
         if (minecraft.player==null || minecraft.level==null || !InteractionRange.within(minecraft.player,session.pos,1)) { onClose(); return; }
         if (!(minecraft.level.getBlockEntity(session.pos) instanceof top.nanhaiblog.slcatcityfacilities.model.ModelVariantTarget target)
                 || !target.identity().equals(session.device.get("identity").getAsString())) onClose();

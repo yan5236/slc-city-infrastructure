@@ -15,6 +15,13 @@ public final class ParkingClientChecks {
             List<Screen> result=new ArrayList<>();var data=new RecognizerParking().encode();data.addProperty("pos",0L);data.addProperty("identity","fixture");data.addProperty("kind","recognizer");
             for(int tab=0;tab<3;tab++){var page=new RecognizerScreen(new EditorSession(UUID.randomUUID(),data));set(page,"tab",tab);result.add(page);}
             var server=EditorSession.object("kind","parking","pos",0L,"identity","fixture","revision",0,"capacity",100,"remaining",87,"present",13,"residents",5,"zone","Asia/Shanghai");
+            server.add("rate",top.nanhaiblog.slcatcityfacilities.parking.ParkingRate.defaults().encode());
+            server.addProperty("currency","slcatcityfacilities:emerald");server.addProperty("missing","free");server.addProperty("missingPrice",0);
+            server.addProperty("balance",100);server.addProperty("proprietor",UUID.randomUUID().toString());server.addProperty("gameDisplay",false);server.addProperty("admin",true);
+            var money=new com.google.gson.JsonArray();money.add(EditorSession.object("id","slcatcityfacilities:emerald","name","Emerald","decimals",0));server.add("currencies",money);
+            for(int tab=0;tab<5;tab++) {
+                var session=new EditorSession(UUID.randomUUID(),server);var page=new ParkingBillingScreen(new ParkingServerScreen(session),session);set(page,"page",tab);result.add(page);
+            }
             for(int tab=0;tab<4;tab++) {
                 var page=new ParkingServerScreen(new EditorSession(UUID.randomUUID(),server));set(page,"tab",tab);
                 var rows=new com.google.gson.JsonArray();for(int i=0;i<3;i++)rows.add(EditorSession.object("plate","粤B1688"+i,"time",System.currentTimeMillis(),"resident",true,"result","entry","source","entry minecraft:overworld 12, 64, 28"));
@@ -33,7 +40,7 @@ public final class ParkingClientChecks {
                 if(w.getMessage().getString().startsWith("parking.slcat"))throw new AssertionError("Missing parking translation");
             }
         }
-        System.out.println("PASS parking client: eight real screens at 320x240");
+        System.out.println("PASS parking client: thirteen real screens at 320x240");
     }
     /** 仅测试夹具通过反射选择分页，不为截图增加生产 API。 */
     private static void set(Object target,String name,Object value)throws ReflectiveOperationException{

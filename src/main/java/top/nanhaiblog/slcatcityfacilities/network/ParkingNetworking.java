@@ -53,7 +53,14 @@ public final class ParkingNetworking {
             data=reader.parking.encode();data.addProperty("pos",s.pos.asLong());data.addProperty("identity",s.identity);data.addProperty("kind","recognizer");return data;
         }
         if(!(entity instanceof ParkingServerEntity server))throw invalid();
-        var lot=server.lot();data.addProperty("kind","parking");data.addProperty("revision",lot.revision);
+        var lot=server.lot();ParkingPayments.requireManager(player,lot);data.addProperty("kind","parking");data.addProperty("revision",lot.revision);
+        data.add("rate",lot.rate.encode());data.addProperty("currency",lot.currency);data.addProperty("missing",lot.missing);
+        data.addProperty("missingPrice",lot.missingPrice);data.addProperty("gameDisplay",lot.gameDisplay);
+        data.addProperty("balance",lot.balance);data.addProperty("proprietor",lot.proprietor);data.addProperty("admin",ParkingPayments.admin(player));
+        JsonArray currencies=new JsonArray(); JsonObject emerald=new JsonObject();emerald.addProperty("id",ParkingCurrencies.EMERALD);
+        emerald.addProperty("name","Emerald");emerald.addProperty("decimals",0);currencies.add(emerald);
+        for(var currency:ParkingCurrencies.all()) { JsonObject row=new JsonObject();row.addProperty("id",currency.id());row.addProperty("name",currency.name());row.addProperty("decimals",currency.decimals());currencies.add(row); }
+        data.add("currencies",currencies);
         data.addProperty("capacity",lot.capacity);data.addProperty("remaining",lot.remaining());data.addProperty("zone",lot.zone);
         data.addProperty("present",lot.present.size());data.addProperty("residents",lot.residents.size());return data;
     }
@@ -80,11 +87,23 @@ public final class ParkingNetworking {
             }else throw invalid();return snapshot(player,s);
         }
         if(!(entity instanceof ParkingServerEntity server))throw invalid();var lot=server.lot();
+        ParkingPayments.requireManager(player,lot);
         if(op.equals("page"))return page(lot,data);
         if(lot.revision!=data.get("revision").getAsBigDecimal().longValueExact())throw changed();
         String actor=player.getUUID().toString();
         switch(op) {
             case "settings" -> lot.configure(data.get("capacity").getAsBigDecimal().intValueExact(),data.get("zone").getAsString(),actor);
+            case "billing" -> {
+                String currency=data.get("currency").getAsString();
+                if(!currency.equals(lot.currency) && !currency.equals(ParkingCurrencies.EMERALD) && ParkingCurrencies.find(currency)==null)throw invalid();
+                lot.billing(ParkingRate.decode(data.getAsJsonObject("rate")),currency,data.get("missing").getAsString(),
+                        ParkingRate.number(data,"missingPrice"),data.get("gameDisplay").getAsBoolean(),actor);
+            }
+            case "withdraw" -> ParkingPayments.withdraw(player,lot);
+            case "owner" -> {
+                if(!ParkingPayments.admin(player))throw invalid();
+                lot.proprietor=UUID.fromString(data.get("proprietor").getAsString()).toString();lot.log("","owner",actor+" -> "+lot.proprietor);
+            }
             case "resident_add","resident_remove" -> lot.resident(data.get("plate").getAsString(),op.equals("resident_add"),actor);
             case "remove" -> lot.remove(PlateText.validate(data.get("plate").getAsString()),actor);
             default -> throw invalid();
@@ -103,7 +122,10 @@ public final class ParkingNetworking {
         switch(kind) {
             case "logs" -> {var iterator=lot.logs.descendingIterator();while(iterator.hasNext())rows.add(iterator.next());}
             case "residents" -> lot.residents.forEach(plate->{var row=new JsonObject();row.addProperty("plate",plate);rows.add(row);});
-            case "present" -> lot.present.forEach((plate,time)->{var row=new JsonObject();row.addProperty("plate",plate);row.addProperty("time",time);rows.add(row);});
+            case "present" -> {
+                lot.present.forEach((plate,time)->{var row=new JsonObject();row.addProperty("plate",plate);row.addProperty("time",time);rows.add(row);});
+                lot.bills.keySet().stream().filter(plate->!lot.present.containsKey(plate)).forEach(plate->{var row=new JsonObject();row.addProperty("plate",plate);row.addProperty("time",0L);rows.add(row);});
+            }
             default -> throw invalid();
         }
         JsonObject result=new JsonObject();JsonArray slice=new JsonArray();rows.stream().skip(page*(long)size).limit(size).forEach(slice::add);

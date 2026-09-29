@@ -15,7 +15,7 @@ public final class NetworkServerCheck {
     private static boolean commandRegistered, clientReady;
     /** 测试事件入口无需实例。 */
     private NetworkServerCheck() {}
-    /** 等真实客户端连接后建立夹具，验证上传结果，再从服务端重新打开设备。 */
+    /** 等真实客户端连接后建立夹具，允许页面静置七十秒，验证上传结果并重新打开设备。 */
     public static void tick(MinecraftServer server) {
         ParkingNetworkServer.register(server);
         if (phase == 3) {if(!Boolean.getBoolean("signalNetworkReload"))ParkingNetworkServer.tick(server);return;}
@@ -52,7 +52,7 @@ public final class NetworkServerCheck {
                         throw new AssertionError("Uploaded plan or device flags differ");
                     System.out.println("PASS signal upload: 384 stages and flags");
                     ConfigNetworking.open(player, POS); phase = 3;
-                } else if (++wait > 600) throw new AssertionError("Client upload timed out");
+                } else if (++wait > 2400) throw new AssertionError("Client upload timed out");
             }
         } catch (Throwable error) { phase = 3; error.printStackTrace(); NetworkFixture.result("server", "FAIL network: " + error); }
     }
