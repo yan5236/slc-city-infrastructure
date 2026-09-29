@@ -50,6 +50,7 @@ public final class ParkingGameTests {
     /** 在真实世界验证共闸排队、抬杆记账、区域防夹、对向抑制及身份持久化。 */
     private static void verify(GameTestHelper helper) {
         ParkingBillingGameChecks.run(helper);
+        ParkingCardGameChecks.run(helper);
         var level=helper.getLevel();var root=helper.absolutePos(new BlockPos(4,3,6));
         var gateBlock=TrafficBlocks.STRAIGHT_BARRIER.get();level.setBlock(root,gateBlock.defaultBlockState(),3);
         var gate=(BarrierEntity)level.getBlockEntity(root);

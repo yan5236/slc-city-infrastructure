@@ -376,3 +376,23 @@ Fabric 发布打包在默认目录及独立输出目录均遇到 ZIP/JAR 写入�
 - NeoForge 1.21.11 `modern_config` GameTest 通过（`.local/gui-session-game.log`）：重复续期更新活动时间且不累积缓存；停止续期超过 1200 刻仍失效，失去工具权限仍拒绝续期，既有长方案与修订校验通过。
 - 真实客户端与独立服务器联机通过（`.local/gui-session-network.log`、`.local/network-1.21.11-neoforge-client.log`）：控制柜页面静置 70 秒后上传 384 阶段方案，重新打开验证完整摘要和运行/黄闪开关一致；既有停车配置联机流程也通过。
 - 续期共用于配置页及其子页、模型选择页和车牌页；本轮 70 秒实测对象为控制柜，未逐页面或逐游戏版本运行闲置测试。
+
+## 读卡器与停车卡（2026-09-29）
+
+修改前工作区已提交为 `bd1220b`。本轮复用识别器实体、道闸通行协调和配置会话，增加手动读卡器、独立卡号及管理页面。
+
+- `.local/card-game-neoforge-final.log`、`.local/card-game-fabric-final.log`：1.21.11 两加载器精确停车 GameTest 均实际执行并通过。通过生产配置协议及原生玩家右键覆盖无空卡拒绝、管理权限、原位绑定、请求重试、卡片转交、主副手及上下半部、未登记卡拒绝、严格进出场、免费占位、通行锁序列化、持卡者离区后落杆、模型存档、混接拒绝、注销及 SavedData Codec。
+- 初次 Fabric 启动发现注册方块时形状缓存提前访问尚未赋值的注册供应器；改为方块构造时确定读卡器类型，两加载器最终测试通过。早期测试设施放在未活动区块导致道闸不推进，调整到已有测试活动区块的上方后，原生刻循环完成落杆；未以人工调用刻函数替代。
+- `.local/card-client.log`：NeoForge 1.21.11 真实客户端通过 1728 组两类设备、六模型、角度及状态渲染检查，包含灯色、碰撞范围、连线及模型页；16 个停车页面通过 320×240 控件边界和中文语言检查。已查看 `modern-17.png`、`modern-18.png`、`modern-19.png` 的读卡器配置、卡片管理和三款模型选择截图。最后的翻页忙碌保护另经最终编译，布局不变。
+- `tools/verify_resources.py`：22 方块、26 物品、26473 方块变体、5271 模型及贴图通过；原识别器素材检查通过。生成的停车卡实测 32×32、8 个可见颜色、Alpha 仅 0/255，已查看成图。三款制作源及可重复导入脚本保存在仓库。
+- `.local/card-all-targets.log`：八目标 `check` 全部通过，规则覆盖独立卡号、容量共享、免费、重复/无入场拒绝、跨档案、注销释放、保存恢复、旧档兼容、坏档原子拒绝及在场卡阻止切币。
+- `.local/card-final-build.log`：最终翻页保护修改后，八目标检查再次通过，NeoForge 1.21.11 普通 `build` 成功。`verify_artifacts.py 1.21.11-neoforge` 核对 5460 项制作源/资源及 144 个业务类，不含测试入口。JAR：`versions/1.21.11-neoforge/build/libs/slcatcityfacilities-1.21.11-neoforge-1.0.0.jar`，SHA-256 `a74bae74ed3cd4d5f0e6df66a87817aa32f7d05e9700e0db00d9d78f5fcbd896`。本次新增/修改 Java 文件均不超过 500 行，最终 `git diff --check` 通过。
+
+证据边界：新卡片流程的原生服务端测试只运行于 1.21.11 两加载器；客户端截图使用页面数据夹具，未进行新卡片流程的独立客户端/服务器多人联机或玩家原存档人工验收。其他版本的依据为编译与规则检查，不能替代实机验证。本轮交付 NeoForge 发布包，未重新交付 Fabric 发布包。
+
+## 停车卡名称与背包绑卡修复（2026-09-29）
+
+- 名称恢复为原物品名，悬浮说明仅显示“已绑定”；旧卡直接读取原标签，无需重新发卡。发卡按玩家背包槽位寻找首张空白卡，包含副手，跳过带卡号或档案引用的卡，并同步物品变化。
+- `ParkingCardGameChecks` 新增副手为空时绑定背包第 12 格、跳过已有卡、保留第二张空白卡、无空卡拒绝、名称不变与悬浮说明断言；保留请求去重、权限和通行回归。
+- 直接使用本地 JDK 21 和 NeoForge 1.21.11 构建缓存，编译本次三个生产类、卡片 GameTest 与其玩家夹具成功（`.local/card-fix-javac.args`、`.local/card-fix-javac.log`）。资源检查和 `git diff --check` 通过。
+- Gradle 启动失败：Windows 套接字 `No buffer space available (maximum connections reached?): bind`；单次 daemon 和 IPv4 重试均未恢复。因此本次没有执行 GameTest、全版本构建、实机界面验证或更新发布 JAR，上节旧版构建证据不能代替本次验证。恢复环境后运行 `tools/gradle.ps1 :1.21.11-neoforge:runGameTestServer -PsignalGameTests -PsignalTestFilter=slcatcityfacilities:parking`。

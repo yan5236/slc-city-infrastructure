@@ -28,6 +28,17 @@ public final class ParkingClientChecks {
                 set(page,"rows",rows);set(page,"total",3);result.add(page);
             }
             result.add(new PlateScreen(new EditorSession(UUID.randomUUID(),EditorSession.object("kind","plate","pos",0L,"identity","fixture","plate","粤B16888","current","粤A12345","target",true))));
+            data.addProperty("cardReader",true);result.add(new RecognizerScreen(new EditorSession(UUID.randomUUID(),data)));
+            var cardsSession=new EditorSession(UUID.randomUUID(),server);
+            var cards=new ParkingCardScreen(new ParkingServerScreen(cardsSession),cardsSession);set(cards,"requested",true);
+            var cardRows=new com.google.gson.JsonArray();
+            for(int i=0;i<4;i++)cardRows.add(EditorSession.object("card",UUID.randomUUID().toString(),"time",i%2==0?-1L:100L));
+            set(cards,"rows",cardRows);set(cards,"total",4);result.add(cards);
+            var modelData=EditorSession.object("pos",0L,"kind","model","identity","fixture","model",1,"revision",0);
+            var modelNames=new com.google.gson.JsonArray();var previews=new com.google.gson.JsonArray();
+            for(String name:List.of("classic","silver","orange"))modelNames.add("model.slcatcityfacilities.card."+name);
+            for(String suffix:List.of("","_silver","_orange"))previews.add("slcatcityfacilities:textures/gui/models/parking_card_reader"+suffix+".png");
+            modelData.add("models",modelNames);modelData.add("previews",previews);result.add(new ModelVariantScreen(new EditorSession(UUID.randomUUID(),modelData)));
             return result;
         }catch(ReflectiveOperationException error){throw new AssertionError(error);}
     }
@@ -40,7 +51,7 @@ public final class ParkingClientChecks {
                 if(w.getMessage().getString().startsWith("parking.slcat"))throw new AssertionError("Missing parking translation");
             }
         }
-        System.out.println("PASS parking client: thirteen real screens at 320x240");
+        System.out.println("PASS parking client: sixteen real screens at 320x240 including card reader, card management and model selection");
     }
     /** 仅测试夹具通过反射选择分页，不为截图增加生产 API。 */
     private static void set(Object target,String name,Object value)throws ReflectiveOperationException{

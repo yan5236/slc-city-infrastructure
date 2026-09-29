@@ -50,7 +50,7 @@ public final class ParkingNetworking {
         }
         var entity=player.level().getBlockEntity(s.pos);
         if(entity instanceof RecognizerEntity reader) {
-            data=reader.parking.encode();data.addProperty("pos",s.pos.asLong());data.addProperty("identity",s.identity);data.addProperty("kind","recognizer");return data;
+            data=reader.parking.encode();data.addProperty("pos",s.pos.asLong());data.addProperty("identity",s.identity);data.addProperty("kind","recognizer");data.addProperty("cardReader",reader.cardReader());return data;
         }
         if(!(entity instanceof ParkingServerEntity server))throw invalid();
         var lot=server.lot();ParkingPayments.requireManager(player,lot);data.addProperty("kind","parking");data.addProperty("revision",lot.revision);
@@ -62,7 +62,7 @@ public final class ParkingNetworking {
         for(var currency:ParkingCurrencies.all()) { JsonObject row=new JsonObject();row.addProperty("id",currency.id());row.addProperty("name",currency.name());row.addProperty("decimals",currency.decimals());currencies.add(row); }
         data.add("currencies",currencies);
         data.addProperty("capacity",lot.capacity);data.addProperty("remaining",lot.remaining());data.addProperty("zone",lot.zone);
-        data.addProperty("present",lot.present.size());data.addProperty("residents",lot.residents.size());return data;
+        data.addProperty("present",lot.present.size()+lot.cards.present());data.addProperty("residents",lot.residents.size());return data;
     }
     /** 分派停车及工具动作，不允许进入信号灯目录写入路径。 */
     public static JsonObject execute(ServerPlayer player,ConfigSessions.Session s,String action,JsonObject data) {
@@ -92,6 +92,12 @@ public final class ParkingNetworking {
         if(lot.revision!=data.get("revision").getAsBigDecimal().longValueExact())throw changed();
         String actor=player.getUUID().toString();
         switch(op) {
+            case "card_issue" -> CardAccess.issue(player,server);
+            case "card_revoke" -> {
+                String id=UUID.fromString(data.get("card").getAsString()).toString();
+                if(!data.get("confirmed").getAsBoolean() || !lot.cards.revoke(id))throw invalid();
+                lot.log(id,"card_revoked",actor);
+            }
             case "settings" -> lot.configure(data.get("capacity").getAsBigDecimal().intValueExact(),data.get("zone").getAsString(),actor);
             case "billing" -> {
                 String currency=data.get("currency").getAsString();
@@ -120,6 +126,7 @@ public final class ParkingNetworking {
         int size=data.has("size")?data.get("size").getAsBigDecimal().intValueExact():8;
         if(page<0 || page>1000000 || size<1 || size>8)throw invalid();List<JsonObject> rows=new ArrayList<>();
         switch(kind) {
+            case "cards" -> lot.cards.entries.forEach((id,time)->{var row=new JsonObject();row.addProperty("card",id);row.addProperty("time",time);rows.add(row);});
             case "logs" -> {var iterator=lot.logs.descendingIterator();while(iterator.hasNext())rows.add(iterator.next());}
             case "residents" -> lot.residents.forEach(plate->{var row=new JsonObject();row.addProperty("plate",plate);rows.add(row);});
             case "present" -> {

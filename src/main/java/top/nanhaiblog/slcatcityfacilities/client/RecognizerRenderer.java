@@ -30,6 +30,7 @@ public final class RecognizerRenderer implements BlockEntityRenderer<RecognizerE
 /*public final class RecognizerRenderer implements BlockEntityRenderer<RecognizerEntity> {
 *///?}
     private static final Mesh[] MESHES = {new Mesh("license_plate_recognizer"), new Mesh("license_plate_recognizer_post"), new Mesh("license_plate_recognizer_gold")};
+    private static final Mesh[] CARD_MESHES = {new Mesh("parking_card_reader"), new Mesh("parking_card_reader_silver"), new Mesh("parking_card_reader_orange")};
     private final net.minecraft.client.gui.Font font;
     /** 快照只包含本帧外观，不在延迟提交期间读取世界。 */
     //? if >=1.21.11 {
@@ -38,6 +39,7 @@ public final class RecognizerRenderer implements BlockEntityRenderer<RecognizerE
     /*public static final class State {
     *///?}
         int model, status, light;
+        boolean cardReader;
         net.minecraft.core.BlockPos origin, gate, server;
         String[] lines=new String[4];
         int[] colors=new int[4];
@@ -52,6 +54,7 @@ public final class RecognizerRenderer implements BlockEntityRenderer<RecognizerE
     /** 复制外观和显示文本；主副手持连接仪时保存已同步端点，连线不随模型旋转。 */
     private void extract(RecognizerEntity device, State state) {
         state.model = device.modelIndex(); state.status = device.status();
+        state.cardReader = device.cardReader();
         state.origin=device.getBlockPos();
         var player=net.minecraft.client.Minecraft.getInstance().player;
         boolean links=player!=null && (player.getMainHandItem().getItem() instanceof top.nanhaiblog.slcatcityfacilities.item.SignalLinkerItem
@@ -87,7 +90,7 @@ public final class RecognizerRenderer implements BlockEntityRenderer<RecognizerE
         for(var endpoint:new net.minecraft.core.BlockPos[]{state.gate,state.server}) if(endpoint!=null)
             SignalDisplayRenderer.submitLink(poses,sink,.5F,.9F,.5F,
                     endpoint.getX()-state.origin.getX()+.5F,endpoint.getY()-state.origin.getY()+.9F,endpoint.getZ()-state.origin.getZ()+.5F);
-        Mesh mesh = MESHES[state.model];
+        Mesh mesh = (state.cardReader ? CARD_MESHES : MESHES)[state.model];
         poses.pushPose(); poses.translate(.5, 0, .5); poses.mulPose(Axis.YP.rotationDegrees(state.rotation));
         //? if >=26.1 {
         /*var type = RenderTypes.entityCutout(mesh.texture);
@@ -112,6 +115,7 @@ public final class RecognizerRenderer implements BlockEntityRenderer<RecognizerE
     }
     /** 按本地语言绘制满亮、深度测试文字；已有贴图头部的型号跳过 P，保留原图标与灯的位置。 */
     private void text(State state, PoseStack poses, java.util.function.BiConsumer<net.minecraft.network.chat.Component, Integer> submit) {
+        if (state.cardReader) return;
         Mesh mesh = MESHES[state.model];
         poses.pushPose(); poses.translate(.5, 0, .5); poses.mulPose(Axis.YP.rotationDegrees(state.rotation));
         float height = mesh.screen[2] - mesh.screen[1];

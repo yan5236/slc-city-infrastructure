@@ -17,15 +17,16 @@ public final class RecognizerClientChecks {
     /** 执行三款生产渲染，核对四态灯色、灯面亮度、文字数量与边界及最小窗口下的型号按钮。 */
     public static void verify() {
         var renderer = new RecognizerRenderer(null);
-        for (int model=0;model<3;model++) for (int angle=0;angle<72;angle++) for (int status=0;status<4;status++) {
+        for (int kind=0;kind<2;kind++) for (int model=0;model<3;model++) for (int angle=0;angle<72;angle++) for (int status=0;status<4;status++) {
             var state = renderer.createRenderState(); state.model=model; state.rotation=-angle*5; state.status=status; state.light=0x00B00090;
+            state.cardReader=kind==1;
             var templates=new top.nanhaiblog.slcatcityfacilities.parking.ParkingText();
             for(int row=0;row<4;row++){state.lines[row]=templates.line(status,row,java.util.Map.of("时间","12:34:56","车牌","粤B16888","车辆类型","常驻车","余位","12","原因","车位已满"));state.colors[row]=templates.color(status,row);}
             state.origin=new net.minecraft.core.BlockPos(10,20,30);
             state.gate=state.origin.offset(5,2,3);state.server=state.origin.offset(-4,1,6);
-            var collector = new Collector(model, status);
+            var collector = new Collector(model, status, state.cardReader);
             renderer.submit(state,new PoseStack(),collector,new CameraRenderState());
-            if (collector.batches!=(model==2 ? 1 : 2) || collector.lines!=4 || collector.links!=2) throw new AssertionError("Recognizer geometry, lamp or text missing");
+            if (collector.batches!=(!state.cardReader && model==2 ? 1 : 2) || collector.lines!=(state.cardReader?0:4) || collector.links!=2) throw new AssertionError("Reader geometry, lamp or text missing");
         }
         var screen = new ModelVariantScreen(new EditorSession(java.util.UUID.randomUUID(), snapshot()));
         screen.init(320,240);
@@ -34,7 +35,7 @@ public final class RecognizerClientChecks {
         if (widgets.size()!=4) throw new AssertionError("Expected three models and cancel");
         for (var w:widgets) if (w.getX()<0 || w.getY()<0 || w.getX()+w.getWidth()>320 || w.getY()+w.getHeight()>240
                 || w.getMessage().getString().startsWith("model.slcat")) throw new AssertionError("Model button layout/localization failed");
-        System.out.println("PASS recognizer client: 864 poses, model vertices, collision envelope, localized text and model GUI");
+        System.out.println("PASS reader client: 1728 poses, six models, collision envelopes, state lamps, links and model GUI");
     }
     /** 构造截图和布局检查共用的服务端快照形状，保留三款真实翻译键。 */
     public static com.google.gson.JsonObject snapshot() {
@@ -49,9 +50,10 @@ public final class RecognizerClientChecks {
     /** 捕获实际生产渲染提交，不重写被测的模型变换算法。 */
     private static final class Collector extends SubmitNodeStorage {
         private final int model, status;
+        private final boolean cardReader;
         private int batches, lines, links;
         /** 保存型号与预期状态，独立核对生产提交的顶点颜色。 */
-        Collector(int model, int status) { this.model=model; this.status=status; }
+        Collector(int model, int status, boolean cardReader) { this.model=model; this.status=status; this.cardReader=cardReader; }
         /** 使用真实缓冲校验机身环境光，以及独立灯面批次的四态 RGB、满亮度与无方向光材质。 */
         @Override public void submitCustomGeometry(PoseStack poses, RenderType type, SubmitNodeCollector.CustomGeometryRenderer render) {
             if(type==net.minecraft.client.renderer.rendertype.RenderTypes.lines()) {
@@ -63,16 +65,18 @@ public final class RecognizerClientChecks {
                 try (var mesh=buffer.buildOrThrow()) {
                     boolean lamp = batches==2;
                     int count=lamp ? (model==0 ? 17 : 28)*4 : (model==1 ? 24 : 22)*24+(model==2 ? 0 : 4);
+                    if(cardReader) count=lamp?24:(model==0?13:15)*24;
                     if (mesh.drawState().vertexCount()!=count) throw new AssertionError("Recognizer cubes missing");
                     if (lamp && type!=SignalDigitRenderType.forTexture(top.nanhaiblog.slcatcityfacilities.compat.Ids.of("slcatcityfacilities",
-                            "textures/block/license_plate_recognizer"+(model==1 ? "_post" : "")+".png"))) throw new AssertionError("Lamp must use unshaded depth-tested material");
+                            "textures/block/"+(cardReader?"parking_card_reader"+(model==1?"_silver":model==2?"_orange":""):"license_plate_recognizer"+(model==1?"_post":""))+".png"))) throw new AssertionError("Lamp must use unshaded depth-tested material");
                     var bytes=mesh.vertexBuffer().order(ByteOrder.nativeOrder()); int stride=type.format().getVertexSize();
                     int position=type.format().getOffset(VertexFormatElement.POSITION), uv=type.format().getOffset(VertexFormatElement.UV0);
                     int light=type.format().getOffset(VertexFormatElement.UV2);
                     int color=type.format().getOffset(VertexFormatElement.COLOR);
                     for (int i=0;i<count;i++) {
                         int at=i*stride; float x=bytes.getFloat(at+position), y=bytes.getFloat(at+position+4), z=bytes.getFloat(at+position+8);
-                        if (!Float.isFinite(x+y+z) || x<3/16F || x>13/16F || z<3/16F || z>13/16F || y<0 || y>2)
+                        float min=(cardReader?2:3)/16F,max=(cardReader?14:13)/16F;
+                        if (!Float.isFinite(x+y+z) || x<min || x>max || z<min || z>max || y<0 || y>2)
                             throw new AssertionError("Model outside two-block collision envelope");
                         if (bytes.getInt(at+light)!=(lamp ? 0xF000F0 : 0x00B00090)) throw new AssertionError("Incorrect lamp/cabinet lighting");
                         int expected=lamp ? new int[]{0xFFFF5555,0xFF55FF88,0xFFFF5555,0xFFFF5555}[status] : 0xFFFFFFFF;

@@ -34,7 +34,7 @@ public final class ParkingLot {
     public void billing(ParkingRate rule, String money, String policy, long supplement, boolean display, String actor) {
         if (!money.matches("[a-z0-9_.-]+:[a-z0-9_./-]+") || money.length() > 128
                 || !List.of("free", "fixed", "deny").contains(policy) || supplement < 0 || supplement > ParkingRate.MAX_MONEY) throw invalid();
-        if (!currency.equals(money) && (!present.isEmpty() || !bills.isEmpty() || balance != 0))
+        if (!currency.equals(money) && (!present.isEmpty() || cards.present() > 0 || !bills.isEmpty() || balance != 0))
             throw new IllegalArgumentException("error.slcatcityfacilities.currency_busy");
         rate = rule; currency = money; missing = policy; missingPrice = supplement; gameDisplay = display;
         log("", "billing_settings", actor);
@@ -53,11 +53,12 @@ public final class ParkingLot {
         balance -= amount; log("", "withdrawal", actor + " -" + amount + " " + currency);
     }
     public final Set<String> residents = new TreeSet<>();
+    public final ParkingCards cards = new ParkingCards();
     public final Map<String, Long> present = new LinkedHashMap<>();
     public final Deque<JsonObject> logs = new ArrayDeque<>();
 
-    /** 返回非负余位，降低容量不会删除已有车辆。 */
-    public int remaining() { return Math.max(0, capacity - present.size()); }
+    /** 返回车牌与卡号共同占位后的非负余位，降低容量不会删除已有记录。 */
+    public int remaining() { return Math.max(0, capacity - present.size() - cards.present()); }
     /** 返回入口容量或出口欠费原因；空字符串表示允许抬杆，付款本身不结束停车。 */
     public String reason(String plate, boolean exit) {
         if (exit) return due(plate) > 0 ? "payment_due" : !present.containsKey(plate) && !bills.containsKey(plate)
@@ -106,11 +107,13 @@ public final class ParkingLot {
         data.add("rate", rate.encode()); JsonObject billing = new JsonObject(); bills.forEach((plate,bill) -> billing.add(plate,bill.encode())); data.add("bills", billing);
         JsonArray names = new JsonArray(); residents.forEach(names::add); data.add("residents", names);
         JsonObject cars = new JsonObject(); present.forEach(cars::addProperty); data.add("present", cars);
+        data.add("cards", cards.encode());
         JsonArray history = new JsonArray(); logs.forEach(history::add); data.add("logs", history); return data;
     }
     /** 严格读取档案；损坏数据抛错，由存储层保留原文件而非静默清空。 */
     public static ParkingLot decode(JsonObject data) {
         ParkingLot lot = new ParkingLot(); lot.capacity = data.get("capacity").getAsInt();
+        if (data.has("cards")) lot.cards.load(data.getAsJsonObject("cards"));
         lot.zone = ZoneId.of(data.get("zone").getAsString()).getId(); lot.revision = data.get("revision").getAsLong();
         lot.owner = data.get("owner").getAsString();
         if (data.has("rate")) {

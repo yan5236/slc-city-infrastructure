@@ -16,10 +16,34 @@ public final class GateTraffic {
     private final Set<UUID> suppressed=new HashSet<>();
     private final Map<String,Long> arrivals=new HashMap<>();
     private UUID active;
+    private UUID cardHolder;
     private BlockPos source;
     private long clearSince=-1;
     private boolean closing;
     private record Candidate(RecognizerEntity reader, Entity vehicle, String plate, long arrived) {}
+
+    /** 手动刷卡只在本闸空闲且全部区域可确认时放行；成功抬杆才记账，并跟踪持卡者及其载具离区。 */
+    public String swipe(ServerLevel level, BarrierEntity gate, RecognizerEntity reader,
+            net.minecraft.server.level.ServerPlayer player, ParkingLot lot, String id) {
+        if (!reader.cardReader() || !reader.identity().equals(readers.get(reader.getBlockPos()))) return "offline";
+        if (active != null || closing || gate.getBlockState().getValue(BarrierBlock.OPEN)
+                || gate.getBlockState().getValue(BarrierBlock.STEP) != 0) return "waiting";
+        for (var link : readers.entrySet()) {
+            if (!LoadedChunks.contains(level, link.getKey()) || !(level.getBlockEntity(link.getKey()) instanceof RecognizerEntity endpoint)
+                    || !endpoint.identity().equals(link.getValue()) || !endpoint.cardReader()
+                    || !gate.getBlockPos().equals(endpoint.parking.gate) || !gate.identity.equals(endpoint.parking.gateId)
+                    || endpoint.parking.recognition == null || endpoint.parking.safety == null
+                    || !endpoint.parking.recognition.loaded(level) || !endpoint.parking.safety.loaded(level)) return "unloaded";
+        }
+        String reason = lot.cards.reason(id, reader.parking.exit, lot.remaining());
+        if (!reason.isEmpty()) return reason;
+        if (!command(level, gate.getBlockPos(), gate, true)) return "gate_blocked";
+        if (!lot.cards.admit(id, reader.parking.exit, lot.remaining(), System.currentTimeMillis()))
+            throw new IllegalStateException("Card admission changed on server thread");
+        lot.log(id, reader.parking.exit ? "card_exit" : "card_entry", label(reader) + " " + player.getUUID());
+        active = player.getRootVehicle().getUUID(); cardHolder = player.getUUID(); source = reader.getBlockPos(); clearSince = -1;
+        reader.display(1, id, "", lot); gate.setChanged(); return "";
+    }
 
     /** 每个落杆动画刻重新确认防夹，避免两次识别扫描之间走入区域的玩家被继续压杆。 */
     public boolean blocksClosing(ServerLevel level) {
@@ -38,6 +62,7 @@ public final class GateTraffic {
         readers.forEach((p,id)->{JsonObject link=new JsonObject();link.addProperty("pos",p.asLong());link.addProperty("id",id);links.add(link);});
         data.add("readers",links); JsonArray ignored=new JsonArray(); suppressed.forEach(id->ignored.add(id.toString())); data.add("suppressed",ignored);
         if(active!=null) data.addProperty("active",active.toString()); if(source!=null) data.addProperty("source",source.asLong());
+        if(cardHolder!=null) data.addProperty("cardHolder",cardHolder.toString());
         data.addProperty("closing",closing); return data.toString();
     }
     /** 恢复设备组和通行锁；重启后重新计算空闲延迟，绝不沿用过期倒计时。 */
@@ -46,6 +71,7 @@ public final class GateTraffic {
         data.getAsJsonArray("readers").forEach(v->{var o=v.getAsJsonObject();readers.put(BlockPos.of(o.get("pos").getAsLong()),o.get("id").getAsString());});
         data.getAsJsonArray("suppressed").forEach(v->suppressed.add(UUID.fromString(v.getAsString())));
         active=data.has("active")?UUID.fromString(data.get("active").getAsString()):null; source=data.has("source")?BlockPos.of(data.get("source").getAsLong()):null;
+        cardHolder=data.has("cardHolder")?UUID.fromString(data.get("cardHolder").getAsString()):null;
         closing=data.get("closing").getAsBoolean(); clearSince=-1;
     }
     /** 每五刻只扫描本闸已连接区域；缺失区域或区块时保持安全，不扫描全世界设施。 */
@@ -72,11 +98,13 @@ public final class GateTraffic {
         List<Candidate> candidates=new ArrayList<>(); Set<String> seen=new HashSet<>();
         for(var reader:loaded) {
             var p=reader.parking;
-            var vehicles=level.getEntities((Entity)null,p.recognition.bounds(),e->e.isAlive()&&!e.isSpectator()&&!VehiclePlates.read(e).isEmpty());
+            var vehicles=level.getEntities((Entity)null,p.recognition.bounds(),e->e.isAlive()&&!e.isSpectator()
+                    && (reader.cardReader() ? e.getUUID().equals(active) || e.getUUID().equals(cardHolder) : !VehiclePlates.read(e).isEmpty()));
             vehicles.sort(Comparator.comparing(e->e.getUUID().toString()));
             for(var e:vehicles) {
                 within.add(e.getUUID());
-                if(e.getUUID().equals(active) && reader.getBlockPos().equals(source)) activePresent=true;
+                if((e.getUUID().equals(active) || e.getUUID().equals(cardHolder)) && (reader.cardReader() || reader.getBlockPos().equals(source))) activePresent=true;
+                if(reader.cardReader()) continue;
                 if(suppressed.contains(e.getUUID())) continue;
                 String key=reader.identity()+":"+e.getUUID(); seen.add(key);
                 long arrival=arrivals.computeIfAbsent(key,k->level.getGameTime()); candidates.add(new Candidate(reader,e,VehiclePlates.read(e),arrival));
@@ -89,7 +117,7 @@ public final class GateTraffic {
         if(active!=null || closing || gate.getBlockState().getValue(BarrierBlock.OPEN) || gate.getBlockState().getValue(BarrierBlock.STEP)>0) {
             if(occupied || activePresent) { clearSince=-1; closing=false; command(level,pos,gate,true); }
             else if(closing && gate.getBlockState().getValue(BarrierBlock.STEP)==0 && !gate.getBlockState().getValue(BarrierBlock.OPEN)) {
-                active=null;source=null;closing=false;clearSince=-1;
+                active=null;cardHolder=null;source=null;closing=false;clearSince=-1;
             } else {
                 if(clearSince<0) clearSince=level.getGameTime();
                 if(level.getGameTime()-clearSince>=40) { command(level,pos,gate,false); closing=true; }

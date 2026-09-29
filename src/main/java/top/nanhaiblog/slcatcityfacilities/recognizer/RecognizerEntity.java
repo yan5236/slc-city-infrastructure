@@ -17,7 +17,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 //?}
 
-/** 保存识别器外观、停车配置和显示快照，记账规则由停车模块负责。 */
+/** 两类停车读取设备共用外观、端点配置与同步；自动车牌及手动刷卡记账由停车模块分别负责。 */
 public final class RecognizerEntity extends BlockEntity implements top.nanhaiblog.slcatcityfacilities.model.ModelVariantTarget {
     public final RecognizerParking parking = new RecognizerParking();
     private String identity = UUID.randomUUID().toString();
@@ -29,10 +29,16 @@ public final class RecognizerEntity extends BlockEntity implements top.nanhaiblo
     public RecognizerEntity(BlockPos pos, BlockState state) { super(TrafficEntities.RECOGNIZER.get(), pos, state); }
     /** 返回持久身份，位置被新设备复用时旧面板失效。 */
     @Override public String identity() { return identity; }
-    /** 返回稳定编号对应的型号翻译键。 */
-    @Override public java.util.List<String> modelNames() { return MODELS; }
+    /** 从实际注册方块区分手动读卡器，客户端或存档不能任意切换业务类型。 */
+    public boolean cardReader() { return getBlockState().getBlock() instanceof RecognizerBlock block && block.cardReader; }
+    /** 返回各类设备稳定编号对应的型号翻译键，保持同一物品下切换外观。 */
+    @Override public java.util.List<String> modelNames() {
+        return cardReader() ? java.util.List.of("model.slcatcityfacilities.card.classic", "model.slcatcityfacilities.card.silver", "model.slcatcityfacilities.card.orange") : MODELS;
+    }
     /** 返回三款制作源的预览图，通用页面不判断设备类型。 */
     @Override public java.util.List<String> modelPreviews() {
+        if (cardReader()) return java.util.List.of("slcatcityfacilities:textures/gui/models/parking_card_reader.png",
+                "slcatcityfacilities:textures/gui/models/parking_card_reader_silver.png", "slcatcityfacilities:textures/gui/models/parking_card_reader_orange.png");
         return java.util.List.of("slcatcityfacilities:textures/gui/models/license_plate_recognizer.png",
                 "slcatcityfacilities:textures/gui/models/license_plate_recognizer_post.png",
                 "slcatcityfacilities:textures/gui/models/license_plate_recognizer_gold.png");
@@ -52,7 +58,7 @@ public final class RecognizerEntity extends BlockEntity implements top.nanhaiblo
         String before = parking.encode().toString(); int previous=status;
         status=state; parking.time=System.currentTimeMillis()/1000; parking.plate=plate; parking.reason=reason;
         if(lot!=null) { parking.resident=lot.residentAtEntry(plate); parking.remaining=lot.remaining(); parking.capacity=lot.capacity; parking.zone=lot.zone; }
-        parking.amount=lot==null || !parking.exit || state==1?"0":top.nanhaiblog.slcatcityfacilities.parking.ParkingCurrencies.format(lot.currency,lot.due(plate));
+        parking.amount=cardReader() || lot==null || !parking.exit || state==1?"0":top.nanhaiblog.slcatcityfacilities.parking.ParkingCurrencies.format(lot.currency,lot.due(plate));
         if(lot!=null) {
             parking.currency=lot.currency; parking.gameDisplay=lot.gameDisplay;
             var money=top.nanhaiblog.slcatcityfacilities.parking.ParkingCurrencies.find(lot.currency);

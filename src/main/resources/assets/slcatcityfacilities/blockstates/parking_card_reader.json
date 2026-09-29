@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=north,half=lower": {
+      "model": "slcatcityfacilities:block/parking_card_reader"
+    },
+    "facing=north,half=upper": {
+      "model": "slcatcityfacilities:block/parking_card_reader"
+    },
+    "facing=east,half=lower": {
+      "model": "slcatcityfacilities:block/parking_card_reader"
+    },
+    "facing=east,half=upper": {
+      "model": "slcatcityfacilities:block/parking_card_reader"
+    },
+    "facing=south,half=lower": {
+      "model": "slcatcityfacilities:block/parking_card_reader"
+    },
+    "facing=south,half=upper": {
+      "model": "slcatcityfacilities:block/parking_card_reader"
+    },
+    "facing=west,half=lower": {
+      "model": "slcatcityfacilities:block/parking_card_reader"
+    },
+    "facing=west,half=upper": {
+      "model": "slcatcityfacilities:block/parking_card_reader"
+    }
+  }
+}

@@ -35,7 +35,7 @@ public final class ParkingPayments {
     /** 两个加载器的原生右键统一进入此处；只处理出口显示目标及正确付款手，不吞配置工具交互。 */
     public static boolean interact(Player player, Level world, InteractionHand hand, BlockPos hit) {
         BlockPos pos=ControlAccess.base(world,hit);
-        if (!(world.getBlockEntity(pos) instanceof RecognizerEntity reader) || !reader.parking.exit) return false;
+        if (!(world.getBlockEntity(pos) instanceof RecognizerEntity reader) || reader.cardReader() || !reader.parking.exit) return false;
         var stack=player.getItemInHand(hand);
         if (!stack.isEmpty() && !stack.is(Items.EMERALD)) return false;
         if (world.isClientSide() && reader.parking.currency.equals(ParkingCurrencies.EMERALD) && stack.isEmpty() && hand==InteractionHand.MAIN_HAND

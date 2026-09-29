@@ -9,6 +9,7 @@ public final class ParkingBillingChecks {
     /** 覆盖免费和续费边界、跨日、规则快照、分次付款、宽限、旧档与删除语义。 */
     public static void main(String[] args) {
         ParkingChecks.main(args);
+        ParkingCardChecks.main(args);
         var text=new ParkingText();var values=java.util.Map.of("金额","10","货币","绿宝石");
         check(text.line(2,2,values).equals("10 绿宝石"),"Default denial shows amount and currency");
         var custom=text.encode();custom.get(2).getAsJsonArray().get(0).getAsJsonObject().addProperty("text","CUSTOM");

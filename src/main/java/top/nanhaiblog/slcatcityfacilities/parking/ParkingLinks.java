@@ -48,6 +48,8 @@ public final class ParkingLinks {
         for(var link:gate.traffic.readers.entrySet()) {
             if(link.getKey().equals(reader.getBlockPos()))continue;
             if(!LoadedChunks.contains(reader.getLevel(),link.getKey()))throw invalid();
+            if(reader.getLevel().getBlockEntity(link.getKey()) instanceof RecognizerEntity endpoint && endpoint.identity().equals(link.getValue())
+                    && endpoint.cardReader()!=reader.cardReader())throw invalid();
             if(reader.getLevel().getBlockEntity(link.getKey()) instanceof RecognizerEntity other && other.identity().equals(link.getValue())
                     && other.parking.server!=null && server!=null && (!server.equals(other.parking.server)||!id.equals(other.parking.serverId))) {
                 if(!LoadedChunks.contains(reader.getLevel(),other.parking.server))throw invalid();

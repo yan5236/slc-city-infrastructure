@@ -25,14 +25,25 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** 双格识别器复用原生空间检查和联动拆除，外观状态仅保存在下半部。 */
 public final class RecognizerBlock extends DoublePlantBlock implements net.minecraft.world.level.block.EntityBlock {
-    //? if >=1.20.4
-    public static final MapCodec<RecognizerBlock> CODEC = simpleCodec(RecognizerBlock::new);
+    //? if >=1.20.4 {
+    public static final MapCodec<RecognizerBlock> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.mapCodec(instance -> instance.group(
+            propertiesCodec(), com.mojang.serialization.Codec.BOOL.optionalFieldOf("card_reader",false).forGetter(block -> block.cardReader)
+    ).apply(instance,RecognizerBlock::new));
+    //?}
+    public final boolean cardReader;
     private static final Map<Direction, VoxelShape> LOWER = Shapes.rotateHorizontal(Block.box(3, 0, 3, 13, 16, 13));
     private static final Map<Direction, VoxelShape> UPPER = Shapes.rotateHorizontal(Block.box(3, 0, 3, 13, 16, 13));
+    private static final VoxelShape CARD_SHAPE = Block.box(2, 0, 2, 14, 16, 14);
 
     /** 初始化朝北的下半设备；上下半部共享同一个注册方块和物品。 */
     public RecognizerBlock(Properties properties) {
+        this(properties,false);
+    }
+
+    /** 注册时固定读取方式；构造完成即可查询碰撞，不依赖尚未初始化完成的全局注册表。 */
+    public RecognizerBlock(Properties properties, boolean cardReader) {
         super(properties);
+        this.cardReader=cardReader;
         registerDefaultState(defaultBlockState().setValue(FacilityBlock.FACING, Direction.NORTH));
     }
 
@@ -71,13 +82,14 @@ public final class RecognizerBlock extends DoublePlantBlock implements net.minec
                 : level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP);
     }
 
-    /** 每半部仅占用本格内的模型高度，支持上半识别器的选中与碰撞。 */
+    /** 上下半部均可选中；读卡器包围盒覆盖三款外观在五度旋转下的最大横向范围。 */
     //? if <=1.20.4 {
     /*// 旧版以弃用标记限制直接调用，但仍要求子类覆写此原生入口。
     @SuppressWarnings("deprecation")
     *///?}
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if(cardReader)return CARD_SHAPE;
         return (state.getValue(HALF) == DoubleBlockHalf.LOWER ? LOWER : UPPER).get(state.getValue(FacilityBlock.FACING));
     }
 
@@ -127,7 +139,7 @@ public final class RecognizerBlock extends DoublePlantBlock implements net.minec
             if(p.gate!=null && top.nanhaiblog.slcatcityfacilities.compat.LoadedChunks.contains(world,p.gate)
                     && world.getBlockEntity(p.gate) instanceof top.nanhaiblog.slcatcityfacilities.barrier.BarrierEntity gate && gate.identity.equals(p.gateId))return;
             String plate="";
-            if(p.recognition!=null && p.recognition.loaded((net.minecraft.server.level.ServerLevel)world)) {
+            if(!reader.cardReader() && p.recognition!=null && p.recognition.loaded((net.minecraft.server.level.ServerLevel)world)) {
                 var cars=world.getEntities((net.minecraft.world.entity.Entity)null,p.recognition.bounds(),e->e.isAlive()&&!e.isSpectator()&&!top.nanhaiblog.slcatcityfacilities.parking.VehiclePlates.read(e).isEmpty());
                 if(!cars.isEmpty())plate=top.nanhaiblog.slcatcityfacilities.parking.VehiclePlates.read(cars.get(0));
             }

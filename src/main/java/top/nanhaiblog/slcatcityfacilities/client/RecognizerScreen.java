@@ -19,7 +19,7 @@ public final class RecognizerScreen extends ModernScreen {
     private GuiGraphics graphics;
     /** 保留独立草稿，切换状态或调整窗口不会丢失已输入文字。 */
     public RecognizerScreen(EditorSession session) {
-        super(label("recognizer_config"),session);draft=session.device.deepCopy();
+        super(label(session.device.has("cardReader") && session.device.get("cardReader").getAsBoolean()?"card_config":"recognizer_config"),session);draft=session.device.deepCopy();
         for(int s=0;s<4;s++)for(int i=0;i<4;i++)colors.put(s*4+i,String.format("%06X",draft.getAsJsonArray("templates").get(s).getAsJsonArray().get(i).getAsJsonObject().get("color").getAsInt()));
         for(String key:List.of("recognition","safety")) {
             var region=draft.has(key)?draft.getAsJsonObject(key):null;
@@ -30,7 +30,7 @@ public final class RecognizerScreen extends ModernScreen {
     @Override protected void init() {
         super.init();paints.clear();activeText=null;
         int w=(panelWidth-28)/3;
-        for(int i=0;i<3;i++){int index=i;button(label(List.of("regions","templates","preview").get(i)),left+8+i*(w+6),top+31,w,tab==i,()->{tab=index;rebuildWidgets();});}
+        for(int i=0;i<(cardReader()?1:3);i++){int index=i;button(label(List.of("regions","templates","preview").get(i)),left+8+i*(w+6),top+31,w,tab==i,()->{tab=index;rebuildWidgets();});}
         if(tab==0)regions();else if(tab==1)templates();else preview();
         button(label("save"),left+8,footer,62,true,this::save);
         button(label("refresh"),left+76,footer,62,false,this::refreshPrompt);
@@ -42,7 +42,7 @@ public final class RecognizerScreen extends ModernScreen {
         button(label(exit?"exit":"entry"),left+10,top+57,88,false,()->{draft.addProperty("exit",!exit);rebuildWidgets();});
         for(int i=0;i<2;i++) {
             String key=i==0?"recognition":"safety";int y=top+87+i*44;
-            button(label(key),left+10,y,88,false,()->select(key.equals("safety")));
+            button(label(cardReader() && i==0?"passage":key),left+10,y,88,false,()->select(key.equals("safety")));
             paint(label("offset"),left+108,y-10);field(numbers.get(key+"Offset"),left+108,y,55,4,v->numbers.put(key+"Offset",v));
             paint(label("height"),left+172,y-10);field(numbers.get(key+"Height"),left+172,y,55,3,v->numbers.put(key+"Height",v));
             paint(label(draft.has(key)?"configured":"not_configured"),left+10,y+23);
@@ -103,4 +103,6 @@ public final class RecognizerScreen extends ModernScreen {
     @Override public void render(GuiGraphics g,int x,int y,float delta){super.render(g,x,y,delta);graphics=g;paints.forEach(Runnable::run);}
     /** 页面业务词统一交给语言资源。 */
     private static Component label(String key){return Component.translatable("parking.slcatcityfacilities."+key);}
+    /** 读卡器仅显示有业务效果的区域设置，保留共用协议中的原模板数据。 */
+    private boolean cardReader(){return draft.has("cardReader") && draft.get("cardReader").getAsBoolean();}
 }

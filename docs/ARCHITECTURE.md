@@ -56,3 +56,5 @@ CI 从同一目标清单生成独立工作目录中的构建任务，安装三�
 
 
 停车收费复用原档案和道闸：`ParkingRate` 是纯整数费率，`ParkingBill` 保存入场快照及付款，`ParkingPayments` 处理真实手栈、账户和取款，`ParkingCurrencies` 为公开同步经济接入。`ParkingClockMixin` 围绕服务器原生循环采样，暂停分支仍更新单调时钟基线；运行时长及各维度自然游戏时长保存于 `ParkingStorage`。设备认领 `owner` 与玩家所有权 `proprietor` 分开。配置仍使用既有会话/修订协议，收费页面独立于原名单与日志页。
+
+读卡器复用双格 `RecognizerBlock`/`RecognizerEntity` 的模型、选区、端点与同步设施，通过实际注册方块区分手动刷卡与自动车牌识别；该类型不能由客户端或存档字段改写。`ParkingCards` 单独维护档案内卡号与入场时间，`CardAccess` 和 `ParkingCardItem` 处理服务端原生物品操作。`GateTraffic` 统一开闸和防夹，刷卡设备不会提交自动识别候选；`ParkingLinks` 拒绝两种通行设备混接。卡片管理复用既有请求缓存、会话、分页和修订校验，不新增网络载荷。

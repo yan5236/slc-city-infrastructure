@@ -7,12 +7,12 @@
       {
         "path": "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
         "original_sha256": "d863762ede4305247f293be12d287dfdb920cfa31e13ffd6eef93e88ea7789cb",
-        "sha256": "1da44545d592810b69681c2526084a346e6cc179fd733420deac17dcd52ba528"
+        "sha256": "e262a70e1254a8963a57f39b7cc398543d796f3a32b10960907297c68845c45b"
       },
       {
         "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
         "original_sha256": "0b7f2c0be8a45b9804356aa50cca0bb049b78591197b1dbd0188cf8254b316c4",
-        "sha256": "108ca9edd3bb0a5044350088ecdec3bccc276c1ea5d13f9a48d401fd4fa3cb86"
+        "sha256": "e4c5269efb80cbb5f474473bbb5129287587e8c76974da4b7b71757039eff44c"
       }
     ]
   },
@@ -419,11 +419,11 @@
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
-      "sha256": "d1e6730d9e8196a41fe53ac21847ad0e034d2f82fce253a2af470ab06e362773"
+      "sha256": "e262a70e1254a8963a57f39b7cc398543d796f3a32b10960907297c68845c45b"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
-      "sha256": "b5bca097ed4c38ee34e0bd9a333b3928d7201be522204b4b2975e1ea9e27bcb8"
+      "sha256": "e4c5269efb80cbb5f474473bbb5129287587e8c76974da4b7b71757039eff44c"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/models/block/arm_segment.json",
@@ -22060,6 +22060,114 @@
     {
       "path": "src/main/resources/slcatcityfacilities.parking.mixins.json",
       "sha256": "f4af860a71ad9c14a2d8c84e70cd85a9e9492a69e8aab275c0f02e0c1ee6897e"
+    },
+    {
+      "path": "models/card_readers/parking_card_reader.bbmodel",
+      "sha256": "31d8d2c429e461b65c3d656369429e2d32332e45741c39b5de456dcb927486ab"
+    },
+    {
+      "path": "models/card_readers/parking_card_reader_orange.bbmodel",
+      "sha256": "97b7889a091f5db0f1b43be146bea64c988735e79afe98e3158575b4a69ad5bb"
+    },
+    {
+      "path": "models/card_readers/parking_card_reader_orange_preview.png",
+      "sha256": "20d0b10921107d414a5314f95d7918d88bb8c40edafcc845b0d714adee661b16"
+    },
+    {
+      "path": "models/card_readers/parking_card_reader_preview.png",
+      "sha256": "30589c9db3adb7f470b2c1a268835b198b5b3beb1c4debe3bbc3226bcd995896"
+    },
+    {
+      "path": "models/card_readers/parking_card_reader_silver.bbmodel",
+      "sha256": "938df50782a23f943de9855257b4781995c9cbc4c6497181cf06715235e6564e"
+    },
+    {
+      "path": "models/card_readers/parking_card_reader_silver_preview.png",
+      "sha256": "3b833d84bf9acb42aa3b5b8a9acc5a2408c879fa5e52b4e14af30c49be3998cb"
+    },
+    {
+      "path": "models/card_readers/parking_card_source.png",
+      "sha256": "7bbbbb88877c73ce61fef586c44b358414dc6e551f1ab370395bbedd8840bd2a"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/blockstates/parking_card_reader.json",
+      "sha256": "ac5f494f80989c4635fcd7384401d92e2b08b08394f8bdcff64136500a89592c"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/items/parking_card.json",
+      "sha256": "7efc3e9c3799673c60942658f8988dc18b920a972c7afd87bbe04a1fd505df30"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/items/parking_card_reader.json",
+      "sha256": "7832544aea1310769f9a21d59c0971f5449857c5c1c8054613a524831cc5f38f"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/block/parking_card_reader.json",
+      "sha256": "5a03e4f0d00f8cc11ddf1933e0b754a47ff433401c2ab216a34e1d3cd4aae849"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/item/parking_card.json",
+      "sha256": "47253a346573602ee0782de761d33e2907cc201540a429137aa825db74e81fb2"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/item/parking_card_reader.json",
+      "sha256": "c429b10cd195c243b86034f39a0e1c7a0c8994fefcfcb102432a9e7c734b5e8b"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/item/parking_card_reader_orange.json",
+      "sha256": "ff7a9eecec323e38acfda3fd2803e70fca11b1a5c76349c6e3f1fe358195740b"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/models/item/parking_card_reader_silver.json",
+      "sha256": "85d55e492f1ce3bbce251805e9a708f6115aa499c75bb75c489a5a8d0b7f88b1"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/recognizers/parking_card_reader.json",
+      "sha256": "96faada23718cdf98fcb264a7a43f1189fb1bb1051d809069a10e7630ea17db4"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/recognizers/parking_card_reader_orange.json",
+      "sha256": "a0145b56298b1ef5d89b1457bc1a82a97bf4f7e099aaf551b03025a937ae54ec"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/recognizers/parking_card_reader_silver.json",
+      "sha256": "9aa786936508a621428d85d4e48623f553b58c7e641634f33f98be9c9b56d444"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/textures/block/parking_card_reader.png",
+      "sha256": "c8ddeffdfd9c3e6386b3a6043d4d935b4c345b60bdd78e55cdb2ff98e67dfee3"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/textures/block/parking_card_reader_orange.png",
+      "sha256": "0e98495390ea00121ae35bfe70703330a1d2e75759126dcf1cf658f239954c45"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/textures/block/parking_card_reader_silver.png",
+      "sha256": "773111037cf6802d111b9470fc436cb50a730d3e777cc69f0e56a41d2099dc9d"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/textures/gui/models/parking_card_reader.png",
+      "sha256": "b42e558b6d4890bd46b605cc3b8d57e4fa7a1ee89d8580605df39b6e1959c1e1"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/textures/gui/models/parking_card_reader_orange.png",
+      "sha256": "0826a171a63d73fe3dec8ff5346be8adf9374dc72c1dc396a12201a65950bcb1"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/textures/gui/models/parking_card_reader_silver.png",
+      "sha256": "4b4520435538881ebc2e811e2956aab86e08a77f1f5e7fe684cab5665dc727a7"
+    },
+    {
+      "path": "src/main/resources/assets/slcatcityfacilities/textures/item/parking_card.png",
+      "sha256": "e5285a17d427a8b4eb7795db9fa26ccee2927e84004ce1e822c86fc49ac345d8"
+    },
+    {
+      "path": "src/main/resources/data/slcatcityfacilities/loot_table/blocks/parking_card_reader.json",
+      "sha256": "3dbde50a0a9da9d82180a2635586e5c6df464a70c1cc7f41e98acedd6e60c987"
+    },
+    {
+      "path": "models/card_readers/README.md",
+      "sha256": "c675f3305fe83e3eb04ebe79d8f958c979324d0b2cd69601ae438302b51339f3"
     }
   ],
   "barrier_update": {

@@ -9,9 +9,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "src/main/resources/assets/slcatcityfacilities"
 NAMESPACE = "slcatcityfacilities"
-BLOCKS = {"parking_server", "license_plate_recognizer", "barrier_rod", "barrier_hinge", "straight_barrier", "folding_barrier", "double_signal_pole", "pole_base", "pole_segment", "arm_segment", "pole_top", "ped_pole", "vertical", "horizontal", "pedestrian", "countdown", "traffic_controller", "pedestrian_countdown_top", "pedestrian_countdown_bottom"}
+BLOCKS = {"parking_card_reader", "parking_server", "license_plate_recognizer", "barrier_rod", "barrier_hinge", "straight_barrier", "folding_barrier", "double_signal_pole", "pole_base", "pole_segment", "arm_segment", "pole_top", "ped_pole", "vertical", "horizontal", "pedestrian", "countdown", "traffic_controller", "pedestrian_countdown_top", "pedestrian_countdown_bottom"}
 HIDDEN_BLOCKS = {"license_plate_recognizer", "barrier_part", "straight_barrier", "folding_barrier", "pole_signal"}
-TOOLS = {"plate_configurator", "angle_rotator", "model_transformer", "configuration_wrench", "signal_linker"}
+TOOLS = {"parking_card", "plate_configurator", "angle_rotator", "model_transformer", "configuration_wrench", "signal_linker"}
 
 
 def read(path):
@@ -88,7 +88,7 @@ def main():
             assert set(variants) == {"connected=false"} | {f"connected=true,facing={d},braced={b},mirrored={m}" for d in ("north","east","south","west") for b in ("true","false") for m in ("true","false")}, name
         elif name in ("barrier_rod","barrier_hinge"):
             assert set(variants) == {f"facing={d},phase={p},braced={b},mirrored={m}" for d in ("north","east","south","west") for p in range(4) for b in ("true","false") for m in ("true","false")}, name
-        elif name in ("traffic_controller", "license_plate_recognizer", "parking_server"):
+        elif name in ("traffic_controller", "license_plate_recognizer", "parking_server", "parking_card_reader"):
             assert set(variants) == {f"facing={d},half={h}" for d in ("north", "east", "south", "west")
                                      for h in ("lower", "upper")}
         else:
