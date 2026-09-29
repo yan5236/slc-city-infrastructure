@@ -6,6 +6,9 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 /** 人行灯只允许熄灭、红灯和绿灯，不提供机动车图案。 */
+//? if >=1.21.11 {
+@org.jspecify.annotations.NullMarked
+//?}
 public final class PedestrianBlock extends MountedSignalBlock {
     private final float countdownY;
     public static final EnumProperty<SignalPhase> PHASE = EnumProperty.create("phase", SignalPhase.class, SignalPhase.OFF, SignalPhase.RED, SignalPhase.GREEN);

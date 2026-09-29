@@ -39,8 +39,6 @@ public final class SignalDigitRenderType {
                 .withTexture("Sampler0", texture).useLightmap().useOverlay().affectsCrumbling()
                 .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE).createRenderSetup());
     }
-}
-
 //?} else {
 /*package top.nanhaiblog.slcatcityfacilities.client;
 
@@ -75,3 +73,6 @@ public final class SignalDigitRenderType extends RenderStateShard {
     }
 }
 *///?}
+//? if >=1.21.11 {
+}
+//?}

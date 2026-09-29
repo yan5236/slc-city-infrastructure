@@ -40,7 +40,7 @@ public final class GateTraffic {
         if (!command(level, gate.getBlockPos(), gate, true)) return "gate_blocked";
         if (!lot.cards.admit(id, reader.parking.exit, lot.remaining(), System.currentTimeMillis()))
             throw new IllegalStateException("Card admission changed on server thread");
-        lot.log(id, reader.parking.exit ? "card_exit" : "card_entry", label(reader) + " " + player.getUUID());
+        lot.log(id, reader.parking.exit ? "card_exit" : "card_entry", label(level, reader) + " " + player.getUUID());
         active = player.getRootVehicle().getUUID(); cardHolder = player.getUUID(); source = reader.getBlockPos(); clearSince = -1;
         reader.display(1, id, "", lot); gate.setChanged(); return "";
     }
@@ -131,14 +131,14 @@ public final class GateTraffic {
             ParkingLot lot=lot(level,reader); String rejection=lot==null?"offline":lot.reason(candidate.plate,reader.parking.exit);
             if(!rejection.isEmpty()) {
                 reader.display(2,candidate.plate,rejection,lot);
-                if(lot!=null) reader.parking.rejection(lot,candidate.plate,rejection,label(reader)); continue;
+                if(lot!=null) reader.parking.rejection(lot,candidate.plate,rejection,label(level, reader)); continue;
             }
             if(active!=null || closing || gate.getBlockState().getValue(BarrierBlock.STEP)!=0 || gate.getBlockState().getValue(BarrierBlock.OPEN)) {
                 reader.display(3,candidate.plate,"waiting",lot);continue;
             }
             if(!command(level,pos,gate,true)) {reader.display(2,candidate.plate,"gate_blocked",lot);continue;}
             // 服务端主线程内启动成功与记账之间没有其他请求插入。
-            if(!lot.admit(candidate.plate,reader.parking.exit,label(reader))) throw new IllegalStateException("Parking admission changed on server thread");
+            if(!lot.admit(candidate.plate,reader.parking.exit,label(level, reader))) throw new IllegalStateException("Parking admission changed on server thread");
             active=candidate.vehicle.getUUID();source=reader.getBlockPos();suppressed.add(active);reader.parking.resetEvent();
             reader.display(1,candidate.plate,"",lot);
         }
@@ -161,8 +161,8 @@ public final class GateTraffic {
     private static boolean command(ServerLevel level,BlockPos pos,BarrierEntity gate,boolean open) {
         return ((BarrierBlock)gate.getBlockState().getBlock()).remote(level,pos,gate,open);
     }
-    /** 生成可追溯出入口来源，维度和坐标均包含在日志中。 */
-    private static String label(RecognizerEntity reader) {return (reader.parking.exit?"exit":"entry")+" "+reader.getLevel().dimension().identifier()+" "+reader.getBlockPos().toShortString();}
+    /** 使用已确认的服务端世界和读取器坐标生成日志来源，避免读取器暂时脱离世界时解引用空值。 */
+    private static String label(ServerLevel level, RecognizerEntity reader) {return (reader.parking.exit?"exit":"entry")+" "+level.dimension().identifier()+" "+reader.getBlockPos().toShortString();}
     /** 仅当持久控制字段改变时标记主机，计时器和排队扫描不产生存档写放大。 */
     private void save(BarrierEntity gate,String before) {if(!before.equals(encode()))gate.setChanged();}
 }

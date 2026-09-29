@@ -9,6 +9,10 @@ import net.minecraft.world.level.material.PushReaction;
 import top.nanhaiblog.slcatcityfacilities.block.FacilityBlock;
 
 /** 玩家可独立放置和拆除的闸杆或折臂关节；只有连续接到主机输出轴后才会被捕获驱动。 */
+//? if >=1.21.11 {
+@org.jspecify.annotations.NullMarked
+//?}
+@SuppressWarnings("CommentedOutCode") // Stonecutter 将旧版必需的覆写入口保存为条件注释。
 public class BarrierRodBlock extends Block {
     public static final net.minecraft.world.level.block.state.properties.EnumProperty<Direction> FACING = FacilityBlock.FACING;
     public static final net.minecraft.world.level.block.state.properties.IntegerProperty PHASE = net.minecraft.world.level.block.state.properties.IntegerProperty.create("phase",0,3);
@@ -53,6 +57,9 @@ public class BarrierRodBlock extends Block {
         return shape;
     }
     /** 点击杆件继承方向和镜像；首节保留机箱正面，另一侧占用、运动或目标为机箱内部时拒绝，不扣物品。 */
+    //? if >=1.21.11 {
+    @org.jspecify.annotations.Nullable
+    //?}
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         // 主机上半格属于机箱，旧版被挖空时也不能塞入一整节普通杆。

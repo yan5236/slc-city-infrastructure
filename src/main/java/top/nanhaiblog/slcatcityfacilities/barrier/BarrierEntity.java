@@ -18,9 +18,15 @@ import net.minecraft.world.level.storage.ValueOutput;
 //?}
 
 /** 主机保存拼装杆链；运动占位格只保存带身份的主机引用和需要归还的杆件，不安装 ticker。 */
+//? if >=1.21.11 {
+@org.jspecify.annotations.NullMarked
+//?}
 public final class BarrierEntity extends BlockEntity {
     public final GateTraffic traffic = new GateTraffic();
     public String identity = UUID.randomUUID().toString();
+    //? if >=1.21.11 {
+    @org.jspecify.annotations.Nullable
+    //?}
     public BlockPos owner;
     public String ownerId = "";
     public int anchor;
@@ -28,10 +34,22 @@ public final class BarrierEntity extends BlockEntity {
     private boolean reversed;
     private int length;
     private int joint;
+    //? if >=1.21.11 {
+    @org.jspecify.annotations.Nullable
+    //?}
     private BarrierAssembly assembly;
     private int cachedStep = -1;
+    //? if >=1.21.11 {
+    @org.jspecify.annotations.Nullable
+    //?}
     private BarrierAssembly cachedAssembly;
+    //? if >=1.21.11 {
+    @org.jspecify.annotations.Nullable
+    //?}
     private Direction cachedFacing;
+    //? if >=1.21.11 {
+    @org.jspecify.annotations.Nullable
+    //?}
     private Map<BlockPos, VoxelShape> shapes;
     private int previous;
     private int observed;

@@ -16,14 +16,23 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+//? if >=1.21.11 {
+import org.jspecify.annotations.Nullable;
+//?}
 
 /** 双格识别器复用原生空间检查和联动拆除，外观状态仅保存在下半部。 */
+//? if >=1.21.11 {
+@org.jspecify.annotations.NullMarked
+//?}
 public final class RecognizerBlock extends DoublePlantBlock implements net.minecraft.world.level.block.EntityBlock {
     //? if >=1.20.4 {
     public static final MapCodec<RecognizerBlock> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -63,15 +72,22 @@ public final class RecognizerBlock extends DoublePlantBlock implements net.minec
     }
 
     /** 先由原生逻辑检查上方空间和世界高度，再让识别器朝向玩家。 */
+    //? if >=1.21.11 {
+    @Nullable
+    //?}
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockState state = super.getStateForPlacement(context);
         return state == null ? null : state.setValue(FacilityBlock.FACING, context.getHorizontalDirection().getOpposite());
     }
 
-    /** 放置上半设备时复制下半朝向，避免原生默认状态丢失旋转。 */
+    /** 放置上半设备时复制下半朝向；原生 placer 可为空，不影响方块状态。 */
     @Override
-    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state,
+            //? if >=1.21.11 {
+            @Nullable
+            //?}
+            LivingEntity placer, ItemStack stack) {
         level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
     }
 
@@ -112,9 +128,12 @@ public final class RecognizerBlock extends DoublePlantBlock implements net.minec
     public BlockState mirror(BlockState state, Mirror mirror) {
         return rotate(state, mirror.getRotation(state.getValue(FacilityBlock.FACING)));
     }
-    /** 下半部创建识别器实体，上半部交互统一定位到下半部。 */
+    /** 仅下半部创建识别器实体；上半部返回空并将交互定位到下半部。 */
+    //? if >=1.21.11 {
+    @Nullable
+    //?}
     @Override
-    public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return state.getValue(HALF) == DoubleBlockHalf.LOWER ? new RecognizerEntity(pos, state) : null;
     }
     /** 普通交互不修改运行状态，配置与外观操作交给对应工具入口。 */
@@ -130,9 +149,14 @@ public final class RecognizerBlock extends DoublePlantBlock implements net.minec
     *///?}
         return net.minecraft.world.InteractionResult.PASS;
     }
-    /** 未接入可用主机时仍显示区域内车牌及离线原因，不进行任何记账。 */
+    /** 服务端每秒扫描未接入主机的区域并显示离线车牌；客户端返回空 ticker，不记账。 */
+    @SuppressWarnings("SequencedCollectionMethodCanBeUsed") // 旧版目标仍使用 Java 17，没有 List.getFirst。
     @Override
-    public <T extends net.minecraft.world.level.block.entity.BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level,BlockState state,net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+    public <T extends BlockEntity>
+            //? if >=1.21.11 {
+            @Nullable
+            //?}
+            BlockEntityTicker<T> getTicker(Level level,BlockState state,BlockEntityType<T> type) {
         return level.isClientSide()?null:(world,pos,current,entity)->{
             if(world.getGameTime()%20!=0 || !(entity instanceof RecognizerEntity reader))return;
             var p=reader.parking;

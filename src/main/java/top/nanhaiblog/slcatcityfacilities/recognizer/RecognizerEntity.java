@@ -1,23 +1,24 @@
 package top.nanhaiblog.slcatcityfacilities.recognizer;
 
-import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.shapes.VoxelShape;
-import top.nanhaiblog.slcatcityfacilities.block.FacilityBlock;
+import top.nanhaiblog.slcatcityfacilities.parking.ParkingLot;
 import top.nanhaiblog.slcatcityfacilities.registry.TrafficEntities;
 //? if >=1.21.11 {
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import org.jspecify.annotations.Nullable;
 //?}
 
 /** 两类停车读取设备共用外观、端点配置与同步；自动车牌及手动刷卡记账由停车模块分别负责。 */
+//? if >=1.21.11 {
+@org.jspecify.annotations.NullMarked
+//?}
 public final class RecognizerEntity extends BlockEntity implements top.nanhaiblog.slcatcityfacilities.model.ModelVariantTarget {
     public final RecognizerParking parking = new RecognizerParking();
     private String identity = UUID.randomUUID().toString();
@@ -53,8 +54,12 @@ public final class RecognizerEntity extends BlockEntity implements top.nanhaiblo
     public int status() { return status; }
     /** 按五度步长旋转并正向取模，逆转零度得到三百五十五度；同步至观察者。 */
     public void rotate(int steps) { angle = Math.floorMod(angle + steps, 72); changed(); }
-    /** 更新业务显示并仅在字段变化时同步，避免每次扫描重复发包。 */
-    public void display(int state, String plate, String reason, top.nanhaiblog.slcatcityfacilities.parking.ParkingLot lot) {
+    /** 更新业务显示并仅在字段变化时同步；lot 为空表示离线快照，实体未附着世界时保留上一游戏时间。 */
+    public void display(int state, String plate, String reason,
+            //? if >=1.21.11 {
+            @Nullable
+            //?}
+            ParkingLot lot) {
         String before = parking.encode().toString(); int previous=status;
         status=state; parking.time=System.currentTimeMillis()/1000; parking.plate=plate; parking.reason=reason;
         if(lot!=null) { parking.resident=lot.residentAtEntry(plate); parking.remaining=lot.remaining(); parking.capacity=lot.capacity; parking.zone=lot.zone; }
@@ -63,11 +68,13 @@ public final class RecognizerEntity extends BlockEntity implements top.nanhaiblo
             parking.currency=lot.currency; parking.gameDisplay=lot.gameDisplay;
             var money=top.nanhaiblog.slcatcityfacilities.parking.ParkingCurrencies.find(lot.currency);
             parking.currencyName=money==null?lot.currency:money.name();
-            //? if >=26.1 {
-            /*parking.dayTime=level.getDefaultClockTime();
-            *///?} else {
-            parking.dayTime=level.getDayTime();
-            //?}
+            if(level!=null) {
+                //? if >=26.1 {
+                /*parking.dayTime=level.getDefaultClockTime();
+                *///?} else {
+                parking.dayTime=level.getDayTime();
+                //?}
+            }
         }
         if(previous!=status || !before.equals(parking.encode().toString())) changed();
     }

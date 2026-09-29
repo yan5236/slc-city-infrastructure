@@ -8,14 +8,11 @@ import top.nanhaiblog.slcatcityfacilities.platform.neoforge.registry.ContentRegi
 
 import java.util.List;
 import java.util.function.Supplier;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
-import top.nanhaiblog.slcatcityfacilities.SLCatCityFacilities;
 import top.nanhaiblog.slcatcityfacilities.block.FacilityBlock;
 import top.nanhaiblog.slcatcityfacilities.block.ArmBlock;
 import top.nanhaiblog.slcatcityfacilities.block.SignalBlock;

@@ -9,21 +9,26 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
+//? if >=1.21.11 {
+import org.jspecify.annotations.Nullable;
+//?}
 import top.nanhaiblog.slcatcityfacilities.barrier.BarrierBlock;
 import top.nanhaiblog.slcatcityfacilities.barrier.BarrierEntity;
-import top.nanhaiblog.slcatcityfacilities.barrier.BarrierGeometry;
 import top.nanhaiblog.slcatcityfacilities.barrier.BarrierAssembly;
-import top.nanhaiblog.slcatcityfacilities.block.FacilityBlock;
 import top.nanhaiblog.slcatcityfacilities.compat.Ids;
 //? if >=1.21.11 {
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
-import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.CameraRenderState;
 //?}
 
 /** 原生方块实体渲染，只提交杆件；机箱由区块批量绘制，不增加 GeckoLib 依赖。 */
+//? if >=1.21.11 {
+@org.jspecify.annotations.NullMarked
+//?}
+@SuppressWarnings("CommentedOutCode") // Stonecutter 将旧版渲染入口保存为条件注释。
 //? if >=1.21.11 {
 public final class BarrierRenderer implements BlockEntityRenderer<BarrierEntity, BarrierRenderer.State> {
 //?} else {
@@ -36,15 +41,18 @@ public final class BarrierRenderer implements BlockEntityRenderer<BarrierEntity,
     //?} else {
     /*public static final class State {
     *///?}
+        //? if >=1.21.11 {
+        @Nullable
+        //?}
         Mesh mesh;
-        Direction facing;
+        Direction facing = Direction.NORTH;
         double progress;
         int light;
         /** 每个可见实例使用独立快照，几何缓存则在渲染器内共享。 */
         public State() {}
     }
     /** 渲染器按正在使用的杆链缓存顶点；弱键允许拆除或改装后的缓存回收。 */
-    public BarrierRenderer(BlockEntityRendererProvider.Context context) {}
+    public BarrierRenderer(@SuppressWarnings("unused") BlockEntityRendererProvider.Context context) {}
     /** 为新版渲染管线创建快照。 */
     //? if >=1.21.11
     @Override
@@ -59,7 +67,7 @@ public final class BarrierRenderer implements BlockEntityRenderer<BarrierEntity,
     /** 新版提取阶段保留原生环境光和离屏判定数据。 */
     //? if >=1.21.11 {
     @Override
-    public void extractRenderState(BarrierEntity gate, State state, float partialTick, Vec3 camera, ModelFeatureRenderer.CrumblingOverlay overlay) {
+    public void extractRenderState(BarrierEntity gate, State state, float partialTick, Vec3 camera, @Nullable CrumblingOverlay overlay) {
         BlockEntityRenderer.super.extractRenderState(gate, state, partialTick, camera, overlay);
         extract(gate, state, partialTick);
         state.light = state.lightCoords;
@@ -67,7 +75,7 @@ public final class BarrierRenderer implements BlockEntityRenderer<BarrierEntity,
     /** 新版只提交不可变顶点缓存及本帧快照，保持渲染线程边界。 */
     @Override
     public void submit(State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
-        draw(state, poses, (stack, type, emit) -> collector.submitCustomGeometry(stack, type, (pose, consumer) -> emit.accept(pose, consumer)));
+        draw(state, poses, (stack, type, emit) -> collector.submitCustomGeometry(stack, type, emit::accept));
     }
     //?} else {
     /*// 旧版直接提交相同顶点，环境光由原生方块实体渲染入口提供。

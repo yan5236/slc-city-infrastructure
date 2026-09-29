@@ -8,7 +8,6 @@ import top.nanhaiblog.slcatcityfacilities.platform.neoforge.registry.ContentRegi
 
 import net.minecraft.world.item.Item;
 import java.util.function.Supplier;
-import top.nanhaiblog.slcatcityfacilities.SLCatCityFacilities;
 
 /** 注册配置、连接、角度和外观工具，复用已有素材。 */
 public final class TrafficItems {

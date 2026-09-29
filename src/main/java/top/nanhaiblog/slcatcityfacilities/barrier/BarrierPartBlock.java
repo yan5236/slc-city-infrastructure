@@ -22,6 +22,10 @@ import top.nanhaiblog.slcatcityfacilities.block.FacilityBlock;
 import top.nanhaiblog.slcatcityfacilities.compat.LoadedChunks;
 
 /** 动态占位格通过持久化主机引用查询本格碰撞；仅实际杆格与原安装格占用空间。 */
+//? if >=1.21.11 {
+@org.jspecify.annotations.NullMarked
+//?}
+@SuppressWarnings("CommentedOutCode") // Stonecutter 将旧版覆写入口保存为条件注释。
 public final class BarrierPartBlock extends Block implements net.minecraft.world.level.block.EntityBlock {
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty CONNECTED = net.minecraft.world.level.block.state.properties.BooleanProperty.create("connected");
     public static final IntegerProperty CELL = IntegerProperty.create("cell", 1, BarrierGeometry.CELLS - 1);
@@ -36,14 +40,17 @@ public final class BarrierPartBlock extends Block implements net.minecraft.world
     /** 每个运动格只保存归属，不安装逐刻实体更新。 */
     @Override
     public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new BarrierEntity(pos, state); }
-    /** 读取明确归属及身份，主机区块未加载时不搜索其他主机、不触发区块加载。 */
+    /** 从当前位置读取已验证身份的主机；缺少实体、归属不符或主机区块未加载时返回空，不触发加载。 */
+    //? if >=1.21.11 {
+    @org.jspecify.annotations.Nullable
+    //?}
     public static BarrierEntity owner(BlockGetter level, BlockPos pos) {
         if (!(level.getBlockEntity(pos) instanceof BarrierEntity part) || part.owner == null) return null;
         if (level instanceof Level world && !LoadedChunks.contains(world, part.owner)) return null;
         return level.getBlockEntity(part.owner) instanceof BarrierEntity gate
                 && gate.getBlockState().getBlock() instanceof BarrierBlock && gate.identity.equals(part.ownerId) ? gate : null;
     }
-    /** 空白扫掠区域可通行；正在经过的杆件才产生本格内的精细碰撞与选框。 */
+    /** 按本格归属取得主机碰撞；无有效主机时返回空形状，运动杆格与机箱上半格返回各自精细形状。 */
     //? if <=1.20.4 {
     /*// 旧版原生入口仍要求覆写，调用者通过 BlockState 分派。
     @SuppressWarnings("deprecation")
@@ -53,7 +60,7 @@ public final class BarrierPartBlock extends Block implements net.minecraft.world
         var gate = owner(level, pos);
         if (gate == null) return Shapes.empty();
         if (pos.equals(gate.getBlockPos().above())) {
-            var cabinet = ((BarrierBlock) gate.getBlockState().getBlock()).cabinet(true, state.getValue(FacilityBlock.FACING));
+            var cabinet = ((BarrierBlock) gate.getBlockState().getBlock()).cabinet(true);
             return Shapes.or(cabinet, gate.shapes().getOrDefault(pos.subtract(gate.getBlockPos()), Shapes.empty()));
         }
         return gate.shapes().getOrDefault(pos.subtract(gate.getBlockPos()), Shapes.empty());

@@ -62,12 +62,12 @@ public final class RecognizerParking {
     }
     /** 清除一次识别事件的日志去重标记。 */
     public void resetEvent() { denied=""; }
-    /** 在客户端按统一时区展开参数；所有业务字段来自服务端快照。 */
+    /** 按服务端快照中的时区与游戏时间展开客户端显示字段，返回模板参数映射，不修改停车状态。 */
     public Map<String,String> values() {
         var now=Instant.ofEpochSecond(time).atZone(ZoneId.of(zone)); Map<String,String> values=new HashMap<>();
         values.put("日期",now.format(DateTimeFormatter.ISO_LOCAL_DATE)); values.put("时间",now.format(DateTimeFormatter.ofPattern("HH:mm:ss")));
         if(gameDisplay) {
-            long seconds=Math.floorMod(dayTime+6000,24000)*3600/1000;
+            long seconds=Math.floorMod(dayTime+6000L,24000L)*3600L/1000L;
             values.put("日期",Component.translatable("parking.slcatcityfacilities.game_day",Math.floorDiv(dayTime,24000)+1).getString());
             values.put("时间",String.format(java.util.Locale.ROOT,"%02d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60));
         }

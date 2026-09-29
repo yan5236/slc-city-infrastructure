@@ -13,7 +13,8 @@ public final class SignalFaceGeometry {
     private SignalFaceGeometry() {}
     /** 保留原顶点顺序的裁剪面，彩色区域由当前贴图判断。 */
     public record Face(Vector3fc[] positions, float[] u, float[] v, boolean lit) {}
-    /** 逐行合并同类像素，再按原始 UV 裁剪，不增加共面叠加层。 */
+    /** 按 width、height 和像素读取器逐行合并同类像素，再由 atlasU/V 裁剪原始 UV；返回不叠加的发光区域。 */
+    @SuppressWarnings("SuspiciousNameCombination") // IntBinaryOperator 的两个槽位在这里明确表示像素 x、y 坐标。
     public static List<Face> split(Vector3fc[] original, float[] u, float[] v, int width, int height,
             IntBinaryOperator pixels, DoubleUnaryOperator atlasU, DoubleUnaryOperator atlasV) {
         List<Region> regions = new ArrayList<>();

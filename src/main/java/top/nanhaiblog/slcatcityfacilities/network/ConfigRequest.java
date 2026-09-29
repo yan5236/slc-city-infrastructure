@@ -5,10 +5,12 @@ import java.util.UUID;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
 import top.nanhaiblog.slcatcityfacilities.SLCatCityFacilities;
 
 /** 客户端请求有限信封；正文按实际编码字节限制，长方案另行分块。 */
+//? if >=1.21.11 {
+@org.jspecify.annotations.NullMarked
+//?}
 public record ConfigRequest(UUID session, UUID request, String action, String data) implements CustomPacketPayload {
     public static final Type<ConfigRequest> TYPE = new Type<>(top.nanhaiblog.slcatcityfacilities.compat.Ids.of(SLCatCityFacilities.MODID, "config_request"));
     public static final StreamCodec<FriendlyByteBuf, ConfigRequest> STREAM_CODEC = CustomPacketPayload.codec(ConfigRequest::write, ConfigRequest::read);

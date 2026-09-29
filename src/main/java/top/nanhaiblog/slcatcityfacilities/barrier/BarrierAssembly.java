@@ -24,19 +24,23 @@ public final class BarrierAssembly {
 
     /** 构造完整杆链；带关节时自动启用原模型的平行连杆机构。 */
     public BarrierAssembly(int length, int joint) { this(length, joint, joint > 0, 0); }
-    /** mode 为 1 时只绘制短连接，2 时仅绘制独立关节五金；直杆源外移 0.5 单位，折臂源已含避让和固定轴座，避免重复偏移。 */
+    /** 按长度、关节、折臂标记和模式构造杆链；mode 为 1 时只绘制短连接，2 时只绘制关节五金；参数越界抛出 IllegalArgumentException。 */
     private BarrierAssembly(int length, int joint, boolean folding, int mode) {
-        if (length < 0 || joint < 0 || joint > length) throw new IllegalArgumentException("Invalid barrier chain");
+        if (joint < 0 || joint > length) throw new IllegalArgumentException("Invalid barrier chain");
         this.length = length; this.joint = joint; this.mode = mode;
         var list = new ArrayList<BarrierGeometry.Bone>();
         var catalog = BarrierGeometry.MODULAR.bones;
         if (mode != 2 && (length > 0 || mode == 1)) {
+            // 旧版目标仍使用 Java 17，不能改用 Java 21 的 List.getFirst。
+            //noinspection SequencedCollectionMethodCanBeUsed
             list.add(new BarrierGeometry.Bone("arm", new Vec3(0,18,-5.5), catalog.get(0).cubes()));
             for (int i = 1; i <= length; i++) {
                 var cubes = new ArrayList<BarrierGeometry.Cube>();
                 for (var cube : catalog.get(1+(i-1)%3).cubes()) cubes.add(translate(cube, new Vec3(8+(i-1)*16.0,0,0)));
                 list.add(new BarrierGeometry.Bone(joint > 0 && i >= joint ? "forearm" : "arm", new Vec3(0,18,-5.5), List.copyOf(cubes)));
             }
+            // 旧版目标仍使用 Java 17，不能改用 Java 21 的 List.getFirst。
+            //noinspection SequencedCollectionMethodCanBeUsed
             var shaft = BarrierGeometry.STRAIGHT.bones.stream().filter(b -> b.name().equals("arm")).findFirst().orElseThrow().cubes().get(0);
             list.add(new BarrierGeometry.Bone("shaft", new Vec3(0,18,-5.5), List.of(translate(shaft,new Vec3(0,0,-.5)))));
         }
@@ -118,14 +122,15 @@ public final class BarrierAssembly {
                 point.y / 16, .5 + (arm.getStepZ() * point.x - facing.getStepZ() * point.z) / 16);
     }
 
-    /** 只计算本姿态实际占用格；杆按 1/8 格裁切，避免用整片扇形碰撞挡住空白区域。 */
+    /** 按 step 和 facing 计算本姿态占用格到碰撞形状的映射；杆按 1/8 格裁切，不阻挡扇形空白区域。 */
     public Map<BlockPos, VoxelShape> shapes(double step, Direction facing) {
         Map<BlockPos, VoxelShape> result = new HashMap<>();
         for (var bone : bones) for (var cube : bone.cubes()) {
-            int slices = (int) Math.ceil((cube.to().x - cube.from().x) / 2);
+            double width = cube.to().x - cube.from().x;
+            int slices = (int) Math.ceil(width / 2);
             for (int s = 0; s < slices; s++) {
-                double x0 = cube.from().x + (cube.to().x - cube.from().x) * s / slices;
-                double x1 = cube.from().x + (cube.to().x - cube.from().x) * (s + 1) / slices;
+                double x0 = cube.from().x + width * s / slices;
+                double x1 = cube.from().x + width * (s + 1) / slices;
                 double ax = Double.POSITIVE_INFINITY, ay = ax, az = ax, bx = -ax, by = -ax, bz = -ax;
                 for (double x : new double[]{x0, x1}) for (double y : new double[]{cube.from().y, cube.to().y})
                     for (double z : new double[]{cube.from().z, cube.to().z}) {

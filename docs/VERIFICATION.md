@@ -405,3 +405,10 @@ Fabric 发布打包在默认目录及独立输出目录均遇到 ZIP/JAR 写入�
 - `.local/warnings-clients.log`：1.21.11 NeoForge / Fabric 真实自动测试客户端均通过并正常退出。新增断言通过 `ItemStack.getTooltipLines` 验证空白卡无绑定提示、已有标签的卡片恰好显示一次绑定说明；原页面与模型检查同时通过。
 - `.local/warnings-game.log`：1.21.11 NeoForge 精确停车 GameTest 实际执行并通过，包含背包绑卡、空白卡和普通物品无提示、绑定卡提示及既有通行回归。
 - 运行日志仍含原版命令歧义、终端能力和 Windows 性能计数器等环境/依赖警告，未通过屏蔽日志处理。其他游戏版本本轮仅有编译及规则检查；未更新发布 JAR。
+
+## IDEA 全项目检查警告清理（2026-09-29）
+
+- 从提交 `1715b46` 的干净基线开始，通过本机 IDEA MCP SSE 对 5,638 个 Git 跟踪的非 PNG/JAR 文件调用 `get_file_problems(errorsOnly=false)`。初次返回 96 条诊断，Gradle 构建使 IDEA 重新分析后又发现 77 条，客户端编译后另有 4 条；逐项处理后最终返回 0 条。最终整轮扫描有 6 次本机套接字 10048 错误，立即单独重试这 6 个文件均成功且零诊断；合并结果保存在 `.local/idea-scan-all.jsonl`，没有未完成文件或超时。该接口只覆盖 IDEA inspections，不覆盖纯格式化差异。
+- 为现代目标补全实际可空字段、返回值和覆写参数的 JSpecify 契约；删除未使用参数与导入，简化重复表达式，给可空放置状态加守卫。道闸成功条件改为明确的阻挡谓词，真实世界 GameTest 覆盖其效果。Stonecutter 必需的旧版注释分支在相应类上定点抑制误报；旧版水平旋转辅助类改为全版本可编译源码，数字渲染分支调整括号位置，使旧版代码注释落在现代类作用域内。
+- `.local/idea-warning-fix-final-check.log`：八目标 `check` 全部通过（84 项任务）。`.local/idea-warning-fix-barrier-game.log`：1.21.11 NeoForge 精确 `barrier_gates` GameTest 的 1 项注册测试通过，包含 80 条实物拼装杆链。`.local/idea-warning-fix-client.log`：1.21.11 NeoForge 自动客户端通过 656 个道闸姿态、1728 个识别器姿态、16 个停车页面及 26,276 个烘焙方块状态检查，并正常退出。
+- 本轮未生成或核验发布 JAR，未人工操作 IDEA 界面；服务端运行日志中的原版/环境警告不属于 IDEA 源码检查结果。

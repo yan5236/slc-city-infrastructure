@@ -7,6 +7,9 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 /** 双位屏保存手动数字和灯色，数字范围为零至九十九。 */
+//? if >=1.21.11 {
+@org.jspecify.annotations.NullMarked
+//?}
 public final class CountdownBlock extends MountedSignalBlock {
     public static final EnumProperty<SignalPhase> PHASE = SignalBlock.PHASE;
     public static final IntegerProperty NUMBER = IntegerProperty.create("number", 0, 99);

@@ -18,10 +18,11 @@ public final class DoublePoleBlock extends FacilityBlock {
                 Block.box(2.9, 12.4, 6.2, 13.1, 13.6, 7.3));
     }
 
-    /** 沿已有双灯杆或带灯杆顶底面续接时保持原朝向，普通立柱仍按玩家朝向决定灯面。 */
+    /** 沿已有双灯杆或带灯杆顶底面续接时保持原朝向；原生放置失败返回空，其余按玩家朝向。 */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockState state = super.getStateForPlacement(context);
+        if (state == null) return null;
         if (context.getClickedFace().getAxis().isVertical() && !context.replacingClickedOnBlock()) {
             var support = context.getLevel().getBlockState(context.getClickedPos().relative(context.getClickedFace().getOpposite()));
             if (support.getBlock() instanceof DoublePoleBlock || support.getBlock() instanceof PoleSignalBlock)

@@ -11,6 +11,7 @@ import top.nanhaiblog.slcatcityfacilities.compat.Ids;
 import top.nanhaiblog.slcatcityfacilities.control.InteractionRange;
 
 /** 独立图片选择界面：模型预览卡片为主体，点击即选，保留原生键盘焦点与旁白。 */
+@SuppressWarnings("CommentedOutCode") // Stonecutter 保留旧版原生背景入口的条件代码。
 public final class ModelVariantScreen extends Screen {
     public final EditorSession session;
     private int page, left, top, panelWidth, panelHeight;
