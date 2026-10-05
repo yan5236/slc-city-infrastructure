@@ -118,7 +118,7 @@ public final class BarrierBlock extends Block implements EntityBlock {
         }
         return InteractionResult.SUCCESS;
     }
-    /** 联动主机仅每五刻检测自己的区域；客户端返回空 ticker，未连接设备不执行扫描。 */
+    /** 联动主机空闲时每五刻扫描，开闸及运动中每刻判断过杆以立即下降；客户端返回空 ticker，未连接设备不扫描。 */
     @Override
     public <T extends BlockEntity>
             //? if >=1.21.11 {
@@ -126,7 +126,8 @@ public final class BarrierBlock extends Block implements EntityBlock {
             //?}
             BlockEntityTicker<T> getTicker(Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
         return level.isClientSide() ? null : (world,pos,current,entity) -> {
-            if(world.getGameTime()%5==0 && entity instanceof BarrierEntity gate) gate.traffic.tick((ServerLevel)world,pos,gate);
+            if((world.getGameTime()%5==0 || current.getValue(OPEN) || current.getValue(STEP)>0)
+                    && entity instanceof BarrierEntity gate) gate.traffic.tick((ServerLevel)world,pos,gate);
         };
     }
     /** 服务端联动显式设定目标；捕获杆链失败返回 false，调用方不得先行扣位。 */

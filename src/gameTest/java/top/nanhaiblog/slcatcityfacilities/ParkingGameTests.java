@@ -47,7 +47,7 @@ public final class ParkingGameTests {
         ResourceKey<Consumer<GameTestHelper>> function = ResourceKey.create(Registries.TEST_FUNCTION, id());
         event.registerTest(id(), new FunctionGameTestInstance(function, new TestData<>(environment, Identifier.withDefaultNamespace("empty"), 400, 0, true)));
     }
-    /** 在真实世界验证共闸排队、抬杆记账、区域防夹、对向抑制及身份持久化。 */
+    /** 在真实世界验证共闸排队、过杆即降、抬杆记账、落杆中防夹反向、对向抑制及身份持久化。 */
     private static void verify(GameTestHelper helper) {
         ParkingBillingGameChecks.run(helper);
         ParkingCardGameChecks.run(helper);
@@ -93,11 +93,12 @@ public final class ParkingGameTests {
             car.setPos(root.getX()+1.5,root.getY(),root.getZ()+4.5);
         });
         var safetyBody=new ArmorStand[1];
-        helper.runAfterDelay(170,()->{
+        helper.runAfterDelay(122,()->helper.assertTrue(!level.getBlockState(root).getValue(BarrierBlock.OPEN),"车辆驶入对向识别区立即落杆，不额外等待两秒"));
+        helper.runAfterDelay(130,()->{
             safetyBody[0]=helper.spawn(net.minecraft.world.entity.EntityType.ARMOR_STAND,new BlockPos(5,3,6));safetyBody[0].setNoGravity(true);
             helper.assertTrue(gate.traffic.blocksClosing(level),"落杆过程中生物进入防夹区立即阻止下降");
         });
-        helper.runAfterDelay(190,()->{helper.assertTrue(level.getBlockState(root).getValue(BarrierBlock.OPEN),"防夹区重新占用取消落杆并抬杆");safetyBody[0].discard();});
+        helper.runAfterDelay(145,()->{helper.assertTrue(level.getBlockState(root).getValue(BarrierBlock.OPEN),"防夹区重新占用取消落杆并抬杆");safetyBody[0].discard();});
         helper.runAfterDelay(290,()->{
             helper.assertTrue(lot.present.containsKey("A"),"入口车辆进入对向识别区不立即出场");
             helper.assertTrue(exit.status()==1 && lot.present.size()==1,"落杆后允许无记录出口车辆通行且不释放他人车位");

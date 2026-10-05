@@ -24,7 +24,7 @@ public final class ParkingCardGameChecks {
     /** 测试类不保存跨世界状态。 */
     private ParkingCardGameChecks() {}
 
-    /** 在隔离位置创建真实设施；先验证背包选卡、物品名称和空白卡/绑定卡提示，再异步观察离区落杆后，再通过副手出口刷卡释放车位。 */
+    /** 在隔离设施验证发卡与原生刷卡；用刻循环检查双向过杆立即下降、后方等待不续闸及杆下防夹，最后核对注销存档。 */
     public static void run(GameTestHelper helper) {
         var world=helper.getLevel();var pos=helper.absolutePos(new BlockPos(4,12,6));
         var owner=GameTestPlayers.create(helper);owner.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);owner.setNoGravity(true);
@@ -93,11 +93,26 @@ public final class ParkingCardGameChecks {
         gate.traffic.load(gate.traffic.encode());
         helper.runAfterDelay(60,()->{
             helper.assertTrue(world.getBlockState(gatePos).getValue(BarrierBlock.OPEN),"重载通行锁后持卡者仍在通行区则保持抬杆");
-            visitor.setPos(pos.getX()-6,pos.getY(),pos.getZ()-6);
+            move(owner,entry);
+            visitor.setPos(gatePos.getX()+1.5,gatePos.getY(),gatePos.getZ()+.5);
+        });
+        helper.runAfterDelay(70,()->{
+            helper.assertTrue(world.getBlockState(gatePos).getValue(BarrierBlock.OPEN),"持卡者仍在杆下防夹区时保持抬杆");
+            move(visitor,exit);
+        });
+        helper.runAfterDelay(72,()->{
+            helper.assertTrue(!world.getBlockState(gatePos).getValue(BarrierBlock.OPEN)
+                    && world.getBlockState(gatePos).getValue(BarrierBlock.STEP)<40,
+                    "前人到达对面通行区即开始落杆，原侧后人等待不能续闸");
+            gate.traffic.load(gate.traffic.encode());
+        });
+        helper.runAfterDelay(120,()->{
+            helper.assertTrue(world.getBlockState(gatePos).getValue(BarrierBlock.STEP)==0
+                    && !world.getBlockState(gatePos).getValue(BarrierBlock.OPEN),"双方仍在红框等待时完成落杆，恢复落杆锁不重新放行");
         });
         helper.runAfterDelay(150,()->{
             helper.assertTrue(!world.getBlockState(gatePos).getValue(BarrierBlock.OPEN) && world.getBlockState(gatePos).getValue(BarrierBlock.STEP)==0,
-                    "离区两秒后完成落杆: "+world.getBlockState(gatePos)+" safety="+gate.traffic.blocksClosing(world)+" player="+visitor.position()+" lock="+gate.traffic.encode());
+                    "已过杆但仍在对侧通行区不妨碍落杆");
             visitor.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);visitor.setItemInHand(InteractionHand.OFF_HAND,card);move(visitor,exit);
             click(visitor,exit.getBlockPos().above(),InteractionHand.OFF_HAND);
             helper.assertTrue(lot.remaining()==1 && lot.cards.entries.get(id)==-1,"副手刷出口释放且只释放本卡车位");
@@ -108,7 +123,15 @@ public final class ParkingCardGameChecks {
             var encoded=ParkingStorage.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE,ParkingStorage.get(world)).result().orElseThrow();
             var copy=ParkingStorage.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE,encoded).result().orElseThrow();
             helper.assertTrue(copy.find(server.archive).cards.entries.isEmpty(),"注销结果通过真实存档 Codec 保留");
-            visitor.setPos(pos.getX()-8,pos.getY(),pos.getZ()-8);
+        });
+        helper.runAfterDelay(210,()->{
+            helper.assertTrue(world.getBlockState(gatePos).getValue(BarrierBlock.OPEN),"出口放行后在出口通行区等待仍保持开闸");
+            move(visitor,entry);
+        });
+        helper.runAfterDelay(212,()->helper.assertTrue(!world.getBlockState(gatePos).getValue(BarrierBlock.OPEN),"反向通行到入口红框同样立即落杆"));
+        helper.runAfterDelay(260,()->{
+            helper.assertTrue(world.getBlockState(gatePos).getValue(BarrierBlock.STEP)==0,"反向通行后完成落杆");
+            visitor.discard();owner.discard();
             System.out.println("PASS parking card gameplay: bind, permissions, retry, transferable card, entry/exit, safety, models, revoke, archive");
         });
     }

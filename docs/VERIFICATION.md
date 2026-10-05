@@ -412,3 +412,13 @@ Fabric 发布打包在默认目录及独立输出目录均遇到 ZIP/JAR 写入�
 - 为现代目标补全实际可空字段、返回值和覆写参数的 JSpecify 契约；删除未使用参数与导入，简化重复表达式，给可空放置状态加守卫。道闸成功条件改为明确的阻挡谓词，真实世界 GameTest 覆盖其效果。Stonecutter 必需的旧版注释分支在相应类上定点抑制误报；旧版水平旋转辅助类改为全版本可编译源码，数字渲染分支调整括号位置，使旧版代码注释落在现代类作用域内。
 - `.local/idea-warning-fix-final-check.log`：八目标 `check` 全部通过（84 项任务）。`.local/idea-warning-fix-barrier-game.log`：1.21.11 NeoForge 精确 `barrier_gates` GameTest 的 1 项注册测试通过，包含 80 条实物拼装杆链。`.local/idea-warning-fix-client.log`：1.21.11 NeoForge 自动客户端通过 656 个道闸姿态、1728 个识别器姿态、16 个停车页面及 26,276 个烘焙方块状态检查，并正常退出。
 - 本轮未生成或核验发布 JAR，未人工操作 IDEA 界面；服务端运行日志中的原版/环境警告不属于 IDEA 源码检查结果。
+
+## 过杆立即下降与对侧通行区修复（2026-10-05）
+
+- 原因：`GateTraffic` 在来源识别区和防夹区清空后额外等待 40 刻，读卡路径还把整组通行区纳入当前持卡者等待判定。删除额外倒计时，刷卡与车牌统一只跟踪本次来源识别区；开闸及运动中每刻扫描，空闲仍每五刻扫描。保持原升降速度、整组区域防夹、扫掠碰撞和完全落下后再放行规则。
+- `.local/gate-close-before.log`：新增断言先在修复前运行，NeoForge 停车测试于第 72 刻实际失败，信息为“前人到达对面通行区即开始落杆，原侧后人等待不能续闸”。
+- `.local/gate-close-neoforge.log`、`.local/gate-close-fabric.log`：1.21.11 两加载器分别实际执行并通过 1 项精确停车 GameTest，包含步行刷卡双向通行、持卡者留在对侧通行区、后人在来源通行区等待、过杆后两刻内已启动下降、杆下停留保护、落杆锁恢复及完全下降。车牌路径覆盖对向识别区不续闸、落杆中进入防夹区后重新抬杆；既有缴费、容量和存档断言同时通过。Fabric 首次用 NeoForge 名称筛选为 0 项，不计通过；最终使用 `slcatcityfacilities:parking_game_tests_verify` 实际执行。
+- `.local/gate-close-build.log`：八目标 `check` 全部通过，NeoForge 1.21.11 普通 `build` 成功。`tools/verify_artifacts.py 1.21.11-neoforge` 核对 5460 项制作源/资源、145 个业务类及测试入口排除通过；本次修改的 Java 文件均低于 500 行，`git diff --check` 通过。
+- 发布包：`versions/1.21.11-neoforge/build/libs/slcatcityfacilities-1.21.11-neoforge-1.0.0.jar`，SHA-256 `942f3fc380ebe590209b6647877d36a840d4ef8f8bc25b83e83b16242f638517`。
+
+边界：测试通过服务端刻循环和实体位置变更重现选区场景，未在玩家原存档人工行走验收，未重跑真实客户端或多人联机，未生成 Fabric 发布包。紧随者若已经进入防夹区，仍会触发保护；本次缩短的是过杆后的等待，不以强制压杆实现绝对防尾随。
