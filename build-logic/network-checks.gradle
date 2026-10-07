@@ -11,6 +11,11 @@ if (providers.gradleProperty('signalNetworkTests').isPresent()) {
         from new File(sourceRoot, 'src/networkTest/java'); into generated
         doLast {
             def root = new File(generated.get().asFile, 'top/nanhaiblog/slcatcityfacilities')
+            if(target.minecraft in ['1.20.1','1.20.4','1.21.1']) {
+                fileTree(generated).matching { include '**/*.java' }.each { file ->
+                    file.setText(file.getText('UTF-8').replace('.getGameProfile().name()', '.getGameProfile().getName()'), 'UTF-8')
+                }
+            }
             if (target.loader == 'fabric') {
                 new File(root, 'NetworkFabricEntry.java').setText('''package top.nanhaiblog.slcatcityfacilities;
 /** 将独立联机夹具接到实际服务器生命周期。 */

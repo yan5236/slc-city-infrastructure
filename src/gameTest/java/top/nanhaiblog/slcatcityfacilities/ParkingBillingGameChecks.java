@@ -88,18 +88,29 @@ public final class ParkingBillingGameChecks {
         clock(helper);
         vehicle.discard();System.out.println("PASS parking billing gameplay: real clicks, partial payment, inventory, ownership, economic API, gate admission");
     }
-    /** 观察实际服务器循环推进两种累计时钟，执行时间跳转后游戏计费仍只增加自然刻。 */
+    /** 临时启用原生日时循环并在五刻后恢复；首次循环前 Codec 省略的零值按默认恢复，时间跳转不能增加自然刻计费。 */
     private static void clock(GameTestHelper helper) {
         var level=helper.getLevel();var storage=ParkingStorage.get(level);String dimension=level.dimension().identifier().toString();
+        boolean daylight;String rule;
+        try {
+            var rules=level.getGameRules();boolean modern=rules.getClass().getPackageName().endsWith("gamerules");
+            var key=rules.getClass().getField(modern?"ADVANCE_TIME":"RULE_DAYLIGHT").get(null);
+            var getter=java.util.Arrays.stream(rules.getClass().getMethods()).filter(m->m.getName().equals(modern?"get":"getBoolean")&&m.getParameterCount()==1&&m.getParameterTypes()[0].isInstance(key)).findFirst().orElseThrow();
+            daylight=(Boolean)getter.invoke(rules,key);rule=modern?"minecraft:advance_time":"doDaylightCycle";
+        }catch(ReflectiveOperationException failure){throw new AssertionError("Native daylight rule unavailable",failure);}
+        level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack(),"gamerule "+rule+" true");
         var before=ParkingStorage.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE,storage).result().orElseThrow().getAsJsonObject();
-        long running=before.get("runtime").getAsLong();long game=before.getAsJsonObject("gameClocks").get(dimension).getAsLong();
+        long running=before.has("runtime")?before.get("runtime").getAsLong():0;
+        long game=before.has("gameClocks")&&before.getAsJsonObject("gameClocks").has(dimension)?before.getAsJsonObject("gameClocks").get(dimension).getAsLong():0;
         level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack(),"time add 24000");
         helper.runAfterDelay(5,()->{
+            try {
             var after=ParkingStorage.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE,storage).result().orElseThrow().getAsJsonObject();
             long elapsed=after.getAsJsonObject("gameClocks").get(dimension).getAsLong()-game;
             helper.assertTrue(after.get("runtime").getAsLong()>running,"真实服务器循环累计实际运行时间");
             helper.assertTrue(elapsed>0 && elapsed<=6*3600,"time 跳转不增加游戏计费时长");
             System.out.println("PASS parking native clocks: uptime and natural ticks ignore time command jumps");
+            }finally{level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack(),"gamerule "+rule+" "+daylight);}
         });
     }
     /** 经过原生服务端玩家物品交互入口，覆盖加载器事件、手和上下半部归一。 */

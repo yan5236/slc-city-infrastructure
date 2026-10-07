@@ -3,6 +3,8 @@ loaderVersion="[4,)"
 license="${mod_license}"
 [[mixins]]
 config="slcatcityfacilities.parking.mixins.json"
+[[mixins]]
+config="slcatcityfacilities.roads.mixins.json"
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"

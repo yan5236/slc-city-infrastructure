@@ -5,7 +5,7 @@ def sourceRoot = rootProject.projectDir
 if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProperty('signalGameTests').isPresent()) {
     def generatedChecks = layout.buildDirectory.dir('generated/legacyGameChecks')
     def generatedData = layout.buildDirectory.dir('generated/legacyGameData')
-    def names = ['ParkingGameTests', 'RecognizerGameTests', 'BarrierGameTests', 'ControlGameTests', 'DoublePoleGameTests', 'ModernConfigGameTests', 'PlacementGameTests', 'SignalGameTests', 'YellowFlashGameTests']
+    def names = ['RoadGameTests', 'ParkingGameTests', 'RecognizerGameTests', 'BarrierGameTests', 'ControlGameTests', 'DoublePoleGameTests', 'ModernConfigGameTests', 'PlacementGameTests', 'SignalGameTests', 'YellowFlashGameTests']
     def generatedFiles = fileTree(generatedChecks).matching { include '**/*.java' }
     def prepare = tasks.register('prepareLegacyGameChecks', Sync) {
         inputs.dir(new File(sourceRoot, 'src/gameTest/java'))
@@ -50,14 +50,24 @@ if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProper
                         .replace('.saveWithFullMetadata(level.registryAccess())', '.saveWithFullMetadata()')
                         .replace('.getUpdateTag(level.registryAccess())', '.getUpdateTag()')
                         .replace(', level.registryAccess())', ')')
+                        .replace(',level.registryAccess())', ')')
+                        .replace(',world.registryAccess())', ')')
+                        .replace('.saveWithFullMetadata(world.registryAccess())', '.saveWithFullMetadata()')
+                        .replace('tooltip.getFirst()', 'tooltip.get(0)')
                         .replace('.getOrThrow()', '.result().orElseThrow()')
                         .replace('.makeMockPlayer(GameType.CREATIVE)', '.makeMockPlayer()')
                         .replace('.useWithoutItem(level,player,upper)', '.use(level,player,InteractionHand.MAIN_HAND,upper)')
                         .replace('.useWithoutItem(level, player, hit)', '.use(level, player, InteractionHand.MAIN_HAND, hit)')
                         .replace('.useWithoutItem(level, player, cabinetHit)', '.use(level, player, InteractionHand.MAIN_HAND, cabinetHit)')
                         .replace('.useWithoutItem(level, player, rodHit)', '.use(level, player, InteractionHand.MAIN_HAND, rodHit)')
+                        .replace('.useWithoutItem(level, player, new BlockHitResult', '.use(level, player, InteractionHand.MAIN_HAND, new BlockHitResult')
                         .replace(', registries)', ')')
                 }
+                // 1.21.1 及以下实体仍以 CompoundTag 保存；保持同一车辆状态往返断言。
+                source = source.replace('var savedVehicle=net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING,helper.getLevel().registryAccess());',
+                        'var savedVehicle=new net.minecraft.nbt.CompoundTag();')
+                    .replace('vehicle.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING,helper.getLevel().registryAccess(),savedVehicle.buildResult()));',
+                        'vehicle.load(savedVehicle);')
                 file.setText(source, 'UTF-8')
             }
             def cookie = target.minecraft != '1.20.1'

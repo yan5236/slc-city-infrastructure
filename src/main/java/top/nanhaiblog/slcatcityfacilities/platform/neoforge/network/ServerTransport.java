@@ -29,6 +29,10 @@ public final class ServerTransport {
     public static void send(ServerPlayer player, ConfigResponse response) {
         PacketDistributor.sendToPlayer(player, response);
     }
+    /** 查询连接已协商的响应通道；主动世界订阅只向支持本协议的玩家推送。 */
+    public static boolean canSend(ServerPlayer player) {
+        return net.neoforged.neoforge.network.registration.NetworkRegistry.hasChannel(player.connection, ConfigResponse.TYPE.id());
+    }
 }
 
 //?}

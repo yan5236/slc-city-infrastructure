@@ -1,0 +1,12 @@
+{
+  "source_commit": "f8d157532fbfaeda587e826d4cd5b21a49186f7c",
+  "source_path": "Sans/Variable/TTF/NotoSansCJKsc-VF.ttf",
+  "source_sha256": "990c807e79c25662a5a9ecf7f971baeb2bf2eab9a559e5ecf15cdfdb8561d21f",
+  "output_sha256": "421ec6d5b894fbea37f67bf231b4b7bd86b40c67cf7447a765c46e5c89af906c",
+  "bytes": 21659488,
+  "weight": 400,
+  "fonttools": "4.66.1",
+  "copyright": [
+    "© 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'."
+  ]
+}

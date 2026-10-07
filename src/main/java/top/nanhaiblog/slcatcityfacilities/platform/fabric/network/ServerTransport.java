@@ -28,6 +28,10 @@ public final class ServerTransport {
         });
         ^///?}
     }
+    /^* 查询玩家声明的响应通道；未安装客户端协议时不建立主动订阅。 ^/
+    public static boolean canSend(ServerPlayer player) {
+        return ServerPlayNetworking.canSend(player, ConfigResponse.TYPE.id());
+    }
     /^* 只发送给请求所属玩家，响应正文和预算由共享逻辑检查。 ^/
     public static void send(ServerPlayer player, ConfigResponse response) {
         //? if >=1.21.1 {

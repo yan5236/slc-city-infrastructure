@@ -72,6 +72,8 @@ Existing worlds keep whatever they had saved; the option is stored per signal he
 
 ## Supported targets
 
+Road markings have their own tools and virtual marker points: paths, arrows, graphics, text, regions and parking layouts follow the road surface without replacing blocks. The complete catalogue, editing rules and measured verification are in [docs/road-markings/IMPLEMENTATION.md](docs/road-markings/IMPLEMENTATION.md).
+
 Every row is built and checked in CI, with the toolchain pinned per target.
 
 | Minecraft | Loaders | Java |
@@ -103,7 +105,7 @@ You need JDK 17, 21 and 25 available, plus Python 3 for the verification scripts
 .\gradlew.bat build --console=plain
 ```
 
-`build` compiles the shared sources for the chosen target and runs the shared timing and catalogue rule checks. To work on a single target, prefix the task with its id:
+`build` compiles the shared sources for the chosen target and runs the shared timing, catalogue, parking and road rule checks. To work on a single target, prefix the task with its id:
 
 ```powershell
 .\gradlew.bat :1.21.11-neoforge:build
@@ -134,7 +136,7 @@ Extra regression runs are opt-in:
 
 The client checks bake the real models, compare pixel lighting, digit and link geometry and GUI behaviour, and save screenshots. `smoke_client` verifies the entrypoints and the atlas, then closes the window it opened. `smoke_server` needs an existing EULA acceptance in the run directory, uses a loopback address, a temporary port and a throwaway `skeleton-smoke` world, and sends `stop` once the server reports ready — it is not meant to manage a live player server. 1.20.x and 1.21.1 use `signalLegacyModelTests`; the newer clients use `signalClientTests`.
 
-The full eight-target build runs 93 Gradle tasks. Results and logs for the current revision are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md).
+Earlier verification is recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md); current road marking results, including eight-target native runs and release checks, are in [docs/road-markings/IMPLEMENTATION.md](docs/road-markings/IMPLEMENTATION.md).
 
 ## Repository layout
 
@@ -168,6 +170,8 @@ The launcher generates the untracked root `gradle.properties` and `.gradle/confi
 ```
 
 `proxy` may be empty for a direct connection. The launcher never changes system environment variables. The Gradle distribution, dependencies, daemon and library caches go to `gradleUserHome`; the JVM temp directory, `user.home`, `APPDATA` and `LOCALAPPDATA` stay inside the project's `.local/`.
+
+The launcher runs Gradle on JDK 21; the per-target compiler and game runtime still use JDK 17, 21 or 25 as listed above. After changing the launcher JVM, use `--no-daemon` for the first build to avoid reusing an old daemon with a different process environment.
 
 In IDEA the Gradle JVM comes from `GRADLE_LOCAL_JAVA_HOME` in `.gradle/config.properties`, and the Gradle user home is the one above. Shared properties belong in `gradle/project.properties` — the root `gradle.properties` is generated, so never edit it, and do not run the legacy upstream batch files.
 

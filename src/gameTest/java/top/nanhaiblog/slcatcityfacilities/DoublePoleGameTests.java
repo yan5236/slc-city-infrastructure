@@ -61,11 +61,15 @@ public final class DoublePoleGameTests {
         return helper.getLevel().getEntitiesOfClass(ItemEntity.class, area).stream()
                 .filter(item -> item.getItem().is(block.asItem())).mapToInt(item -> item.getItem().getCount()).sum();
     }
-    /** 四向验证杆轴居中、先后两种安装次序、各灯射线和配置存档、满位拒绝及独立拆除。 */
+    /** 在独立且清空的场地四向验证双灯安装、射线、存档与拆卸，避免空模板外的旧方块或其他测试玩家干扰原生碰撞。 */
     private static void verify(GameTestHelper helper) {
         var level = helper.getLevel();
         var player = GameTestPlayers.create(helper);
-        BlockPos root = helper.absolutePos(new BlockPos(4, 2, 4));
+        BlockPos root = helper.absolutePos(new BlockPos(4, 2, 4)).offset(128, 32, 128);
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
+            level.getChunk((root.getX() >> 4) + x, (root.getZ() >> 4) + z);
+        for (int x = -2; x <= 2; x++) for (int y = -1; y <= 2; y++) for (int z = -2; z <= 2; z++)
+            level.setBlock(root.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
         var pole = TrafficBlocks.DOUBLE_SIGNAL_POLE.get();
         var vertical = TrafficBlocks.VERTICAL.get();
         AABB area = new AABB(root).inflate(3);

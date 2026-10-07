@@ -14,6 +14,17 @@ import top.nanhaiblog.slcatcityfacilities.network.SignalSettingsPayload;
 public final class SLCatCityFacilitiesClient {
     /** 通过客户端专属事件注册消息处理，专用服务端不引用界面类。 */
     public SLCatCityFacilitiesClient(IEventBus modEventBus) {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                //? if >=26.1 {
+                /*(net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterOpaqueFeatures event) ->
+                *///?} else {
+                (net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterEntities event) ->
+                //?}
+                        top.nanhaiblog.slcatcityfacilities.client.RoadClient.render(event.getLevelRenderState(), event.getPoseStack(),
+                                Minecraft.getInstance().renderBuffers().bufferSource(), event.getLevelRenderState().cameraRenderState.pos));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent event) ->
+                        top.nanhaiblog.slcatcityfacilities.client.RoadClient.extract(event.getRenderState(),event.getRenderState().cameraRenderState.pos));
         modEventBus.addListener(SLCatCityFacilitiesClient::registerPayloads);
         modEventBus.addListener(SLCatCityFacilitiesClient::registerRenderers);
         modEventBus.addListener(SLCatCityFacilitiesClient::registerModelLoaders);

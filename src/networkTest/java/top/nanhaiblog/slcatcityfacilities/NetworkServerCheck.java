@@ -15,8 +15,9 @@ public final class NetworkServerCheck {
     private static boolean commandRegistered, clientReady;
     /** 测试事件入口无需实例。 */
     private NetworkServerCheck() {}
-    /** 等真实客户端连接后建立夹具，允许页面静置七十秒，验证上传结果并重新打开设备。 */
+    /** 按显式测试模式分派道路夹具；默认等真实客户端连接后验证信号上传、续期及重开。 */
     public static void tick(MinecraftServer server) {
+        if(Boolean.getBoolean("roadNetworkTests")){RoadNetworkServer.tick(server);return;}
         ParkingNetworkServer.register(server);
         if (phase == 3) {if(!Boolean.getBoolean("signalNetworkReload"))ParkingNetworkServer.tick(server);return;}
         if (Boolean.getBoolean("signalNetworkReload")) { verifyReload(server); return; }

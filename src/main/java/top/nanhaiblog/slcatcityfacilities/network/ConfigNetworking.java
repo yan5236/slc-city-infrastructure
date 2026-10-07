@@ -122,11 +122,11 @@ public final class ConfigNetworking {
         } else throw new IllegalArgumentException("error.slcatcityfacilities.device_removed");
         return data;
     }
-    /** 校验会话后分派请求；续期仅刷新有效上下文且不占缓存，业务重试返回缓存，失败不提交半份配置。 */
+    /** 道路世界点选先验工具并取得会话，其他请求验证既有令牌；统一预算、去重与错误响应，失败不提交半份配置。 */
     public static ConfigResponse apply(ServerPlayer player, ConfigRequest request) {
         ConfigSessions.Session session = null;
         try {
-            session = ConfigSessions.get(player).require(player, request.session());
+            session = request.action().equals("roadPick") ? RoadNetworking.pickSession(player) : ConfigSessions.get(player).require(player, request.session());
             if (request.action().equals("keepAlive")) return response(session, request.request(), "ok", new JsonObject());
             if (session.results.containsKey(request.request())) return session.results.get(request.request());
             if (session.recent.containsKey(request.request())) return session.recent.get(request.request());
@@ -134,7 +134,8 @@ public final class ConfigNetworking {
             if (request.action().equals("mutate") && session.mutationRequest != null) throw new IllegalArgumentException("error.slcatcityfacilities.catalog_busy");
             JsonObject data = JsonParser.parseString(request.data()).getAsJsonObject();
             JsonObject result = execute(player, session, request.action(), data);
-            ConfigResponse response = response(session, request.request(), "ok", result);
+            ConfigResponse response = response(session, request.request(), request.action().equals("roadPick")
+                    ? (session.road.candidates.isEmpty() && !(session.road.tool.equals("editor")&&session.road.path.size()==2) ? "roadDraft" : "open") : "ok", result);
             cache(session, request.request(), response, request.action().equals("parking") && data.has("op") && data.get("op").getAsString().equals("page") ? "page" : request.action()); return response;
         } catch (RuntimeException invalid) {
             JsonObject error = new JsonObject();
@@ -147,7 +148,7 @@ public final class ConfigNetworking {
     }
     /** 写操作结果保留到会话结束，读操作只保留最近四项，防止重试重新创建组。 */
     private static void cache(ConfigSessions.Session session, UUID id, ConfigResponse response, String action) {
-        if (Set.of("mutate", "commit", "signal", "begin", "parking").contains(action)) session.results.put(id, response);
+        if (Set.of("mutate", "commit", "signal", "begin", "parking", "road", "roadPick").contains(action)) session.results.put(id, response);
         else {
             session.recent.put(id, response);
             while (session.recent.size() > 4) session.recent.remove(session.recent.keySet().iterator().next());
@@ -160,6 +161,7 @@ public final class ConfigNetworking {
     }
     /** 模型会话仅接受外观、刷新及退出；其余设备继续处理分块与目录动作。 */
     private static JsonObject execute(ServerPlayer player, ConfigSessions.Session s, String action, JsonObject data) {
+        if(s.mode.equals("road"))return RoadNetworking.execute(player,s,action,data);
         if(s.mode.equals("parking")||s.mode.equals("plate"))return ParkingNetworking.execute(player,s,action,data);
         if (player.level().getBlockEntity(s.pos) instanceof top.nanhaiblog.slcatcityfacilities.model.ModelVariantTarget target) {
             if (action.equals("refresh") || action.equals("abort")) return device(player, s);

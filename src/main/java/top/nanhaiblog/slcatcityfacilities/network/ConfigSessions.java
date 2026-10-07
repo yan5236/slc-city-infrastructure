@@ -27,6 +27,7 @@ public final class ConfigSessions extends SavedData {
         public String mode="device";
         public net.minecraft.world.InteractionHand hand=net.minecraft.world.InteractionHand.MAIN_HAND;
         public UUID target;
+        public top.nanhaiblog.slcatcityfacilities.roadmarking.RoadDraft road;
         public long touched;
         public long catalogRevision = -1;
         public PlanTransfer upload;
@@ -36,6 +37,7 @@ public final class ConfigSessions extends SavedData {
         /** 暂存对象与重试缓存共同计入预算，不把消息缓存藏在预算之外。 */
         public long charge() {
             return (upload == null ? 0 : upload.charge()) + (download == null ? 0 : download.length * 8L)
+                    + (road == null ? 0 : road.path.size() * 32L + road.expected.size() * 96L + road.candidates.size() * 128L)
                     + java.util.stream.Stream.concat(results.values().stream(), recent.values().stream())
                     .mapToLong(r -> 256L + r.data().length() * 2L).sum();
         }
@@ -63,6 +65,11 @@ public final class ConfigSessions extends SavedData {
         cleanup(player); Session session = new Session(player, pos, identity, now(player));
         players.put(player.getUUID(), session); return session;
     }
+    /** 返回仍有效的道路草稿；工具切换或超时会先清理，不复用设备令牌。 */
+    public Session road(ServerPlayer player) {
+        cleanup(player); var session = players.get(player.getUUID());
+        return session != null && session.mode.equals("road") ? session : null;
+    }
     /** 每次请求复核设备、距离、维度和权限，失效即回收。 */
     public Session require(ServerPlayer player, UUID token) {
         cleanup(player); Session session = players.get(player.getUUID());
@@ -77,6 +84,7 @@ public final class ConfigSessions extends SavedData {
     }
     /** 每秒回收失效会话；仅信号配置会话订阅目录变化，模型会话不创建或读取信号目录。 */
     public static void tick(net.minecraft.server.MinecraftServer server) {
+        top.nanhaiblog.slcatcityfacilities.roadmarking.RoadStorage.tick(server);
         if (server.getTickCount() % 20 != 0) return;
         var sessions = TYPE.get(server.overworld().getDataStorage());
         if (sessions == null) return;
@@ -112,6 +120,7 @@ public final class ConfigSessions extends SavedData {
     }
     /** 校验上下文而不强制加载目标区块；通用模型设备必须继续持有模型工具。 */
     private static boolean valid(ServerPlayer player, Session s) {
+        if(s.mode.equals("road"))return RoadNetworking.valid(player,s);
         if(s.mode.equals("plate"))return player.level().dimension().identifier().toString().equals(s.dimension) && ParkingNetworking.validPlate(player,s);
         if (!player.level().dimension().identifier().toString().equals(s.dimension)
                 || !ControlAccess.allowed(player, s.pos, true)) return false;

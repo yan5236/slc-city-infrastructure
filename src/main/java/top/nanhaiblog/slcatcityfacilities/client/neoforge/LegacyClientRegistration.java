@@ -19,6 +19,12 @@ import top.nanhaiblog.slcatcityfacilities.registry.TrafficEntities;
 public final class LegacyClientRegistration {
     // 事件均为静态回调，不创建客户端管理对象。
     private LegacyClientRegistration() {}
+    // 旧世界事件立即提取并绘制道路几何，不为每个虚拟点创建实体。
+    @SubscribeEvent public static void road(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
+        if(event.getStage()==net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES)
+            top.nanhaiblog.slcatcityfacilities.client.RoadClient.renderLegacy(event.getPoseStack(),
+                    net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource(),event.getCamera().getPosition());
+    }
     // 在资源重载时注册专用数字着色器，原生负责关闭旧实例。
     @SubscribeEvent public static void shaders(RegisterShadersEvent event) throws java.io.IOException {
         event.registerShader(new ShaderInstance(event.getResourceProvider(), top.nanhaiblog.slcatcityfacilities.compat.Ids.of("slcatcityfacilities", "signal_digit"), DefaultVertexFormat.NEW_ENTITY), SignalDigitRenderType::shader);

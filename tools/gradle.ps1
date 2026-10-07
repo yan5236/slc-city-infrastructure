@@ -23,7 +23,8 @@ foreach ($taskJdk in @($taskJava17, $taskJava21, $taskJava25)) {
     if (-not (Test-Path (Join-Path $taskJdk 'bin/javac.exe'))) { throw "JDK 不完整：$taskJdk" }
 }
 $env:GRADLE_USER_HOME = $taskCache
-$env:JAVA_HOME = $taskJava25
+# Gradle 启动链固定用已验证的 JDK 21；JDK 25 保留为 26.1 工具链，避免本机 25 启动链误判 ZIP 为只读。
+$env:JAVA_HOME = $taskJava21
 $env:TEMP = $taskTemp
 $env:TMP = $taskTemp
 $env:APPDATA = Join-Path $taskHome 'AppData/Roaming'
@@ -43,7 +44,7 @@ if ($taskConfig.proxy) {
 $taskProperties = Get-Content (Join-Path $taskRoot 'gradle/project.properties') -Encoding UTF8 | Where-Object { $_ -notmatch '^org.gradle.jvmargs=' }
 $taskPathProperties = @(
     "org.gradle.jvmargs=$($taskJvmArgs -join ' ')",
-    "org.gradle.java.home=$taskJava25",
+    "org.gradle.java.home=$taskJava21",
     "systemProp.user.home=$taskHome",
     "systemProp.java.io.tmpdir=$taskTemp",
     'org.gradle.java.installations.auto-detect=false',
@@ -51,11 +52,11 @@ $taskPathProperties = @(
 )
 [IO.File]::WriteAllText((Join-Path $taskRoot 'gradle.properties'), (($taskProperties -join "`n") + "`n" + ($taskPathProperties -join "`n").Replace('\', '/') + "`n"), [Text.UTF8Encoding]::new($false))
 New-Item -ItemType Directory -Force (Join-Path $taskRoot '.gradle') | Out-Null
-[IO.File]::WriteAllText((Join-Path $taskRoot '.gradle/config.properties'), ('java.home=' + $taskJava25.Replace('\', '/') + "`n"), [Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText((Join-Path $taskRoot '.gradle/config.properties'), ('java.home=' + $taskJava21.Replace('\', '/') + "`n"), [Text.UTF8Encoding]::new($false))
 $taskWrapperArgs += @('-classpath', (Join-Path $taskRoot 'gradle/wrapper/gradle-wrapper.jar'), 'org.gradle.wrapper.GradleWrapperMain')
 $taskWrapperArgs += @('-g', $taskCache, "-Dorg.gradle.jvmargs=$($taskJvmArgs -join ' ')", '-Dorg.gradle.java.installations.auto-detect=false', '-Dorg.gradle.java.installations.auto-download=false', "-Dorg.gradle.java.installations.paths=$taskJava17,$taskJava21,$taskJava25")
 Push-Location $taskRoot
 try {
-    & (Join-Path $taskJava25 'bin/java.exe') @taskWrapperArgs @args
+    & (Join-Path $taskJava21 'bin/java.exe') @taskWrapperArgs @args
     exit $LASTEXITCODE
 } finally { Pop-Location }

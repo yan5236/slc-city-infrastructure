@@ -29,8 +29,10 @@ public final class EditorSession {
     private final Map<UUID, Consumer<JsonObject>> pending = new HashMap<>();
     /** 初始化服务端快照，令牌只用于本次设备会话。 */
     public EditorSession(UUID token, JsonObject data) { this.token = token; device = data; pos = BlockPos.of(data.get("pos").getAsLong()); }
-    /** 收到响应时只交给当前配置页面持有的相同会话，丢弃过期结果。 */
+    /** 道路世界输入先接收结果与快照；普通编辑响应只交给当前页面的相同会话，丢弃过期回调。 */
     public static void receive(ConfigResponse response) {
+        RoadInput.receive(response);
+        if (RoadClient.receive(response)) return;
         var minecraft = Minecraft.getInstance();
         if (response.action().equals("open")) {
             var session = new EditorSession(response.session(), JsonParser.parseString(response.data()).getAsJsonObject());
@@ -67,6 +69,7 @@ public final class EditorSession {
     /** 根据设备种类打开信号或通用模型页面，长方案逐块读取且核对摘要。 */
     public void load() {
         switch(device.get("kind").getAsString()) {
+            case "road" -> {RoadClient.draft(token,device);Minecraft.getInstance().setScreen(new RoadScreen(this));return;}
             case "recognizer" -> {Minecraft.getInstance().setScreen(new RecognizerScreen(this));return;}
             case "parking" -> {Minecraft.getInstance().setScreen(new ParkingServerScreen(this));return;}
             case "plate" -> {Minecraft.getInstance().setScreen(new PlateScreen(this));return;}

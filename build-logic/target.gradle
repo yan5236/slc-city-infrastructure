@@ -25,6 +25,8 @@ tasks.named('processResources', ProcessResources) {
     inputs.property('signalGameTests', providers.gradleProperty('signalGameTests').isPresent())
     filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) { expand(metadata) }
     if (target.id == '26.1-fabric') filesMatching('slcatcityfacilities.accesswidener') { filter { line -> line.replace('v2 named', 'v2 official') } }
+    // 1.21.1 才缺少原生 FreeType face 同步；旧 STB 与已修复的新版本不加载此兼容补丁。
+    if (target.minecraft != '1.21.1') filesMatching('slcatcityfacilities.roads.mixins.json') { filter { line -> line.replace('"RoadTrueTypeMixin", ', '') } }
 }
 tasks.withType(Jar).configureEach {
     from(rootProject.file('licenses')) { into 'META-INF/licenses' }
@@ -64,7 +66,8 @@ tasks.register('verifyControlRules', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
     mainClass = 'top.nanhaiblog.slcatcityfacilities.TimingChecks'
 }
-tasks.named('test') { exclude '**/*Checks.class' }
+// 业务断言由下方 JavaExec 执行；辅助类和其内部类不交给 JUnit 扫描，仍保留未来真实测试的失败检查。
+tasks.named('test') { exclude '**/*Checks*.class', '**/RoadGeometryExport.class' }
 tasks.named('check') { dependsOn 'verifyControlRules' }
 // 停车计费使用确定时钟检查真实金额与持久化，不依赖外部经济服务。
 tasks.register('verifyParkingRules', JavaExec) {
@@ -73,6 +76,21 @@ tasks.register('verifyParkingRules', JavaExec) {
     mainClass = 'top.nanhaiblog.slcatcityfacilities.ParkingBillingChecks'
 }
 tasks.named('check') { dependsOn 'verifyParkingRules' }
+
+// 道路几何、拓扑和存档检查复用现有 JavaExec 检查入口，不安装新测试框架。
+tasks.register('verifyRoadMarkingRules', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
+    mainClass = 'top.nanhaiblog.slcatcityfacilities.RoadMarkingChecks'
+    if(providers.gradleProperty('roadExport').isPresent()) args(new File(rootProject.projectDir,'.local/road-geometries.json').absolutePath)
+}
+tasks.named('check') { dependsOn 'verifyRoadMarkingRules' }
+// 固定规模场景显式运行，不把较重的性能记录强加给每次局部 check。
+tasks.register('verifyRoadMarkingScale', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
+    mainClass = 'top.nanhaiblog.slcatcityfacilities.RoadScaleChecks'
+}
 
 
 

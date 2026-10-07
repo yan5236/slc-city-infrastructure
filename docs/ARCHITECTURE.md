@@ -58,3 +58,17 @@ CI 从同一目标清单生成独立工作目录中的构建任务，安装三�
 停车收费复用原档案和道闸：`ParkingRate` 是纯整数费率，`ParkingBill` 保存入场快照及付款，`ParkingPayments` 处理真实手栈、账户和取款，`ParkingCurrencies` 为公开同步经济接入。`ParkingClockMixin` 围绕服务器原生循环采样，暂停分支仍更新单调时钟基线；运行时长及各维度自然游戏时长保存于 `ParkingStorage`。设备认领 `owner` 与玩家所有权 `proprietor` 分开。配置仍使用既有会话/修订协议，收费页面独立于原名单与日志页。
 
 读卡器复用双格 `RecognizerBlock`/`RecognizerEntity` 的模型、选区、端点与同步设施，通过实际注册方块区分手动刷卡与自动车牌识别；该类型不能由客户端或存档字段改写。`ParkingCards` 单独维护档案内卡号与入场时间，`CardAccess` 和 `ParkingCardItem` 处理服务端原生物品操作。`GateTraffic` 统一开闸和防夹，刷卡设备不会提交自动识别候选；`ParkingLinks` 拒绝两种通行设备混接。卡片管理复用既有请求缓存、会话、分页和修订校验，不新增网络载荷。
+
+## 道路标线
+
+`roadmarking` 保存维度内虚拟点、曲线和图形，点不注册方块或碰撞实体。`RoadPicking` 提供客户端显示和双端命中共用的一米选取盒。`RoadInputMixin` 在原生鼠标交互前消费标记点选/拆除，并阻止按住拆除后继续挖路面；`RoadInput` 只发送意图，`RoadNetworking` 复用配置会话、预算与去重完成服务端校验和事务。线段逐点对立即保存；箭头、区域保留独立草稿。`RoadClient` 缓存世界快照和网格，候选高亮不修改服务器对象。实际范围与验证见 [道路实施记录](road-markings/IMPLEMENTATION.md)。
+
+道路点区分精确曲线参考坐标、原生支撑身份、实际顶面与手动高度偏移；`RoadSupportMixin` 在真正的服务端支撑替换后通过方块索引更新关联定义，不扫描地形或安装 ticker。`RoadPaths` 的起笔链身份区分同一路径与独立分支，段仍各自可拆。
+
+`RoadGround.follow` 为单个网格构建临时半格高度图，沿真实暴露碰撞顶面追踪阶梯和平台；立面须有实体连续覆盖，悬空顶部半砖不能跳到低层道路。读取过的区块成为网格依赖，卸载/补路会局部重建。多个道路层无法唯一确定时留空，不向下无限投射；端点均未加载时，搜索预算最多 32 层，但只接受原曲线所指高度附近半格内的唯一表面，不能因桥面缺失而接受远处的桥下道路。
+
+世界订阅保存对象定义而非大三角网格。`RoadWatch` 保留未变对象的信封/覆盖索引，只更新修订变化者；区域一次三角化，遮盖取同一真实道路层的精确差集。平滑轮廓和点序用 `RoadWireCodec` 的有界 Base64 双精度字段，保留 UUID、表面和微调，UI 再恢复本地数组。预览与提交使用同一规格和几何，字体仅捕获原生字形 UV/材质。
+
+`RoadTrueTypeMixin` 仅在 1.21.1 加载，串行化同一原生 TrueType provider 的字形加载，修复引用共享字体时后台预热并行调用 FreeType 的崩溃；其他版本不包含该入口。使用现有 MixinExtras [WrapMethod](https://github.com/LlamaLad7/MixinExtras/wiki/WrapMethod) 同步封装，不添加字体引擎或新依赖。
+
+`RoadText` 只保存内容、米制布局和字体选择，服务端不加载字体。客户端 `RoadFontCapture` 捕获当前原生字体图集的字形 UV，`RoadTextMesh` 细分到实际表面，现代绘制只消费提取帧。字体制作工具仅位于忽略的本地目录，产物使用原生字体资源和独立 OFL 许可；资源重载释放旧图集缓存。

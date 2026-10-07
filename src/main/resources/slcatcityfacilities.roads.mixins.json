@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "top.nanhaiblog.slcatcityfacilities.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": ["RoadSupportMixin"],
+  "client": ["RoadTrueTypeMixin", "RoadSurfaceMixin", "RoadInputMixin", "RoadResourceMixin"],
+  "injectors": {"defaultRequire": 1}
+}

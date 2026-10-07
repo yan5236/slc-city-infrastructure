@@ -1,0 +1,6 @@
+Copyright © 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+
+SLCat Road Sans SC Regular is a modified static TrueType instance of Noto Sans CJK SC,
+generated at wght=400 with FontTools 4.66.1. The font family and PostScript names
+have been changed to SLCat Road Sans SC. This derivative remains licensed under
+the SIL Open Font License, Version 1.1; see Noto-Sans-CJK-OFL.txt.

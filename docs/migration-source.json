@@ -419,11 +419,11 @@
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
-      "sha256": "e262a70e1254a8963a57f39b7cc398543d796f3a32b10960907297c68845c45b"
+      "sha256": "0c10dd4f75cb1a59e3959c6c25514a86b474761b462dc37d87cb23ff281a634e"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
-      "sha256": "e4c5269efb80cbb5f474473bbb5129287587e8c76974da4b7b71757039eff44c"
+      "sha256": "315ec963016525d0912bc14fc77cff1e49a4ef42056cec2dee9d2f5331c6a1ab"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/models/block/arm_segment.json",
@@ -22283,6 +22283,22 @@
       {
         "path": "src/main/resources/assets/slcatcityfacilities/models/item/plate_configurator.json",
         "sha256": "4e01d7b0e3ebe830c8defb41f76f7a36a1f6094a000a76ee82b63e08169ccbf3"
+      }
+    ]
+  },
+  "road_marking_update": {
+    "date": "2026-10-07",
+    "reason": "Added road tool and editor translations; preserve earlier migration and localization hashes. Road assets have a separate release audit.",
+    "updated": [
+      {
+        "path": "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
+        "previous_sha256": "e262a70e1254a8963a57f39b7cc398543d796f3a32b10960907297c68845c45b",
+        "sha256": "0c10dd4f75cb1a59e3959c6c25514a86b474761b462dc37d87cb23ff281a634e"
+      },
+      {
+        "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
+        "previous_sha256": "e4c5269efb80cbb5f474473bbb5129287587e8c76974da4b7b71757039eff44c",
+        "sha256": "315ec963016525d0912bc14fc77cff1e49a4ef42056cec2dee9d2f5331c6a1ab"
       }
     ]
   }

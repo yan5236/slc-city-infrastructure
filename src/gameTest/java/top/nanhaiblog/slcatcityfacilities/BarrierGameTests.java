@@ -55,7 +55,7 @@ public final class BarrierGameTests {
         var forced = new java.util.HashSet<Long>();
         for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
             int cx = (root.getX() >> 4) + x, cz = (root.getZ() >> 4) + z;
-            if (level.setChunkForced(cx, cz, true)) forced.add(net.minecraft.world.level.ChunkPos.asLong(cx, cz));
+            if (level.setChunkForced(cx, cz, true)) forced.add(((long)cx & 0xffffffffL) | ((long)cz << 32));
             level.getChunk(cx, cz);
         }
         try {
@@ -90,7 +90,7 @@ public final class BarrierGameTests {
                             level.setBlock(savedPos,level.getBlockState(savedPos).setValue(BarrierRodBlock.BRACED,true),Block.UPDATE_CLIENTS);
                         }
                         level.setBlock(root.above(),level.getBlockState(root.above()).setValue(BarrierRodBlock.BRACED,true),Block.UPDATE_CLIENTS);
-                        TrafficBlocks.BARRIER_PART.get().tick(level.getBlockState(root.above()),level,root.above(),level.random);
+                        TrafficBlocks.BARRIER_PART.get().tick(level.getBlockState(root.above()),level,root.above(),level.getRandom());
                         supports(helper,root,facing,length,0);
                     }
                     if (joint > 0) {
@@ -119,7 +119,7 @@ public final class BarrierGameTests {
                     level.setBlock(detached, TrafficBlocks.BARRIER_ROD.get().defaultBlockState().setValue(FacilityBlock.FACING, facing), Block.UPDATE_ALL);
                     interact(level, root, player);
                     helper.assertTrue(entity.assembly().length == length && entity.assembly().joint == joint, "长度及关节由实际杆链决定");
-                    for (int i = 0; i < 20; i++) gate.tick(level.getBlockState(root), level, root, level.random);
+                    for (int i = 0; i < 20; i++) gate.tick(level.getBlockState(root), level, root, level.getRandom());
                     helper.assertTrue(level.getBlockState(root).getValue(BarrierBlock.STEP) == 20, "可变长度杆升到半程");
                     var saved = entity.saveWithFullMetadata(level.registryAccess());
                     var loaded = (BarrierEntity)net.minecraft.world.level.block.entity.BlockEntity.loadStatic(root, level.getBlockState(root), saved, level.registryAccess());
@@ -128,9 +128,9 @@ public final class BarrierGameTests {
                     entity = loaded;
                     frontMount(helper,entity);
                     interact(level, root, player);
-                    gate.tick(level.getBlockState(root), level, root, level.random);
+                    gate.tick(level.getBlockState(root), level, root, level.getRandom());
                     helper.assertTrue(level.getBlockState(root).getValue(BarrierBlock.STEP) == 19, "途中反向不跳姿态");
-                    for (int i = 0; i < 19; i++) gate.tick(level.getBlockState(root), level, root, level.random);
+                    for (int i = 0; i < 19; i++) gate.tick(level.getBlockState(root), level, root, level.getRandom());
                     helper.assertTrue(entity.assembly().length == 0, "完全降下后释放杆件");
                     helper.assertTrue(level.getBlockState(root.above()).getValue(BarrierPartBlock.CONNECTED), "降下后恢复静态连接段且无插值错位");
                     for (int i = 1; i <= length; i++) helper.assertTrue(level.getBlockState(root.above().relative(facing.getClockWise(), i))
@@ -144,7 +144,7 @@ public final class BarrierGameTests {
                     player.setGameMode(GameType.SURVIVAL);
                     // 第二次启动后拆主机，逐格检查孤立占位归还，不能凭空消失或重复生成杆件。
                     interact(level, root, player);
-                    for (int i = 0; i < 40; i++) gate.tick(level.getBlockState(root), level, root, level.random);
+                    for (int i = 0; i < 40; i++) gate.tick(level.getBlockState(root), level, root, level.getRandom());
                     helper.assertTrue(level.getBlockState(root).getValue(BarrierBlock.STEP) == 40, "长杆和折杆都能完整升起");
                     rejectOtherSide(helper,player,root,facing);
                     var parts = new java.util.HashSet<BlockPos>();
@@ -153,7 +153,7 @@ public final class BarrierGameTests {
                     for (int i = 1; i <= length; i++) parts.add(root.above().relative(facing.getClockWise(), i));
                     level.destroyBlock(root, false);
                     for (var pos : parts) if (level.getBlockState(pos).is(TrafficBlocks.BARRIER_PART.get()))
-                        TrafficBlocks.BARRIER_PART.get().tick(level.getBlockState(pos), level, pos, level.random);
+                        TrafficBlocks.BARRIER_PART.get().tick(level.getBlockState(pos), level, pos, level.getRandom());
                     for (int i = 1; i <= length; i++) {
                         var pos = root.above().relative(facing.getClockWise(), i);
                         helper.assertTrue(level.getBlockState(pos).is(i == joint ? TrafficBlocks.BARRIER_HINGE.get() : TrafficBlocks.BARRIER_ROD.get()), "拆主机后归还所有杆件");
@@ -180,19 +180,19 @@ public final class BarrierGameTests {
             interact(level, root, player);
             helper.assertTrue(((BarrierEntity)level.getBlockEntity(root)).assembly().length == 2, "拆掉中间杆后只驱动仍连接的近端两格");
             interact(level, root, player);
-            gate.tick(level.getBlockState(root), level, root, level.random);
+            gate.tick(level.getBlockState(root), level, root, level.getRandom());
             helper.assertTrue(level.getBlockState(root.above().east(2)).is(TrafficBlocks.BARRIER_ROD.get()), "首个运动刻前取消也归还可编辑方块");
             level.setBlock(gap, TrafficBlocks.BARRIER_ROD.get().defaultBlockState(), Block.UPDATE_ALL);
             var obstacle = root.above(3).east(2);
             level.setBlock(obstacle, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
             interact(level, root, player);
-            for (int i = 0; i < 40; i++) gate.tick(level.getBlockState(root), level, root, level.random);
+            for (int i = 0; i < 40; i++) gate.tick(level.getBlockState(root), level, root, level.getRandom());
             helper.assertTrue(level.getBlockState(root).getValue(BarrierBlock.STEP) < 40 && level.getBlockState(obstacle).is(Blocks.STONE), "抬升被建筑阻挡时暂停且不覆盖建筑");
             level.removeBlock(obstacle, false);
-            for (int i = 0; i < 40; i++) gate.tick(level.getBlockState(root), level, root, level.random);
+            for (int i = 0; i < 40; i++) gate.tick(level.getBlockState(root), level, root, level.getRandom());
             helper.assertTrue(level.getBlockState(root).getValue(BarrierBlock.STEP) == 40, "移除障碍后长折臂继续升起");
             interact(level, root, player);
-            for (int i = 0; i < 40; i++) gate.tick(level.getBlockState(root), level, root, level.random);
+            for (int i = 0; i < 40; i++) gate.tick(level.getBlockState(root), level, root, level.getRandom());
             interact(level, root, player);
             helper.runAfterDelay(50, () -> {
                 try {
@@ -202,7 +202,7 @@ public final class BarrierGameTests {
                     helper.succeed();
                 } finally {
                     level.removeBlock(root, false);
-                    for (long chunk : forced) { var pos = new net.minecraft.world.level.ChunkPos(chunk); level.setChunkForced(pos.x, pos.z, false); }
+                    for (long chunk : forced) level.setChunkForced((int)chunk, (int)(chunk >> 32), false);
                 }
             });
         } finally { level.getServer().getPlayerList().remove(player); }
@@ -237,7 +237,7 @@ public final class BarrierGameTests {
         ((BlockItem)stack.getItem()).useOn(new UseOnContext(level,player,InteractionHand.MAIN_HAND,stack,inside));
         helper.assertTrue(level.isEmptyBlock(root.above()) && stack.getCount()==2,"恢复前的机箱内部也不能误放整节杆");
         helper.assertTrue(level.getBlockTicks().hasScheduledTick(root,rootStateBlock(gate)),"短杆破坏后已安排原生恢复刻");
-        rootStateBlock(gate).tick(level.getBlockState(root),level,root,level.random);
+        rootStateBlock(gate).tick(level.getBlockState(root),level,root,level.getRandom());
         helper.assertTrue(BarrierPartBlock.owner(level,root.above())==gate && gate.displayAssembly().bones.isEmpty(),"自动格归属恢复，空机箱不残留杆");
         player.setGameMode(GameType.SURVIVAL);
         place(helper,player,TrafficBlocks.BARRIER_ROD.get(),root.above(),arm);
@@ -287,16 +287,16 @@ public final class BarrierGameTests {
             helper.assertTrue(entity.getZ() > root.getZ(), "第七格静态杆真实阻挡实体");
             entity.setPos(root.getX()+6.5, root.getY(), root.getZ()+2);
             interact(level, root, player);
-            for (int i = 0; i < 40; i++) gate.tick(level.getBlockState(root), level, root, level.random);
+            for (int i = 0; i < 40; i++) gate.tick(level.getBlockState(root), level, root, level.getRandom());
             entity.move(MoverType.SELF, new Vec3(0,0,-3));
             helper.assertTrue(entity.getZ() < root.getZ()-.9, "长杆升起后车辆位置可通过");
             entity.setPos(root.getX()+6.5, root.getY(), root.getZ()+.15);
             interact(level, root, player);
-            for (int i = 0; i < 40 && !level.getBlockState(root).getValue(BarrierBlock.OPEN); i++) gate.tick(level.getBlockState(root), level, root, level.random);
+            for (int i = 0; i < 40 && !level.getBlockState(root).getValue(BarrierBlock.OPEN); i++) gate.tick(level.getBlockState(root), level, root, level.getRandom());
             helper.assertTrue(level.getBlockState(root).getValue(BarrierBlock.OPEN), "下降到实体时自动反向: " + level.getBlockState(root) + " entity=" + entity.getBoundingBox());
             entity.discard();
             level.setBlock(root, level.getBlockState(root).setValue(BarrierBlock.OPEN, false), Block.UPDATE_CLIENTS);
-            for (int i = 0; i < 40; i++) gate.tick(level.getBlockState(root), level, root, level.random);
+            for (int i = 0; i < 40; i++) gate.tick(level.getBlockState(root), level, root, level.getRandom());
         } finally { entity.discard(); }
     }
 }

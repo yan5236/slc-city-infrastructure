@@ -11,8 +11,9 @@ public final class NetworkClientCheck {
     private static long editorOpened;
     /** 客户端事件入口无需实例。 */
     private NetworkClientCheck() {}
-    /** 真实配置页静置七十秒后验证上传、完整下载摘要及设备状态，覆盖无操作续期。 */
+    /** 显式道路模式检查世界订阅；默认真实配置页静置七十秒后验证上传、下载与续期。 */
     public static void tick() {
+        if(Boolean.getBoolean("roadNetworkTests")){RoadNetworkClient.tick();return;}
         if(Boolean.getBoolean("parkingNetworkObserver")){ParkingNetworkObserver.tick();return;}
         var minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.player == null) return;

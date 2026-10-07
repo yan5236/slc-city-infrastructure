@@ -71,8 +71,8 @@ def result(path):
     return path.read_text(encoding="utf-8").strip() if path.exists() else ""
 
 
-def verify(target, timeout, reload_only=False, damaged=False, observer_enabled=False):
-    """使用已授权 EULA 的本机专用服务端，验证真实 TCP 连接与生产配置协议。"""
+def verify(target, timeout, reload_only=False, damaged=False, observer_enabled=False, roads=False):
+    """使用已授权 EULA 的本机专服验证生产 TCP；roads 使用独立新世界并在同轮重启验证存档。"""
     target_root = ROOT / "versions" / target
     eula = target_root / "run/server/eula.txt"
     if not eula.exists() or "eula=true" not in eula.read_text(encoding="utf-8-sig").splitlines():
@@ -90,21 +90,26 @@ def verify(target, timeout, reload_only=False, damaged=False, observer_enabled=F
     (server_dir / "eula.txt").write_text("eula=true\n", encoding="utf-8")
     (server_dir / "server.properties").write_text(
         f"server-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\nspawn-protection=0\n"
-        "level-name=network-check\nview-distance=2\nsimulation-distance=2\nmax-players=2\n"
-        "generate-structures=false\nmax-tick-time=120000\n", encoding="utf-8")
+        f"level-name={'road-check-' + str(time.time_ns()) if roads else 'network-check'}\nview-distance={8 if roads else 2}\nsimulation-distance=2\nmax-players=2\n"
+        "generate-structures=false\nmax-tick-time=120000\n" + ("level-type=minecraft:flat\n" if roads else ""), encoding="utf-8")
     # 专用测试目录跳过首次无障碍引导，让官方 Quick Play 入口继续建立连接。
-    (client_dir / "options.txt").write_text("onboardAccessibility:false\n", encoding="utf-8")
+    (client_dir / "options.txt").write_text("onboardAccessibility:false\n" + ("tutorialStep:none\nguiScale:2\n" if roads else ""), encoding="utf-8")
     log_root = ROOT / ".local"
     server_log = log_root / f"network-{target}-server.log"
     client_log = log_root / f"network-{target}-client.log"
     config = prepare(target, port)
+    if roads:
+        for side in ["server", "client"]:
+            config[side]["command"].insert(1, "-DroadNetworkTests=true")
     observer_dir = target_root / "build/network-observer"
     observer_result = observer_dir / "observer-network-result.txt"
     if observer_enabled:
         config["server"]["command"].insert(1, "-DparkingNetworkObserverRequired=true")
+        if roads:
+            config["client"]["command"].insert(1, "-DroadRaceRequired=true")
         observer_dir.mkdir(parents=True, exist_ok=True)
         observer_result.unlink(missing_ok=True)
-        (observer_dir / "options.txt").write_text("onboardAccessibility:false\n", encoding="utf-8")
+        (observer_dir / "options.txt").write_text("onboardAccessibility:false\n" + ("tutorialStep:none\nguiScale:2\n" if roads else ""), encoding="utf-8")
         config["observer"] = copy.deepcopy(config["client"])
         config["observer"]["directory"] = str(observer_dir)
         config["observer"]["command"].insert(1, "-DparkingNetworkObserver=true")
@@ -167,7 +172,8 @@ def verify(target, timeout, reload_only=False, damaged=False, observer_enabled=F
                             close(server)
                             if server.returncode != 0:
                                 raise RuntimeError(f"重载服务器未正常退出：{server_log}")
-                            print(f"PASS {target}: real TCP upload/download, 384 stages, parking round trips, disk reload, clean shutdown, observer={observer_enabled}", flush=True)
+                            scope = "road subscription and meshes, disk reload; screenshot awaiting review" if roads else f"384 stages, parking round trips, disk reload, observer={observer_enabled}"
+                            print(f"PASS {target}: real TCP, {scope}, clean shutdown", flush=True)
                             return
                         if server.poll() is not None:
                             raise RuntimeError(f"重载服务器提前退出：{server_log}")
@@ -199,6 +205,53 @@ def verify_damaged(target, timeout):
         catalog.write_bytes(original)
 
 
+def verify_damaged_roads(target, timeout):
+    """只损坏已完成道路隔离世界的存档，验证原生读取拒绝且保存不覆盖，再恢复原字节。"""
+    server_dir = ROOT / "versions" / target / "build/network-server"
+    properties_file = server_dir / "server.properties"
+    properties = properties_file.read_text(encoding="utf-8")
+    world_name = re.search(r"(?m)^level-name=(.+)$", properties).group(1).strip()
+    folder = (server_dir / world_name).resolve()
+    if not folder.is_relative_to(server_dir.resolve()) or not world_name.startswith("road-check-"):
+        raise ValueError("Expected this tool's isolated road world")
+    data = "dimensions/minecraft/overworld/data/minecraft" if target.startswith("26.1-") else "data"
+    archive = folder / data / "slcatcityfacilities_road_markings.dat"
+    original = archive.read_bytes()
+    damaged = b"road-network-corruption-check"
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0)); port = listener.getsockname()[1]
+    config = prepare(target, port)
+    config["server"]["command"].insert(1, "-DroadNetworkTests=true")
+    config["server"]["command"].insert(1, "-DroadArchiveDamagedTest=true")
+    result_file = server_dir / "server-network-result.txt"
+    result_file.unlink(missing_ok=True)
+    process = None
+    try:
+        properties_file.write_text(re.sub(r"(?m)^server-port=.*$", f"server-port={port}", properties), encoding="utf-8")
+        archive.write_bytes(damaged)
+        with (ROOT / ".local" / f"road-damaged-{target}.log").open("w", encoding="utf-8") as output:
+            process = launch(target, "server", config, output)
+            started = time.monotonic()
+            while time.monotonic() - started < timeout:
+                status = result(result_file)
+                if status.startswith("FAIL"):
+                    raise AssertionError(status)
+                if status.startswith("PASS"):
+                    close(process)
+                    if process.returncode != 0 or archive.read_bytes() != damaged:
+                        raise AssertionError("Damaged road archive was overwritten or shutdown failed")
+                    print(f"PASS {target}: actual damaged road archive rejected; original bytes restored", flush=True)
+                    return
+                if process.poll() is not None:
+                    raise RuntimeError("Damaged road archive server exited before its assertion")
+                time.sleep(1)
+            raise TimeoutError("Damaged road archive check timed out")
+    finally:
+        close(process)
+        archive.write_bytes(original)
+        properties_file.write_text(properties, encoding="utf-8")
+
+
 def main():
     """显式选择目标；同一条业务流程按目标复用，不复制多套断言。"""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -207,15 +260,24 @@ def main():
     parser.add_argument("--reload-only", action="store_true", help="仅检查既有专用测试世界，不重新创建设备")
     parser.add_argument("--damaged-catalog", action="store_true", help="验证测试目录损坏保护并恢复原文件")
     parser.add_argument("--parking-observer", action="store_true", help="启动第二个真实客户端验证识别器原生同步")
+    parser.add_argument("--road-observer", action="store_true", help="启动第二个真实客户端验证道路参数旧修订冲突")
+    parser.add_argument("--roads-damaged-archive", action="store_true", help="验证既有道路测试世界的坏档保护并恢复原字节")
+    parser.add_argument("--roads", action="store_true", help="独立道路场景：真实订阅、绘制网格、截图与磁盘重载")
     args = parser.parse_args()
+    if args.roads and (args.reload_only or args.damaged_catalog or args.parking_observer):
+        parser.error("--roads 使用独立场景和内置重启验证，不能同时选择信号/停车专用模式")
+    if args.road_observer and not args.roads:
+        parser.error("--road-observer 必须配合 --roads")
     allowed = {item["id"] for item in json.loads((ROOT / "targets.json").read_text(encoding="utf-8-sig"))}
     if not set(args.targets) <= allowed:
         parser.error("未知构建目标")
     for target in args.targets:
-        if args.damaged_catalog:
+        if args.roads_damaged_archive:
+            verify_damaged_roads(target, args.timeout)
+        elif args.damaged_catalog:
             verify_damaged(target, args.timeout)
         else:
-            verify(target, args.timeout, args.reload_only, observer_enabled=args.parking_observer)
+            verify(target, args.timeout, args.reload_only, observer_enabled=args.parking_observer or args.road_observer, roads=args.roads)
 
 
 if __name__ == "__main__":

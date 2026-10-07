@@ -21,6 +21,23 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
     /^* 在客户端注册共享响应处理、停车卡提示、数字和道闸渲染及灯面烘焙。 ^/
     @Override
     public void onInitializeClient() {
+        //? if >=26.1 {
+        /^net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_EXTRACTION.register(context ->
+                top.nanhaiblog.slcatcityfacilities.client.RoadClient.extract(context.levelState(),context.levelState().cameraRenderState.pos));
+        net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
+                top.nanhaiblog.slcatcityfacilities.client.RoadClient.render(context.levelState(),context.poseStack(),
+                        context.bufferSource(),context.levelState().cameraRenderState.pos));
+        ^///?} else if >=1.21.11 {
+        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.END_EXTRACTION.register(context ->
+                top.nanhaiblog.slcatcityfacilities.client.RoadClient.extract(context.worldState(),context.worldState().cameraRenderState.pos));
+        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.AFTER_ENTITIES.register(context ->
+                top.nanhaiblog.slcatcityfacilities.client.RoadClient.render(context.worldState(), context.matrices(),
+                        net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource(), context.worldState().cameraRenderState.pos));
+        //?} else {
+        /^net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(context ->
+                top.nanhaiblog.slcatcityfacilities.client.RoadClient.renderLegacy(context.matrixStack(),
+                        net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource(), context.camera().getPosition()));
+        ^///?}
         net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register(
                 //? if >=1.21.1 {
                 (stack, context, flag, lines) ->
