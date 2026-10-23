@@ -152,7 +152,7 @@ public final class RoadGraph {
                 }
                 phase = old.phase + old.curve.length();
             } else {
-                RoadCurve curve = next.fitted(path, i);
+                RoadCurve curve = next.fitted(path, i, style);
                 UUID id = UUID.randomUUID(); next.segments.put(id, new Segment(id, a, b, curve, style, phase, 0));
                 created.add(id);
                 phase += curve.length();
@@ -379,23 +379,33 @@ public final class RoadGraph {
     public Segment between(UUID a, UUID b) {
         return segments.values().stream().filter(s -> s.from.equals(a) && s.to.equals(b) || s.from.equals(b) && s.to.equals(a)).findFirst().orElse(null);
     }
-    /** 计算经过草稿点的三次段，末端续接使用已存控制方向，不重塑任何旧段。 */
-    private RoadCurve fitted(List<UUID> path, int i) {
+    /** 根据点序与新段样式计算三次段；仅兼容方向类别的末端继承已存切向，不重塑任何旧段。 */
+    private RoadCurve fitted(List<UUID> path, int i, RoadStyle style) {
         var a = requirePoint(path.get(i - 1)).position; var b = requirePoint(path.get(i)).position;
         var previous = i > 1 ? requirePoint(path.get(i - 2)).position : a;
         var following = i + 1 < path.size() ? requirePoint(path.get(i + 1)).position : b;
         double scale = a.distance(b) / 3;
         var first = tangent(a, previous, b, scale); var second = tangent(b, following, a, scale);
-        if (i == 1) first = continuation(path.get(0), a, first, scale);
-        if (i == path.size() - 1) second = continuation(path.get(i), b, second, scale);
+        if (i == 1) first = continuation(path.get(0), a, first, scale, style);
+        if (i == path.size() - 1) second = continuation(path.get(i), b, second, scale, style);
         return new RoadCurve(a, first, second, b);
     }
-    /** 单一旧段末端沿其向外方向延长；分支点由新路径自身决定走向。 */
-    private RoadVector continuation(UUID id, RoadVector p, RoadVector fallback, double scale) {
+    /** 单一旧段末端沿其向外方向延长；分支点及横纵类别交界使用新路径自身方向。
+     * style 为待建段样式；不兼容时返回 fallback，允许停止线直接共用双黄线端点而不被拉弯。
+     */
+    private RoadVector continuation(UUID id, RoadVector p, RoadVector fallback, double scale, RoadStyle style) {
         var edges = segments.values().stream().filter(s -> s.from.equals(id) || s.to.equals(id)).toList();
         if (edges.size() != 1) return fallback;
-        var s = edges.get(0); var inner = s.from.equals(id) ? s.curve.first() : s.curve.second();
+        var s = edges.get(0); if (transverse(s.style) != transverse(style)) return fallback;
+        var inner = s.from.equals(id) ? s.curve.first() : s.curve.second();
         return tangent(p, inner, p, scale);
+    }
+    /** 按连接器用途识别横向停止、让行与减速线，兼容自定义尺寸；不借用只负责遮盖的 lane 标志。 */
+    private static boolean transverse(RoadStyle style) {
+        return switch (style.id().replaceFirst("^custom_", "")) {
+            case "stop_200", "stop_300", "stop_400", "stop_yield", "slow_yield", "transverse_slow", "toll_slow" -> true;
+            default -> false;
+        };
     }
     /** 以水平弧长归一化方向；退化方向直接拒绝，不能静默改变已有曲线。 */
     private static RoadVector tangent(RoadVector origin, RoadVector a, RoadVector b, double scale) {

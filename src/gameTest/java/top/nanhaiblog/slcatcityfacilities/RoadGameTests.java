@@ -40,7 +40,7 @@ public final class RoadGameTests {
         ResourceKey<Consumer<GameTestHelper>> function=ResourceKey.create(Registries.TEST_FUNCTION,id());
         event.registerTest(id(),new FunctionGameTestInstance(function,new TestData<>(environment,Identifier.withDefaultNamespace("empty"),200,0,true)));
     }
-    /** 在独立空中场地清理旧道路与方块夹具，避免失败残留遮挡射线；验证即时提交、去重、选取及保留路面的强拆。 */
+    /** 在独立空中场地清理旧道路与方块夹具，避免失败残留遮挡射线；验证即时提交、横接停止线、去重、选取及保留路面的强拆。 */
     private static void verify(GameTestHelper helper) {
         var level=helper.getLevel();var player=GameTestPlayers.create(helper);player.setGameMode(GameType.CREATIVE);
         try {
@@ -121,10 +121,27 @@ public final class RoadGameTests {
         helper.assertTrue(refreshed.action().equals("ok")&&com.google.gson.JsonParser.parseString(refreshed.data()).getAsJsonObject().getAsJsonArray("points").isEmpty(),
                 "其他玩家已删除的旧选择不能在刷新中发送 null 点");
         RoadFeatureGameChecks.verify(helper,player,root.offset(0,0,5));
+        transverseJoin(helper,player,root.offset(12,8,0));
         player.setGameMode(GameType.ADVENTURE);int count=graph.snapshot().points().size();click(player,root,.5,.5,"marker");
         helper.assertTrue(graph.snapshot().points().size()==count,"无建造权限不能增加点");
         helper.succeed();
         } finally { level.getServer().getPlayerList().remove(player); }
+    }
+    /** 在隔离平台通过真实工具点选先铺双黄线，再从其末端横接停止线；无需另放重叠点或推拉。
+     * helper 断言服务端已保存直线且双黄线未变形；新增点与路面仅属于当前测试世界。
+     */
+    private static void transverseJoin(GameTestHelper helper,net.minecraft.server.level.ServerPlayer player,BlockPos root) {
+        var level=helper.getLevel();var graph=RoadStorage.get(level).graph();
+        for(int x=0;x<=5;x++)for(int z=0;z<=5;z++)level.setBlockAndUpdate(root.offset(x,0,z),Blocks.STONE.defaultBlockState());
+        var a=root;var b=root.offset(0,0,5);var c=root.offset(5,0,5);
+        click(player,a,.5,.5,"marker");click(player,b,.5,.5,"marker");click(player,c,.5,.5,"marker");
+        var first=graph.pointsAt(a.asLong()).get(0);var shared=graph.pointsAt(b.asLong()).get(0);var end=graph.pointsAt(c.asLong()).get(0);
+        click(player,a,.5,.5,"double_yellow");click(player,b,.5,.5,"double_yellow");
+        var yellow=graph.between(first.id(),shared.id());helper.assertTrue(yellow!=null,"双黄线两次点选必须生成");
+        click(player,b,.5,.5,"stop_300");click(player,c,.5,.5,"stop_300");
+        var stop=graph.between(shared.id(),end.id());
+        helper.assertTrue(stop!=null&&stop.curve().isLine()&&stop.style().id().equals("stop_300"),"停止线从双黄线共享端点横接必须保持直线");
+        helper.assertTrue(yellow.equals(graph.between(first.id(),shared.id())),"横接停止线不得改变双黄线");
     }
     /** 六个面经真实服务端射线推拉；校验 1/16 格、反向恢复、请求去重、持久化与冒险模式拒绝。 */
     private static void nudges(GameTestHelper helper,net.minecraft.server.level.ServerPlayer player,BlockPos root) {

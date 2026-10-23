@@ -73,6 +73,7 @@ public final class RoadMarkingChecks {
         regions();
         moves();
         joins();
+        transverseJoins();
         surfaces();
         reviewRegressions();
         parking();
@@ -288,6 +289,42 @@ public final class RoadMarkingChecks {
         require(loop.segment(survived.id()).equals(survived)&&loop.snapshot().segments().size()==3,"拆一段只能打开环，后段相位保留");
         var curve=RoadCurve.line(new RoadVector(0,0,0),new RoadVector(10,0,0));
         require(Math.abs(curve.nearest(new RoadVector(3.7,0,.05))-.37)<1e-7,"路面插点必须取原曲线精确参数");
+    }
+    /** 横向停止、让行及减速线可直接共用纵向线端点；覆盖两端接入、反选、反向铺设、自定义、移动与保存。
+     * 新旧线的类别互换时仍须独立定向；纵向虚实换样式和同类横向线续接继续保留原末端切向。
+     */
+    private static void transverseJoins() {
+        var lane=RoadStyles.ALL.get("double_yellow");
+        for(String name:List.of("stop_200","stop_300","stop_400","stop_yield","slow_yield","transverse_slow","toll_slow"))
+            for(boolean custom:List.of(false,true))for(boolean reverse:List.of(false,true))for(boolean transverseFirst:List.of(false,true))for(boolean bothEnds:List.of(false,true)) {
+                var preset=RoadStyles.ALL.get(name);
+                var transverse=custom?new RoadStyle("custom_"+name,preset.bands(),preset.lane(),"自定义规格"):preset;
+                var graph=new RoadGraph();var a=graph.addPoint(new RoadVector(0,0,-8),0);
+                var b=graph.addPoint(new RoadVector(0,0,0),1);var c=graph.addPoint(new RoadVector(8,0,0),2);
+                var d=graph.addPoint(new RoadVector(8,0,-8),3);
+                var ab=reverse?List.of(b.id(),a.id()):List.of(a.id(),b.id());
+                var dc=reverse?List.of(c.id(),d.id()):List.of(d.id(),c.id());
+                var existing=transverseFirst?transverse:lane;var added=transverseFirst?lane:transverse;
+                graph.connect(ab,existing,graph.revisions(ab),p->true);
+                if(bothEnds)graph.connect(dc,existing,graph.revisions(dc),p->true);
+                var old=graph.snapshot().segments();var refs=reverse?List.of(c.id(),b.id()):List.of(b.id(),c.id());
+                graph.connect(refs,added,graph.revisions(refs),p->true);
+                require(graph.between(b.id(),c.id()).curve().isLine(),name+" 与纵向线共享端点时不得继承切向而弯曲");
+                require(old.stream().allMatch(s->s.equals(graph.segment(s.id()))),"横纵标线接入不能修改已有段");
+                graph.movePoint(b.id(),b.position().add(0,0,.0625),b.support(),graph.revisions(graph.neighbours(b.id())),p->true);
+                require(graph.between(b.id(),c.id()).curve().isLine(),"共享点微调后横纵独立直段仍须为直线");
+                require(RoadGraphCodec.decode(RoadGraphCodec.encode(graph)).snapshot().equals(graph.snapshot()),"独立方向及共享点保存重载必须保留");
+            }
+        for(var styles:List.of(List.of("white_dashed","white_solid"),List.of("stop_200","stop_400"))) {
+            var graph=new RoadGraph();var a=graph.addPoint(new RoadVector(0,0,-8),0);
+            var b=graph.addPoint(new RoadVector(0,0,0),1);var c=graph.addPoint(new RoadVector(8,0,0),2);
+            var ab=List.of(a.id(),b.id());var bc=List.of(b.id(),c.id());
+            graph.connect(ab,RoadStyles.ALL.get(styles.get(0)),graph.revisions(ab),p->true);
+            var old=graph.between(a.id(),b.id());graph.connect(bc,RoadStyles.ALL.get(styles.get(1)),graph.revisions(bc),p->true);
+            var curve=graph.between(b.id(),c.id()).curve();
+            near(curve.first(),b.position().add(0,0,8.0/3));
+            require(old.equals(graph.between(a.id(),b.id())),"同类平滑续接仍须保留前段");
+        }
     }
     /** 移动共享点须更新直段与后续相位、保留身份，并对权限、重合及无效区域完整回滚。 */
     private static void moves() {
