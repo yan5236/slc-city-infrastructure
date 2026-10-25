@@ -20,6 +20,7 @@ public final class SignChecks {
             var ports=entry.getValue().getAsJsonArray("ports_m");check(ports.get(ports.size()-1).getAsJsonArray().get(1).getAsDouble()==1,"One-block upper connection: "+entry.getKey());
         }
         var raster=new SignRaster(path->SignChecks.class.getResourceAsStream("/assets/slcatcityfacilities/"+path));
+        minimumSpeed(raster);
         for(String board:List.of("auxiliary_rectangle","warning_triangle","mandatory_circle","prohibition_circle","stop_octagon","yield_triangle")){
             var model=SignCatalog.MODELS.get("board_"+board);var scene=SignScene.blank(model.get("width_m").getAsDouble()*512,model.get("height_m").getAsDouble()*512);
             var image=raster.render(scene,board,1024);int x=image.getWidth()/2;
@@ -48,6 +49,17 @@ public final class SignChecks {
         var painted=raster.render(small,"prohibition_circle",512);check((painted.getRGB(0,0)>>>24)==0,"Small board clips corners");
         var pixels=painted.getRGB(0,0,512,512,null,0,512);check(Arrays.stream(pixels).filter(c->((c>>>16)&255)>200&&(c&65535)<10000).count()>1000,"Symbol tint visible in actual pixels");
         System.out.println("Road sign checks passed: "+assertions);
+    }
+    /** 最低限速保留蓝圆、独立白色下圆弧及可改数字，像素检查底部为白、上部为蓝，圆外无矩形白角。 */
+    private static void minimumSpeed(SignRaster raster){
+        for(int value:new int[]{60,70}){
+            var scene=SignScene.template(SignCatalog.read("templates/minimum_speed_"+value+".json"));var layers=scene.getAsJsonArray("layers");
+            check(layers.size()==3&&layers.get(1).getAsJsonObject().get("asset").getAsString().equals("minimum_speed_cap")&&layers.get(2).getAsJsonObject().get("text").getAsString().equals(Integer.toString(value)),"Minimum speed has three independent editable layers");
+            var digits=layers.get(2).getAsJsonObject();check(digits.get("width").getAsDouble()<digits.get("height").getAsDouble()*1.6,"Minimum speed digits preserve measured natural aspect instead of count-based stretching");
+            var image=raster.render(scene,"",512);check((image.getRGB(256,460)&0xffffff)==0xffffff,"Minimum speed lower circular segment is white");
+            int blue=image.getRGB(256,75);check((blue&255)>((blue>>>16)&255)*2,"Minimum speed upper field remains blue");
+            check((image.getRGB(30,460)>>>24)==0&&(image.getRGB(480,460)>>>24)==0,"White lower segment follows circle without rectangular corners");
+        }
     }
     /** 加高悬臂时检查各部件真实网格：管径、法线、原数组保持不变，顶端和斜撑端点按新高度移动。 */
     private static void supportGeometry()throws Exception{

@@ -9,23 +9,25 @@ import net.minecraft.world.level.block.state.BlockState;
 import top.nanhaiblog.slcatcityfacilities.block.FacilityBlock;
 import top.nanhaiblog.slcatcityfacilities.compat.LoadedChunks;
 
-/** 横杆从实际点击的接口续接，重定位到独立空格，保留原生放置、占用检查、声音和物品消耗。 */
+/** 横杆与两米桁架从实际端口按各自节长续接，重定位到独立空格，保留原生放置、占用检查和物品消耗。 */
 public final class SignSupportItem extends BlockItem {
     /** 使用原横杆方块及物品身份，不增加固定高度或方向的物品变体。 */
     public SignSupportItem(Block block,Properties properties){super(block,properties);}
-    /** 先用实际命中挑选上下端口，再按原架朝向放入空格；潜行、普通地面和非杆架表面仍按原生规则放置。 */
+    /** 先用实际命中挑选端口，再按目录中的真实节长和原架朝向选择空格；潜行、普通地面和非杆架表面仍用原生放置。 */
     @Override public InteractionResult place(BlockPlaceContext original){
         BlockPlaceContext context=original;Placement plan=null;
         var supportPos=original.getClickedPos().relative(original.getClickedFace().getOpposite());
         if(!original.replacingClickedOnBlock()&&(original.getPlayer()==null||!original.getPlayer().isShiftKeyDown())
                 &&original.getLevel().getBlockEntity(supportPos) instanceof SignEntity source&&SignCatalog.board(source.model()).isEmpty()
                 &&source.model().endsWith("black")==((SignBlock)getBlock()).model.endsWith("black")){
-            int index=SignSupports.closestPort(source,original.getClickLocation());
+            String model=((SignBlock)getBlock()).model;int index=SignSupports.closestPort(source,original.getClickLocation(),model);
             if(index>=0){
                 if(SignSupports.occupied(source,index))return InteractionResult.FAIL;
                 var facing=source.getBlockState().getValue(FacilityBlock.FACING);var direction=facing.getClockWise();
-                int own=source.model().startsWith("arm_")?(index==0?1:0):original.getClickedFace()==direction.getOpposite()?1:0;
-                var point=SignSupports.endpoint(source,index);var origin=point.add(-own*direction.getStepX(),0,-own*direction.getStepZ());
+                int own=model.startsWith("truss_")&&source.model().startsWith("gantry_end_")?(source.model().startsWith("gantry_end_right_")?1:0)
+                        :source.model().startsWith("arm_")||source.model().startsWith("truss_")?(index==0?1:0):original.getClickedFace()==direction.getOpposite()?1:0;
+                double length=SignCatalog.MODELS.get(((SignBlock)getBlock()).model).getAsJsonArray("ports_m").get(1).getAsJsonArray().get(0).getAsDouble();
+                var point=SignSupports.endpoint(source,index);var origin=point.add(-own*length*direction.getStepX(),0,-own*length*direction.getStepZ());
                 var target=new BlockPos((int)Math.floor(origin.x),(int)Math.round(origin.y),(int)Math.floor(origin.z));
                 if(target.equals(source.getBlockPos()))target=target.relative(original.getClickedFace());
                 plan=new Placement(original,target,getBlock().defaultBlockState().setValue(FacilityBlock.FACING,facing),source,index,own);context=plan;

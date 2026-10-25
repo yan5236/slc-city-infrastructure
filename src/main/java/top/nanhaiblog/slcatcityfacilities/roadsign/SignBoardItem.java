@@ -14,18 +14,30 @@ import top.nanhaiblog.slcatcityfacilities.compat.LoadedChunks;
 public final class SignBoardItem extends BlockItem {
     /** 绑定原牌板身份，不新增安装专用品种。 */
     public SignBoardItem(Block block,Properties properties){super(block,properties);}
-    /** 同色通用拼板点击正面最外四分之一或薄侧边时，扩展同平面的相邻格；中心与潜行仍用原生独立放置。 */
+    /** 同色拼板从四边续接；点击跨格桁架时按实际命中格贴在横梁前方，保留空位、权限及原生物品消耗检查。 */
     @Override public InteractionResult place(BlockPlaceContext original){
         var model=((SignBlock)getBlock()).model;var family=SignCatalog.family(model);var pos=original.getClickedPos().relative(original.getClickedFace().getOpposite());Placement plan=null;
         if(!family.isEmpty()&&!original.replacingClickedOnBlock()&&(original.getPlayer()==null||!original.getPlayer().isShiftKeyDown())&&original.getLevel().getBlockEntity(pos) instanceof SignEntity source&&family.equals(SignCatalog.family(source.model()))){
             var edge=edge(source,original);if(edge!=null){
                 var state=getBlock().defaultBlockState().setValue(FacilityBlock.FACING,source.getBlockState().getValue(FacilityBlock.FACING));
-                plan=new Placement(original,pos.relative(edge),state,source);if(!plan.canPlace())return InteractionResult.FAIL;
+                plan=new Placement(original,pos.relative(edge),state,source,false);if(!plan.canPlace())return InteractionResult.FAIL;
             }
         }
+        if(plan==null&&!original.replacingClickedOnBlock()&&(original.getPlayer()==null||!original.getPlayer().isShiftKeyDown())
+                &&original.getClickedFace().getAxis().isHorizontal()&&original.getLevel().getBlockEntity(pos) instanceof SignEntity source&&source.model().startsWith("truss_")){
+            var face=original.getClickedFace();var target=BlockPos.containing(original.getClickLocation().subtract(face.getStepX()*.001,0,face.getStepZ()*.001)).relative(face);
+            plan=new Placement(original,target,getBlock().defaultBlockState().setValue(FacilityBlock.FACING,face),source,true);if(!plan.canPlace())return InteractionResult.FAIL;
+        }
         BlockPlaceContext context=plan==null?original:plan;var target=context.getClickedPos();var previous=context.getLevel().getBlockEntity(target);var result=super.place(context);
-        if(plan!=null&&context.getLevel().getBlockEntity(target) instanceof SignEntity placed&&placed!=previous){align(placed,plan.source);placed.changed();}
+        if(plan!=null&&context.getLevel().getBlockEntity(target) instanceof SignEntity placed&&placed!=previous){if(!plan.mounted)align(placed,plan.source);placed.changed();}
         return result;
+    }
+    /** 在原生 setPlacedBy 拼组之前应用跨格安装或已有牌面姿态，双端预测及服务端画布合并从一开始便使用真实安装位置。 */
+    @Override protected boolean placeBlock(BlockPlaceContext context,BlockState state){
+        if(!super.placeBlock(context,state))return false;
+        if(context instanceof Placement plan&&context.getLevel().getBlockEntity(context.getClickedPos()) instanceof SignEntity sign){
+            if(plan.mounted)SignBlock.mount(sign,context.getLevel(),plan.source.getBlockPos(),plan.getClickedFace());else align(sign,plan.source);
+        }return true;
     }
     /** 将命中点逆变换到牌板局部坐标，按实际四边选择续接方向，整牌旋转后仍保持同一安装平面。 */
     private static Direction edge(SignEntity source,BlockPlaceContext context){
@@ -46,15 +58,24 @@ public final class SignBoardItem extends BlockItem {
     @Override protected BlockState getPlacementState(BlockPlaceContext context){if(context instanceof Placement plan)return canPlace(context,plan.state)?plan.state:null;return super.getPlacementState(context);}
     /** 仅改变目标归属格；保留玩家、物品、真实点击点和命中面。 */
     private static final class Placement extends BlockPlaceContext {
-        final BlockState state;final SignEntity source;
-        /** 指定相邻空格，避免正面边缘点击向前堆出第二层牌板。 */
-        Placement(BlockPlaceContext original,BlockPos target,BlockState state,SignEntity source){super(original.getLevel(),original.getPlayer(),original.getHand(),original.getItemInHand(),new net.minecraft.world.phys.BlockHitResult(original.getClickLocation(),original.getClickedFace(),target,false));this.state=state;this.source=source;replaceClicked=true;}
-        /** 放置前校验加载、边界、空位、源/目标权限、唯一牌组及全组预算；无效操作不创建实体、不消耗物品。 */
+        final BlockState state;final SignEntity source;final boolean mounted;
+        /** 指定相邻或实际命中格前方的空位；保留真实支架身份，跨格安装无需背后另垫方块。 */
+        Placement(BlockPlaceContext original,BlockPos target,BlockState state,SignEntity source,boolean mounted){super(original.getLevel(),original.getPlayer(),original.getHand(),original.getItemInHand(),new net.minecraft.world.phys.BlockHitResult(original.getClickLocation(),original.getClickedFace(),target,false));this.state=state;this.source=source;this.mounted=mounted;replaceClicked=true;}
+        /** 放置前校验加载、边界、空位、源/目标权限与新牌完整范围；续板另检查唯一牌组和预算，失败不创建实体或消耗物品。 */
         @Override public boolean canPlace(){
             var level=getLevel();var target=getClickedPos();var player=getPlayer();
             if(!LoadedChunks.contains(level,target)||!LoadedChunks.contains(level,source.getBlockPos())||!level.getWorldBorder().isWithinBounds(target)||!level.getBlockState(target).canBeReplaced(this))return false;
             if(player!=null&&(!level.mayInteract(player,target)||!level.mayInteract(player,source.getBlockPos())||!player.mayUseItemAt(target,getClickedFace(),getItemInHand())))return false;
-            try{var preview=new SignEntity(target,state);align(preview,source);SignAssembly.checkExtension(source,preview,player instanceof net.minecraft.server.level.ServerPlayer server?server:null);return true;}
+            try{var preview=new SignEntity(target,state);
+                if(mounted){
+                    SignBlock.mount(preview,level,source.getBlockPos(),getClickedFace());
+                    if(Math.abs(preview.shiftX)>2||Math.abs(preview.shiftY)>2||Math.abs(preview.shiftZ)>2)return false;
+                    if(player instanceof net.minecraft.server.level.ServerPlayer server){
+                        SignAssembly.members(source,server);var bounds=preview.bounds(0,0);
+                        for(var pos:BlockPos.betweenClosed(BlockPos.containing(bounds.minX,bounds.minY,bounds.minZ),BlockPos.containing(bounds.maxX,bounds.maxY,bounds.maxZ)))
+                            if(!top.nanhaiblog.slcatcityfacilities.control.ControlAccess.allowed(server,pos,false))return false;
+                    }
+                }else{align(preview,source);SignAssembly.checkExtension(source,preview,player instanceof net.minecraft.server.level.ServerPlayer server?server:null);}return true;}
             catch(IllegalArgumentException invalid){return false;}
         }
     }

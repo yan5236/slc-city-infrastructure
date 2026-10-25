@@ -634,5 +634,6 @@
   "parking.slcatcityfacilities.log_result": "结果",
   "parking.slcatcityfacilities.log_source": "来源",
   "parking.slcatcityfacilities.current_plate_label": "当前车牌",
-  "parking.slcatcityfacilities.new_plate_label": "绑定车牌"
+  "parking.slcatcityfacilities.new_plate_label": "绑定车牌",
+  "gui.slcatcityfacilities.sign_board_minimum_speed_cap": "最低限速底部白色圆弧"
 }

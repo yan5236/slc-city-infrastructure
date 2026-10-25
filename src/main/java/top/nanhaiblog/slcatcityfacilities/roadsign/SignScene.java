@@ -83,13 +83,13 @@ public final class SignScene {
     }
     /** 使用既有本地化错误键，避免向客户端泄漏解析器异常详情。 */
     public static IllegalArgumentException invalid(){return new IllegalArgumentException("error.slcatcityfacilities.invalid_config");}
-    /** 把制作交换模板转换为中心定位的独立对象，不保留对原模板的可变引用。 */
+    /** 将交换模板转为中心定位的独立对象；文字优先使用制作时测得的字形宽度，旧模板缺字段时保留原估算，不改已有世界数据。 */
     public static JsonObject template(JsonObject source) {
         double w=source.getAsJsonArray("canvas").get(0).getAsDouble(),h=source.getAsJsonArray("canvas").get(1).getAsDouble();
         var result=blank(w,h);
         for(var item:source.getAsJsonArray("layers")) {
             var s=item.getAsJsonObject();String type=s.get("type").getAsString();
-            double lw=type.equals("text")?s.get("size").getAsDouble()*Math.max(1,s.get("text").getAsString().codePointCount(0,s.get("text").getAsString().length()))*.85:s.has("width")?s.get("width").getAsDouble():w;
+            double lw=s.has("width")?s.get("width").getAsDouble():type.equals("text")?s.get("size").getAsDouble()*Math.max(1,s.get("text").getAsString().codePointCount(0,s.get("text").getAsString().length()))*.85:w;
             double lh=type.equals("text")?s.get("size").getAsDouble():s.has("height")?s.get("height").getAsDouble():h;
             double x=s.has("x")?s.get("x").getAsDouble():0,y=s.has("y")?s.get("y").getAsDouble():0;
             if(!type.equals("text")){x+=lw/2;y+=lh/2;}

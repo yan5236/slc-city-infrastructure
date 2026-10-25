@@ -72,6 +72,7 @@ public final class SignGameTests {
             verifyCantilever(helper,player,root.south(10).above(6));
             verifyBoardExtensions(helper,player,root.east(32).above(10));
             verifyAngledBoard(helper,player,root.east(104).above(10));
+            SignGantryChecks.verify(helper,player,root.north(32).above(10));
             helper.succeed();
         }finally{level.getServer().getPlayerList().remove(player);}
     }

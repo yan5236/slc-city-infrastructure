@@ -43,13 +43,15 @@ public final class SignRenderer implements BlockEntityRenderer<SignEntity,SignRe
     //? if >=1.21.11
     @Override
     public State createRenderState(){return new State();}
-    /** 从同步文档取得版面；蓝绿板块共享整牌纹理，UV 按逻辑格坐标裁切。 */
+    /** 从同步文档取得版面；同牌按共同安装原点选择远近采样，共享纹理，UV 按逻辑格裁切，整牌远近档位不会逐块分裂。 */
     private static void extract(SignEntity sign,State s){
         String meshKey=sign.model()+"@"+sign.supportHeight;s.meshes=MESHES.computeIfAbsent(meshKey,key->load(sign.model(),sign.supportHeight));
         if(MESHES.size()>128)MESHES.remove(MESHES.keySet().iterator().next());s.rotation=180-sign.getBlockState().getValue(FacilityBlock.FACING).toYRot()-sign.yaw;
         s.pitch=sign.pitch;s.offset=sign.offset(sign.yaw);s.texture=null;
         String board=SignCatalog.board(sign.model());s.board=board;if(board.isEmpty())return;
-        String family=SignCatalog.family(sign.model());s.texture=SignTextures.get(sign.scene,family.isEmpty()?board:family+"_rectangle");
+        var player=net.minecraft.client.Minecraft.getInstance().player;var center=Vec3.atCenterOf(sign.origin);
+        int maximum=SignTextures.resolution(player==null?0:center.distanceToSqr(player.getEyePosition()));
+        String family=SignCatalog.family(sign.model());s.texture=SignTextures.get(sign.scene,family.isEmpty()?board:family+"_rectangle",maximum);
         var model=SignCatalog.MODELS.get(sign.model());s.width=model.get("width_m").getAsDouble();s.height=model.get("height_m").getAsDouble();
         s.u0=family.isEmpty()?0:(float)((sign.u-sign.minU)*512/sign.scene.get("width").getAsDouble());
         s.v0=family.isEmpty()?0:(float)((sign.v-sign.minV)*512/sign.scene.get("height").getAsDouble());

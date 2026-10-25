@@ -37,29 +37,34 @@ public final class SignBlock extends FacilityBlock implements net.minecraft.worl
         }
         return state;
     }
-    /** 双端放置时立即计算贴杆位置，避免客户端等待实体同步才吸附；拼板事务仍只在服务端执行。 */
+    /** 双端放置时立即计算贴杆位置；横杆和两米桁架由专用物品完成端口拼接，其余拼装仍只在服务端执行。 */
     @Override public void setPlacedBy(Level level,BlockPos pos,BlockState state,LivingEntity placer,ItemStack stack){
         if(level.getBlockEntity(pos) instanceof SignEntity sign){
             if(placer!=null&&!placer.isShiftKeyDown()&&!SignCatalog.board(model).isEmpty()){
                 var face=state.getValue(FACING);var supportPos=pos.relative(face.getOpposite());var support=level.getBlockState(supportPos);
                 if(support.getBlock() instanceof FacilityBlock&&(!(support.getBlock() instanceof SignBlock block)||SignCatalog.board(block.model).isEmpty())){
-                    var surface=support.getShape(level,supportPos).bounds().move(supportPos);var board=sign.bounds(0,0).deflate(.02,0,.02);
-                    if(support.getBlock() instanceof SignBlock)surface=surface.deflate(.02,0,.02);
-                    double boundary=mountBoundary(level,supportPos,face,surface,board);
-                    double shift=face.getAxisDirection()==net.minecraft.core.Direction.AxisDirection.POSITIVE
-                            ?boundary-board.min(face.getAxis())+.002:boundary-board.max(face.getAxis())-.002;
-                    sign.shiftX=face.getStepX()!=0?shift:0;sign.shiftZ=face.getStepZ()!=0?shift:0;
-                    if(SignCatalog.family(model).isEmpty()&&surface.getYsize()>=.8&&Math.max(surface.getXsize(),surface.getZsize())<=.75&&level.getBlockState(supportPos.above()).isAir()){
-                        var definition=SignCatalog.MODELS.get(model);double height=definition.get("height_m").getAsDouble(),width=definition.get("width_m").getAsDouble();
-                        double diameter=Math.max(surface.getXsize(),surface.getZsize());
-                        if(support.getBlock() instanceof SignBlock pole&&SignCatalog.MODELS.get(pole.model).has("diameter_mm"))diameter=SignCatalog.MODELS.get(pole.model).get("diameter_mm").getAsDouble()/1000;
-                        double inset=model.equals("board_warning_triangle")?height*(diameter+.04)/width:.06;
-                        sign.shiftY=surface.maxY-pos.getY()-height+Math.min(height*.49,inset);
-                    }
+                    mount(sign,level,supportPos,face);
                     sign.changed();
                 }
             }
-            if(!level.isClientSide()&&!model.startsWith("arm_"))SignAssembly.place(sign,placer);
+            if(!level.isClientSide()&&!model.startsWith("arm_")&&!model.startsWith("truss_"))SignAssembly.place(sign,placer);
+        }
+    }
+    /** 按真实支架身份计算贴合，供原生相邻安装与跨格桁架安装共用；只调整新牌实体，不修改支架或已有版面。 */
+    static void mount(SignEntity sign,Level level,BlockPos supportPos,net.minecraft.core.Direction face){
+        var support=level.getBlockState(supportPos);var surface=support.getShape(level,supportPos).bounds().move(supportPos);
+        var board=sign.bounds(0,0).deflate(.02,0,.02);
+        if(support.getBlock() instanceof SignBlock)surface=surface.deflate(.02,0,.02);
+        double boundary=mountBoundary(level,supportPos,face,surface,board);
+        double shift=face.getAxisDirection()==net.minecraft.core.Direction.AxisDirection.POSITIVE
+                ?boundary-board.min(face.getAxis())+.002:boundary-board.max(face.getAxis())-.002;
+        sign.shiftX+=face.getStepX()!=0?shift:0;sign.shiftZ+=face.getStepZ()!=0?shift:0;
+        if(SignCatalog.family(sign.model()).isEmpty()&&surface.getYsize()>=.8&&Math.max(surface.getXsize(),surface.getZsize())<=.75&&level.getBlockState(supportPos.above()).isAir()){
+            var definition=SignCatalog.MODELS.get(sign.model());double height=definition.get("height_m").getAsDouble(),width=definition.get("width_m").getAsDouble();
+            double diameter=Math.max(surface.getXsize(),surface.getZsize());
+            if(support.getBlock() instanceof SignBlock pole&&SignCatalog.MODELS.get(pole.model).has("diameter_mm"))diameter=SignCatalog.MODELS.get(pole.model).get("diameter_mm").getAsDouble()/1000;
+            double inset=sign.model().equals("board_warning_triangle")?height*(diameter+.04)/width:.06;
+            sign.shiftY=surface.maxY-sign.getBlockPos().getY()-height+Math.min(height*.49,inset);
         }
     }
     /** 贴牌取同高度已加载杆架最靠外的表面，避免细横杆上的牌板被粗立柱穿过；不把远低于牌面的底座算入安装间隙。 */

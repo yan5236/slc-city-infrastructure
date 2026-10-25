@@ -10,7 +10,7 @@ if (target.minecraft == '26.1' && providers.gradleProperty('signalClientTests').
         inputs.file(new File(sourceRoot, 'build-logic/version-api.gradle'))
         outputs.dir(generated)
         // 基准版本的独立世界截图夹具不属于跨版本共享的模型断言。
-        from(new File(sourceRoot, 'src/clientTest/java')) { exclude '**/SignWorldChecks.java' }
+        from(new File(sourceRoot, 'src/clientTest/java')) { exclude '**/SignWorldChecks.java', '**/SignShowcaseChecks.java' }
         if (target.loader == 'fabric') from new File(sourceRoot, 'src/fabricClientTest/java')
         into generated
         doLast {

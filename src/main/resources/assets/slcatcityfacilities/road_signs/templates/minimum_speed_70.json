@@ -1,0 +1,28 @@
+{
+  "id": "minimum_speed_70",
+  "name": "最低限速 70（底部白色圆弧）",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "mandatory_circle"
+    },
+    {
+      "type": "board",
+      "asset": "minimum_speed_cap"
+    },
+    {
+      "type": "text",
+      "text": "70",
+      "x": 256,
+      "y": 220,
+      "size": 220,
+      "width": 319.524,
+      "color": "#ffffff",
+      "stroke_width": 4
+    }
+  ]
+}

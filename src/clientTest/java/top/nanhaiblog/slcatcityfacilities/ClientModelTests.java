@@ -31,7 +31,7 @@ public final class ClientModelTests {
     /** 等待资源加载后检查模型并退出；世界渲染复核模式由独立夹具接管，不执行无世界界面测试。 */
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) throws Exception {
-        if("1".equals(System.getenv("SLCAT_SIGN_WORLD_REVIEW"))||"1".equals(System.getenv("SLCAT_SIGN_SUPPORT_REVIEW")))return;
+        if("1".equals(System.getenv("SLCAT_SIGN_WORLD_REVIEW"))||"1".equals(System.getenv("SLCAT_SIGN_SUPPORT_REVIEW"))||"1".equals(System.getenv("SLCAT_SIGN_SHOWCASE")))return;
         Minecraft minecraft = Minecraft.getInstance();
         if (finished || minecraft.getOverlay() != null || minecraft.screen == null) return;
         finished = true;

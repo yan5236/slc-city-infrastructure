@@ -11,7 +11,10 @@ import top.nanhaiblog.slcatcityfacilities.roadsign.SignRaster;
 
 /** 有界动态纹理缓存，编辑器独占一个可替换槽，世界版面按内容共享。 */
 public final class SignTextures {
-    private static final Map<String,Identifier> CACHE=new LinkedHashMap<>(16,.75F,true);
+    private static final Map<String,Cached> CACHE=new LinkedHashMap<>(16,.75F,true);
+    private static long cachedBytes;
+    /** 缓存记录纹理实际像素字节数，远处小图不按一张四兆字节的大图计费。 */
+    private record Cached(Identifier id,long bytes){}
     private static SignRaster raster=create();
     private static int sequence;
     static long resourceVersion;
@@ -19,18 +22,25 @@ public final class SignTextures {
     private SignTextures(){}
     /** 通过当前资源管理器读取图片与已授权字体，使资源重载能够替换素材。 */
     private static SignRaster create(){return new SignRaster(path->{try{return Minecraft.getInstance().getResourceManager().open(Ids.of("slcatcityfacilities",path));}catch(java.io.IOException e){throw new IllegalStateException(e);}});}
-    /** 世界缓存三十二张最长 1024 像素的合成图；延后一帧释放，避免延迟提交引用失效。 */
+    /** 素材库预览保持最高分辨率，世界调用可显式传入与观察距离相符的像素上限。 */
     public static Identifier get(JsonObject scene,String board){
-        String key=board+scene;var found=CACHE.get(key);if(found!=null)return found;
-        var id=Ids.of("slcatcityfacilities","dynamic/sign_"+(sequence++));upload(id,scene,board);CACHE.put(key,id);
-        while(CACHE.size()>32){var first=CACHE.entrySet().iterator().next();var old=first.getValue();
-            //? if >=1.21.11 {
-            Minecraft.getInstance().schedule(()->Minecraft.getInstance().getTextureManager().release(old));
-            //?} else {
-            /*Minecraft.getInstance().tell(()->Minecraft.getInstance().getTextureManager().release(old));
-            *///?}
-            CACHE.remove(first.getKey());}return id;
+        return get(scene,board,1024);
     }
+    /** 按实际像素维持 256 MiB、最多 768 项世界缓存；分辨率进入键，近看可恢复细节，淘汰仍延后一帧释放。 */
+    public static Identifier get(JsonObject scene,String board,int maximum){
+        String key=maximum+board+scene;var found=CACHE.get(key);if(found!=null)return found.id;
+        var id=Ids.of("slcatcityfacilities","dynamic/sign_"+(sequence++));var pixels=raster.render(scene,board,maximum);register(id,pixels);
+        long bytes=(long)pixels.getWidth()*pixels.getHeight()*4;CACHE.put(key,new Cached(id,bytes));cachedBytes+=bytes;
+        while(CACHE.size()>768||cachedBytes>256L*1024*1024){var first=CACHE.entrySet().iterator().next();var old=first.getValue();
+            //? if >=1.21.11 {
+            Minecraft.getInstance().schedule(()->Minecraft.getInstance().getTextureManager().release(old.id));
+            //?} else {
+            /*Minecraft.getInstance().tell(()->Minecraft.getInstance().getTextureManager().release(old.id));
+            *///?}
+            CACHE.remove(first.getKey());cachedBytes-=old.bytes;}return id;
+    }
+    /** 近处保留 1024 像素细节，24～64 米用 512，更远用 256；只降低显示采样，不改变存档或编辑器版面。 */
+    static int resolution(double distanceSquared){return distanceSquared<=24*24?1024:distanceSquared<=64*64?512:256;}
     /** 替换指定槽，像素所有权交给原生纹理管理器；上传失败时不泄漏 NativeImage。 */
     public static void upload(Identifier id,JsonObject scene,String board){register(id,raster.render(scene,board,1024));}
     /** 把合成图转换为原生像素并注册为动态纹理，世界、编辑器与缩略图共用。 */
@@ -52,7 +62,7 @@ public final class SignTextures {
         Minecraft.getInstance().getTextureManager().register(id,texture);
     }
     /** 资源重载释放 GPU 旧纹理与字体缓存，下次可见时按新资源重新合成。 */
-    public static void clear(){for(var id:CACHE.values())Minecraft.getInstance().getTextureManager().release(id);CACHE.clear();
+    public static void clear(){for(var entry:CACHE.values())Minecraft.getInstance().getTextureManager().release(entry.id);CACHE.clear();cachedBytes=0;
         for(var id:THUMBNAILS.values())Minecraft.getInstance().getTextureManager().release(id);THUMBNAILS.clear();raster=create();resourceVersion++;}
 
     private static final Map<String,Identifier> THUMBNAILS=new LinkedHashMap<>(64,.75F,true);

@@ -634,5 +634,6 @@
   "parking.slcatcityfacilities.log_result": "Result",
   "parking.slcatcityfacilities.log_source": "Source",
   "parking.slcatcityfacilities.current_plate_label": "Current plate",
-  "parking.slcatcityfacilities.new_plate_label": "New plate"
+  "parking.slcatcityfacilities.new_plate_label": "New plate",
+  "gui.slcatcityfacilities.sign_board_minimum_speed_cap": "Minimum-speed white lower circular segment"
 }

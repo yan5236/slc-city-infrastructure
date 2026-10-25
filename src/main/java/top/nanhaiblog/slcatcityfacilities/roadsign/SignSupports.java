@@ -26,19 +26,26 @@ public final class SignSupports {
     private static JsonArray ports(SignEntity sign){return SignCatalog.MODELS.get(sign.model()).getAsJsonArray("ports_m");}
     /** 返回端口的装配坐标；端口下标仅由当前型号目录生成。 */
     public static Vec3 endpoint(SignEntity sign,int index){return port(sign,ports(sign).get(index));}
-    /** 从实际显示端口挑选最接近点击位置者，应用整架旋转、俯仰和偏移，区分上下横杆。 */
-    public static int closestPort(SignEntity sign,Vec3 click){
+    /** 从实际显示端口挑选兼容新部件的最近接口，应用整架旋转、俯仰和偏移；桁架不得误接端部立柱的竖向接口。 */
+    public static int closestPort(SignEntity sign,Vec3 click,String incomingModel){
         int selected=-1;double best=Double.POSITIVE_INFINITY,a=Math.toRadians(180-sign.getBlockState().getValue(FacilityBlock.FACING).toYRot()-sign.yaw),pitch=Math.toRadians(sign.pitch);var offset=sign.offset(sign.yaw);
         for(int i=0;i<ports(sign).size();i++){
+            if(!compatible(incomingModel,0,sign.model(),i))continue;
             var p=ports(sign).get(i).getAsJsonArray();double x=p.get(0).getAsDouble(),y=p.get(1).getAsDouble(),z=p.get(2).getAsDouble();if(SignCantilever.adjustable(sign.model()))y=SignCantilever.portY(y,sign.supportHeight);
             double yy=y*Math.cos(pitch)-z*Math.sin(pitch),zz=y*Math.sin(pitch)+z*Math.cos(pitch);
             var world=new Vec3(sign.getBlockPos().getX()+.5+offset.x+x*Math.cos(a)+zz*Math.sin(a),sign.getBlockPos().getY()+offset.y+yy,sign.getBlockPos().getZ()+.5+offset.z-x*Math.sin(a)+zz*Math.cos(a));
             double distance=world.distanceToSqr(click);if(distance<best){best=distance;selected=i;}
         }return selected;
     }
-    /** 横向端口已有同组部件或成员未加载时拒绝安装，避免客户端交互抛异常；竖向接口仍允许横、竖杆汇合。 */
+    /** 桁架端口只与另一节桁架或门架端部的横向座配对；其余既有杆件继续沿用原端口吸附规则。 */
+    private static boolean compatible(String first,int a,String second,int b){
+        if(!first.startsWith("truss_")&&!second.startsWith("truss_"))return true;
+        return (first.startsWith("truss_")||first.startsWith("gantry_end_")&&a==2)
+                &&(second.startsWith("truss_")||second.startsWith("gantry_end_")&&b==2);
+    }
+    /** 横杆、桁架端口已有同组部件或成员未加载时拒绝重复安装；可调连接件的竖向接口仍允许横、竖杆汇合。 */
     public static boolean occupied(SignEntity source,int index){
-        if(!source.model().startsWith("arm_")&&(!SignCantilever.adjustable(source.model())||index<2))return false;
+        if(!source.model().startsWith("arm_")&&!source.model().startsWith("truss_")&&!(source.model().startsWith("gantry_end_")&&index==2)&&(!SignCantilever.adjustable(source.model())||index<2))return false;
         var point=endpoint(source,index);
         List<SignEntity> members;try{members=SignAssembly.members(source,null);}catch(IllegalArgumentException unavailable){return true;}
         for(var other:members)if(other!=source)for(var entry:ports(other))if(port(other,entry).distanceToSqr(point)<1e-8)return true;
@@ -81,7 +88,7 @@ public final class SignSupports {
             }
         }return offsets;
     }
-    /** 只在本次放置邻域内寻找同材质端口，选择误差最小的一对；不扫描整张地图。 */
+    /** 只在放置邻域内寻找同材质、兼容的端口，选择误差最小的一对；桁架不吸到竖向接口，不扫描整张地图。 */
     public static void place(SignEntity sign,ServerPlayer player){
         var own=SignCatalog.MODELS.get(sign.model()).getAsJsonArray("ports_m");if(own.isEmpty())return;
         SignEntity source=null;Vec3 delta=Vec3.ZERO;double best=.81*.81;
@@ -89,8 +96,9 @@ public final class SignSupports {
             if(pos.equals(sign.getBlockPos())||!LoadedChunks.contains(sign.getLevel(),pos)||!(sign.getLevel().getBlockEntity(pos) instanceof SignEntity other)
                     ||!SignCatalog.board(other.model()).isEmpty()||other.getBlockState().getValue(FacilityBlock.FACING)!=sign.getBlockState().getValue(FacilityBlock.FACING)
                     ||other.model().endsWith("black")!=sign.model().endsWith("black"))continue;
-            for(var end:SignCatalog.MODELS.get(other.model()).getAsJsonArray("ports_m"))for(var start:own){
-                var diff=port(other,end).subtract(port(sign,start));double distance=diff.lengthSqr();
+            var otherPorts=ports(other);for(int end=0;end<otherPorts.size();end++)for(int start=0;start<own.size();start++){
+                if(!compatible(sign.model(),start,other.model(),end))continue;
+                var diff=port(other,otherPorts.get(end)).subtract(port(sign,own.get(start)));double distance=diff.lengthSqr();
                 if(distance<best){best=distance;delta=diff;source=other;}
             }
         }

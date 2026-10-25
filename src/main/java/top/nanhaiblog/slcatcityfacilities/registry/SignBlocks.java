@@ -22,14 +22,14 @@ public final class SignBlocks {
             ()->ContentRegistration.entityType(SignEntity::new,ALL.values().stream().map(Supplier::get).toArray(SignBlock[]::new)));
     /** 注册容器不持有世界数据。 */
     private SignBlocks() {}
-    /** 旧型号身份保留；拼板接入正面边缘续接物品，辅助牌与横杆复用各自安装入口，创造栏仍只展示三色通用板。 */
+    /** 保留全部型号身份；牌板共用跨格装牌和四边续接入口，横杆及两米桁架共用端口安装物品，创造栏仍只展示三色通用板。 */
     public static void register() {
         ALL.forEach((model,block)->{
-            if(model.equals("board_auxiliary_rectangle")||!SignCatalog.family(model).isEmpty()||model.startsWith("arm_"))ContentRegistration.item("sign_"+model,p->{
+            if(!SignCatalog.board(model).isEmpty()||model.startsWith("arm_")||model.startsWith("truss_"))ContentRegistration.item("sign_"+model,p->{
                     //? if >=1.21.11 {
                     p.useBlockDescriptionPrefix();
                     //?}
-                    return model.startsWith("arm_")?new SignSupportItem(block.get(),p):new SignBoardItem(block.get(),p);
+                    return SignCatalog.board(model).isEmpty()?new SignSupportItem(block.get(),p):new SignBoardItem(block.get(),p);
             });else ContentRegistration.blockItem(block);
         });
         ContentRegistration.tab("road_signs",()->ContentRegistration.tabBuilder().title(Component.translatable("itemGroup.slcatcityfacilities.road_signs"))

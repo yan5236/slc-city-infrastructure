@@ -29,11 +29,12 @@ def save_svg(name, body, width=512, height=512):
 
 
 def boards():
-    """制作空白形状及蓝绿九宫格；板内边缘无边框，禁止符号作为独立覆盖层。"""
+    """制作空白形状、最低限速圆弧和蓝绿拼板；圆弧覆盖层保留整圆坐标，叠在蓝圆底板上不产生矩形白角。"""
     result = []
     shapes = {
         "prohibition_circle": '<circle cx="256" cy="256" r="249" fill="white"/><circle cx="256" cy="256" r="219" fill="none" stroke="#e52220" stroke-width="49"/>',
         "mandatory_circle": '<circle cx="256" cy="256" r="250" fill="#1555a2" stroke="white" stroke-width="6"/>',
+        "minimum_speed_cap": '<defs><clipPath id="disc"><circle cx="256" cy="256" r="256"/></clipPath></defs><rect x="0" y="384" width="512" height="128" fill="white" clip-path="url(#disc)"/>',
         "restriction_end_circle": '<circle cx="256" cy="256" r="248" fill="white" stroke="#161616" stroke-width="12"/>',
         "warning_triangle": '<path d="M256 39 L496 467 Q502 479 488 479 H24 Q10 479 16 467 L256 39Z" fill="#ffbf42" stroke="#ffbf42" stroke-width="20" stroke-linejoin="round"/><path d="M256 55 L484 468 H28Z" fill="none" stroke="#111" stroke-width="32" stroke-linejoin="round"/>',
         "yield_triangle": '<path d="M28 38 H484 L256 462Z" fill="white" stroke="#e52220" stroke-width="42" stroke-linejoin="round"/>',
@@ -50,7 +51,7 @@ def boards():
     shapes["restriction_end_stripes"] = '<path d="M88 424 L424 88 M103 439 L439 103 M118 454 L454 118 M73 409 L409 73" stroke="#111" stroke-width="9"/>'
     shapes["height_arrows"] = '<path d="M210 104H302L256 157Z M210 408H302L256 355Z" fill="#111"/>'
     for name, body in shapes.items():
-        result.append({"id": name, "svg": save_svg(name, body), "kind": "overlay" if name.endswith(("slash", "cross", "stripes", "arrows")) else "board"})
+        result.append({"id": name, "svg": save_svg(name, body), "kind": "overlay" if name.endswith(("slash", "cross", "stripes", "arrows", "cap")) else "board"})
     for color in ("blue", "green"):
         for row, vertical in enumerate(("top", "middle", "bottom")):
             for col, horizontal in enumerate(("left", "center", "right")):
@@ -113,7 +114,7 @@ def symbol_layer(symbol, color="#111111"):
 
 
 def templates(symbols):
-    """按类别保存分层参考模板，辅助箭头等比置于白底牌内；文字以字号 2% 同色描边加重。"""
+    """按类别保存分层模板；最低限速的蓝圆、白色下圆弧和数字分别独立，文字以字号 2% 同色描边加重。"""
     result = []
     for item in symbols:
         category = item["category"]
@@ -137,6 +138,10 @@ def templates(symbols):
         result.append(entry)
     for value in (5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120):
         result.append({"id": f"speed_{value}", "name": f"限速 {value}", "canvas": [512, 512], "layers": [{"type": "board", "asset": "prohibition_circle"}, {"type": "text", "text": str(value), "x": 256, "y": 256, "size": 220 if value < 100 else 175, "anchor": "mm", "font": "SLCat Road Sans SC", "color": "#111111"}]})
+    for value in (60, 70):
+        bounds=ImageFont.truetype(str(FONT_PATH),220).getbbox(str(value))
+        width=round(220*(bounds[2]-bounds[0])/(bounds[3]-bounds[1]),3)
+        result.append({"id": f"minimum_speed_{value}", "name": f"最低限速 {value}（底部白色圆弧）", "canvas": [512, 512], "layers": [{"type": "board", "asset": "mandatory_circle"}, {"type": "board", "asset": "minimum_speed_cap"}, {"type": "text", "text": str(value), "x": 256, "y": 220, "size": 220, "width":width, "color": "#ffffff"}]})
     for name, board, text in (("stop", "stop_octagon", "停"), ("yield", "yield_triangle", "让"), ("height", "prohibition_circle", "3.5m"), ("weight", "prohibition_circle", "10t"), ("parking", "blue_rectangle", "P"), ("hours", "auxiliary_rectangle", "7:00—9:00")):
         size={"yield":145,"hours":78,"height":125}.get(name,220)
         entry={"id": name, "name": text, "canvas": [512, 512], "layers": [{"type": "board", "asset": board}, {"type": "text", "text": text, "x": 256, "y": 193 if name == "yield" else 256, "anchor": "mm", "size":size, "font": "SLCat Road Sans SC", "color": "#ffffff" if name in ("stop", "parking") else "#111111"}], "status": "editable_demo"}
