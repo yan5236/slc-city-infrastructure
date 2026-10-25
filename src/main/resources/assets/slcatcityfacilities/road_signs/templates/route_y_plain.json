@@ -1,0 +1,24 @@
+{
+  "id": "route_y_plain",
+  "name": "Y形分岔几何",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "blue_rectangle"
+    },
+    {
+      "type": "symbol",
+      "asset": "route_y_plain",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#ffffff"
+    }
+  ],
+  "status": "reference_composition"
+}

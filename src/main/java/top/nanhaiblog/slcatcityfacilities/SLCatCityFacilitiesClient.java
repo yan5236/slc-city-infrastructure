@@ -40,6 +40,7 @@ public final class SLCatCityFacilitiesClient {
 
     /** 为数字、连线、道闸杆件和识别器注册共享实体渲染器。 */
     private static void registerRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(top.nanhaiblog.slcatcityfacilities.registry.SignBlocks.ENTITY.get(), top.nanhaiblog.slcatcityfacilities.client.SignRenderer::new);
         event.registerBlockEntityRenderer(top.nanhaiblog.slcatcityfacilities.registry.TrafficEntities.SIGNAL.get(),
                 top.nanhaiblog.slcatcityfacilities.client.SignalDisplayRenderer::new);
         event.registerBlockEntityRenderer(top.nanhaiblog.slcatcityfacilities.registry.TrafficEntities.BARRIER.get(),

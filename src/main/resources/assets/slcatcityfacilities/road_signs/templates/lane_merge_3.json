@@ -1,0 +1,24 @@
+{
+  "id": "lane_merge_3",
+  "name": "三车道减少",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "blue_rectangle"
+    },
+    {
+      "type": "symbol",
+      "asset": "lane_merge_3",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#ffffff"
+    }
+  ],
+  "status": "reference_composition"
+}

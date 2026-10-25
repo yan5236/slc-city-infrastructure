@@ -1,0 +1,24 @@
+{
+  "id": "chevron_left_2",
+  "name": "线形诱导/left/2",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "blue_rectangle"
+    },
+    {
+      "type": "symbol",
+      "asset": "chevron_left_2",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#ffffff"
+    }
+  ],
+  "status": "reference_composition"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "arrow_keep_right",
+  "name": "靠右侧行驶",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "mandatory_circle"
+    },
+    {
+      "type": "symbol",
+      "asset": "arrow_keep_right",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#ffffff"
+    }
+  ],
+  "status": "reference_composition"
+}

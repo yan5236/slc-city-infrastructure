@@ -1,0 +1,24 @@
+{
+  "id": "hot_water",
+  "name": "热水",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "blue_rectangle"
+    },
+    {
+      "type": "symbol",
+      "asset": "hot_water",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#ffffff"
+    }
+  ],
+  "status": "reference_composition"
+}

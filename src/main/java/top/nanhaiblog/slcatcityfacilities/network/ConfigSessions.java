@@ -125,6 +125,7 @@ public final class ConfigSessions extends SavedData {
         if (!player.level().dimension().identifier().toString().equals(s.dimension)
                 || !ControlAccess.allowed(player, s.pos, true)) return false;
         var entity = player.level().getBlockEntity(s.pos);
+        if(s.mode.equals("road_sign"))return ControlAccess.hasWrench(player) && entity instanceof top.nanhaiblog.slcatcityfacilities.roadsign.SignEntity sign && sign.identity.equals(s.identity);
         if(s.mode.equals("parking"))return ControlAccess.hasWrench(player) && s.identity.equals(top.nanhaiblog.slcatcityfacilities.parking.ParkingLinks.identity(entity));
         if (entity instanceof top.nanhaiblog.slcatcityfacilities.model.ModelVariantTarget target)
             return ConfigNetworking.hasModelTool(player) && target.identity().equals(s.identity);

@@ -65,10 +65,11 @@ public final class ConfigNetworking {
     public static void open(ServerPlayer player, BlockPos pos) {
         if (!ControlAccess.hasWrench(player) || !ControlAccess.allowed(player, pos, true)) return;
         var entity = player.level().getBlockEntity(pos);
-        String identity = entity instanceof ControllerEntity c ? c.identity() : entity instanceof SignalEntity s ? s.identity() : top.nanhaiblog.slcatcityfacilities.parking.ParkingLinks.identity(entity);
+        String identity = entity instanceof top.nanhaiblog.slcatcityfacilities.roadsign.SignEntity sign ? sign.identity : entity instanceof ControllerEntity c ? c.identity() : entity instanceof SignalEntity s ? s.identity() : top.nanhaiblog.slcatcityfacilities.parking.ParkingLinks.identity(entity);
         if (identity == null) return;
         var sessions = ConfigSessions.get(player); var session = sessions.open(player, pos, identity);
         if(entity instanceof top.nanhaiblog.slcatcityfacilities.recognizer.RecognizerEntity || entity instanceof top.nanhaiblog.slcatcityfacilities.parking.ParkingServerEntity)session.mode="parking";
+        if(entity instanceof top.nanhaiblog.slcatcityfacilities.roadsign.SignEntity)session.mode="road_sign";
         try { ServerTransport.send(player, response(session, OPEN_REQUEST, "open", device(player, session))); }
         catch (RuntimeException invalid) { player.displayClientMessage(net.minecraft.network.chat.Component.translatable("error.slcatcityfacilities.read_config"), true); }
     }
@@ -86,6 +87,7 @@ public final class ConfigNetworking {
     }
     /** 返回设备快照；模型提供自己的列表，柜体方案仅缓存在本会话并由客户端分块拉取。 */
     private static JsonObject device(ServerPlayer player, ConfigSessions.Session session) {
+        if(session.mode.equals("road_sign"))return ((top.nanhaiblog.slcatcityfacilities.roadsign.SignEntity)player.level().getBlockEntity(session.pos)).snapshot();
         if(session.mode.equals("parking")||session.mode.equals("plate"))return ParkingNetworking.snapshot(player,session);
         JsonObject data = new JsonObject(); data.addProperty("pos", session.pos.asLong()); data.addProperty("identity", session.identity);
         var entity = player.level().getBlockEntity(session.pos);
@@ -148,7 +150,7 @@ public final class ConfigNetworking {
     }
     /** 写操作结果保留到会话结束，读操作只保留最近四项，防止重试重新创建组。 */
     private static void cache(ConfigSessions.Session session, UUID id, ConfigResponse response, String action) {
-        if (Set.of("mutate", "commit", "signal", "begin", "parking", "road", "roadPick").contains(action)) session.results.put(id, response);
+        if (Set.of("mutate", "commit", "signal", "sign", "begin", "parking", "road", "roadPick").contains(action)) session.results.put(id, response);
         else {
             session.recent.put(id, response);
             while (session.recent.size() > 4) session.recent.remove(session.recent.keySet().iterator().next());
@@ -161,6 +163,7 @@ public final class ConfigNetworking {
     }
     /** 模型会话仅接受外观、刷新及退出；其余设备继续处理分块与目录动作。 */
     private static JsonObject execute(ServerPlayer player, ConfigSessions.Session s, String action, JsonObject data) {
+        if(s.mode.equals("road_sign"))return SignNetworking.execute(player,s,action,data);
         if(s.mode.equals("road"))return RoadNetworking.execute(player,s,action,data);
         if(s.mode.equals("parking")||s.mode.equals("plate"))return ParkingNetworking.execute(player,s,action,data);
         if (player.level().getBlockEntity(s.pos) instanceof top.nanhaiblog.slcatcityfacilities.model.ModelVariantTarget target) {

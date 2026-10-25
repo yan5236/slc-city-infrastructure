@@ -1,0 +1,28 @@
+{
+  "id": "no_car_front",
+  "name": "禁止通行组合 / car_front",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "prohibition_circle"
+    },
+    {
+      "type": "symbol",
+      "asset": "car_front",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#111111"
+    },
+    {
+      "type": "board",
+      "asset": "prohibition_slash"
+    }
+  ],
+  "status": "editable_demo"
+}

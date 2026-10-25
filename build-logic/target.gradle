@@ -85,6 +85,14 @@ tasks.register('verifyRoadMarkingRules', JavaExec) {
     if(providers.gradleProperty('roadExport').isPresent()) args(new File(rootProject.projectDir,'.local/road-geometries.json').absolutePath)
 }
 tasks.named('check') { dependsOn 'verifyRoadMarkingRules' }
+// 分层标牌协议、全部模板和真实栅格像素使用共享针对性检查。
+tasks.register('verifyRoadSignRules', JavaExec) {
+    dependsOn tasks.named('testClasses'), tasks.named('processResources')
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
+    mainClass = 'top.nanhaiblog.slcatcityfacilities.SignChecks'
+    systemProperty 'java.awt.headless', 'true'
+}
+tasks.named('check') { dependsOn 'verifyRoadSignRules' }
 // 固定规模场景显式运行，不把较重的性能记录强加给每次局部 check。
 tasks.register('verifyRoadMarkingScale', JavaExec) {
     dependsOn tasks.named('testClasses')

@@ -52,7 +52,7 @@ public abstract class ModernScreen extends Screen {
         session.keepAlive();
         if (minecraft.player == null || minecraft.level == null || !InteractionRange.within(minecraft.player, session.pos, 1)) { onClose(); return; }
         var entity = minecraft.level.getBlockEntity(session.pos);
-        String identity = entity instanceof top.nanhaiblog.slcatcityfacilities.control.ControllerEntity c ? c.identity()
+        String identity = entity instanceof top.nanhaiblog.slcatcityfacilities.roadsign.SignEntity sign ? sign.identity : entity instanceof top.nanhaiblog.slcatcityfacilities.control.ControllerEntity c ? c.identity()
                 : entity instanceof top.nanhaiblog.slcatcityfacilities.control.SignalEntity lamp ? lamp.identity() : ParkingLinks.identity(entity);
         if (!session.device.has("identity") || !java.util.Objects.equals(identity,session.device.get("identity").getAsString())) onClose();
     }

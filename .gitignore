@@ -11,3 +11,10 @@ __pycache__/
 /gradle.properties
 
 /dist/
+
+# 道路标牌制作源与预览只保留本地；src/main/resources 中的运行资源正常入库。
+/models/road_signs/
+/assets/road-signs/*
+!/assets/road-signs/README.md
+!/assets/road-signs/source-crops.json
+!/assets/road-signs/component-sources.json

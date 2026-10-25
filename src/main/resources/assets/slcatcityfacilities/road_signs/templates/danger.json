@@ -1,0 +1,24 @@
+{
+  "id": "danger",
+  "name": "注意危险",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "warning_triangle"
+    },
+    {
+      "type": "symbol",
+      "asset": "danger",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#111111"
+    }
+  ],
+  "status": "reference_composition"
+}

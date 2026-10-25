@@ -69,6 +69,7 @@ public final class EditorSession {
     /** 根据设备种类打开信号或通用模型页面，长方案逐块读取且核对摘要。 */
     public void load() {
         switch(device.get("kind").getAsString()) {
+            case "road_sign" -> {Minecraft.getInstance().setScreen(new SignScreen(this));return;}
             case "road" -> {RoadClient.draft(token,device);Minecraft.getInstance().setScreen(new RoadScreen(this));return;}
             case "recognizer" -> {Minecraft.getInstance().setScreen(new RecognizerScreen(this));return;}
             case "parking" -> {Minecraft.getInstance().setScreen(new ParkingServerScreen(this));return;}

@@ -1,0 +1,26 @@
+{
+  "id": "yield",
+  "name": "让",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "yield_triangle"
+    },
+    {
+      "type": "text",
+      "text": "让",
+      "x": 256,
+      "y": 193,
+      "anchor": "mm",
+      "size": 145,
+      "font": "SLCat Road Sans SC",
+      "color": "#111111",
+      "stroke_width": 3
+    }
+  ],
+  "status": "editable_demo"
+}

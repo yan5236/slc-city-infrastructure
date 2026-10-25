@@ -5,7 +5,7 @@ def sourceRoot = rootProject.projectDir
 if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProperty('signalGameTests').isPresent()) {
     def generatedChecks = layout.buildDirectory.dir('generated/legacyGameChecks')
     def generatedData = layout.buildDirectory.dir('generated/legacyGameData')
-    def names = ['RoadGameTests', 'ParkingGameTests', 'RecognizerGameTests', 'BarrierGameTests', 'ControlGameTests', 'DoublePoleGameTests', 'ModernConfigGameTests', 'PlacementGameTests', 'SignalGameTests', 'YellowFlashGameTests']
+    def names = ['SignGameTests', 'RoadGameTests', 'ParkingGameTests', 'RecognizerGameTests', 'BarrierGameTests', 'ControlGameTests', 'DoublePoleGameTests', 'ModernConfigGameTests', 'PlacementGameTests', 'SignalGameTests', 'YellowFlashGameTests']
     def generatedFiles = fileTree(generatedChecks).matching { include '**/*.java' }
     def prepare = tasks.register('prepareLegacyGameChecks', Sync) {
         inputs.dir(new File(sourceRoot, 'src/gameTest/java'))
@@ -31,6 +31,7 @@ if (target.minecraft in ['1.20.1', '1.20.4', '1.21.1'] && providers.gradleProper
                     matcher = source =~ /public static void register\w*\([^)]*\)\s*\{/
                 }
                 def name = file.name.replace('.java', '')
+                source = source.replace('.getStringOr("sign","")', '.getString("sign")')
                 source = source.replace("private ${name}()", "public ${name}()")
                 def methods = name == 'PlacementGameTests' ? ['verifyArm', 'verifyMount', 'verifyController'] : ['verify']
                 def template = target.loader == 'neoforge' ? 'empty' : 'slcatcityfacilities:empty'

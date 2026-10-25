@@ -1,0 +1,30 @@
+{
+  "id": "height",
+  "name": "3.5m",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "prohibition_circle"
+    },
+    {
+      "type": "text",
+      "text": "3.5m",
+      "x": 256,
+      "y": 256,
+      "anchor": "mm",
+      "size": 125,
+      "font": "SLCat Road Sans SC",
+      "color": "#111111",
+      "stroke_width": 2
+    },
+    {
+      "type": "board",
+      "asset": "height_arrows"
+    }
+  ],
+  "status": "editable_demo"
+}

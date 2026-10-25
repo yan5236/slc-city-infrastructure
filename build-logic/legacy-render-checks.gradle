@@ -4,7 +4,7 @@ def sourceRoot = rootProject.projectDir
 // 将原动态几何和界面断言接到旧版原生缓冲；不改变断言预期。
 ext.adaptLegacyRenderChecks = { File folder ->
     def base = new File(folder, 'top/nanhaiblog/slcatcityfacilities/client')
-    ['ParkingClientChecks.java', 'ControlClientTests.java', 'FolderBrowserClientTests.java', 'ModernScreenCaptures.java'].each { name ->
+    ['SignClientChecks.java', 'ParkingClientChecks.java', 'ControlClientTests.java', 'FolderBrowserClientTests.java', 'ModernScreenCaptures.java'].each { name ->
         def source = new File(sourceRoot, 'src/clientTest/java/top/nanhaiblog/slcatcityfacilities/client/' + name).getText('UTF-8').replace('\r\n', '\n')
         source = source.replace('        RecognizerClientChecks.verify();', '')
         source = source.replaceAll(/(?m)^import net\.minecraft\.client\.renderer\.(SubmitNodeCollector|SubmitNodeStorage|state.CameraRenderState);\n/, '')
@@ -25,6 +25,17 @@ ext.adaptLegacyRenderChecks = { File folder ->
         source = source.replaceAll(/renderer\.submit\(state, new PoseStack\(\), (\w+), new CameraRenderState\(\)\)/, 'LegacyRenderBuffers.submit(state, new PoseStack(), $1)')
         source = source.replaceAll(/type\.format\(\)\.getOffset\(VertexFormatElement\.(\w+)\)/, 'LegacyRenderBuffers.offset(type.format(), "$1")')
         source = source.replaceAll(/(?s)                        var flags = type\.pipeline\(\).*?throw new AssertionError\("Digit lighting differs from unshaded full-bright signal: " \+ flags\);/, '                        LegacyRenderBuffers.verifyShader(type);')
+        if (name == 'SignClientChecks.java') {
+            source = source.replaceAll(/(?m)^import net\.minecraft\.client\.input\..*\n/, '')
+                .replace('.init(480,300)', '.init(net.minecraft.client.Minecraft.getInstance(),480,300)')
+                .replace('canvas.onClick(mouse(x,y),false)', target.loader == 'neoforge' ? 'canvas.onClick(x,y,0)' : 'canvas.onClick(x,y)')
+                .replace('tabs.onClick(mouse(x,y),false)', target.loader == 'neoforge' ? 'tabs.onClick(x,y,0)' : 'tabs.onClick(x,y)')
+                .replace('list.onClick(mouse(list.getX()+10,list.getY()+10),false)', target.loader == 'neoforge' ? 'list.onClick(list.getX()+10,list.getY()+10,0)' : 'list.onClick(list.getX()+10,list.getY()+10)')
+                .replace('canvas.onDrag(mouse(x,y),dx,dy)', 'canvas.onDrag(x,y,dx,dy)')
+                .replace('canvas.onRelease(mouse(x,y))', 'canvas.onRelease(x,y)')
+                .replaceAll(/(?m)^    private static MouseButtonEvent mouse.*\n/, '')
+            if (target.minecraft == '1.20.1') source = source.replace('canvas.mouseScrolled(canvas.getX()+10,canvas.getY()+10,0,2)', 'canvas.mouseScrolled(canvas.getX()+10,canvas.getY()+10,2)')
+        }
         if (name == 'FolderBrowserClientTests.java') {
             source = source.replaceAll(/(?m)^import net\.minecraft\.client\.input\..*\n/, '')
                 .replaceAll(/screen\.mouseClicked\(mouse\(([^)]*)\), false\)/, 'screen.mouseClicked($1, 0)')

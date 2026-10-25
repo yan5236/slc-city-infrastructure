@@ -1,0 +1,24 @@
+{
+  "id": "aux_both_directions",
+  "name": "辅助牌双向箭头",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "auxiliary_rectangle"
+    },
+    {
+      "type": "symbol",
+      "asset": "aux_both_directions",
+      "x": 128,
+      "y": 128,
+      "width": 256,
+      "height": 256,
+      "color": "#111111"
+    }
+  ],
+  "status": "reference_composition"
+}

@@ -19,10 +19,15 @@ public final class ModernScreenCaptures {
     private static int index, frames, resizeAttempts;
     private static boolean saving;
     private static volatile boolean saved;
+    private static int signReviewCount;
     /** 测试事件入口无需实例。 */
     private ModernScreenCaptures() {}
     /** 构建可审阅的中文页面夹具，目录只填测试行，不伪造服务端连接。 */
     public static void start() throws Exception {
+        if("1".equals(System.getenv("SLCAT_SIGN_UI_REVIEW"))){
+            var pages=SignClientChecks.screens();signReviewCount=pages.size();screens.addAll(pages);screens.addAll(SignClientChecks.screens());
+            Minecraft.getInstance().options.guiScale().set(4);signReviewWindow(320);return;
+        }
         var data = EditorSession.object("pos", 0L, "kind", "controller", "running", true, "yellowFlash", false, "revision", 0);
         var ids = new com.google.gson.JsonArray(); for (int i = 0; i < 4; i++) ids.add(TimingPlan.legacyId(i).toString()); data.add("presetIds", ids);
         var controller = new ControllerScreen(new EditorSession(UUID.randomUUID(), data), TimingPlan.parse(TimingPlan.PRESET, 3, 2));
@@ -53,6 +58,7 @@ public final class ModernScreenCaptures {
         models.add("previews",previews);
         screens.add(new ModelVariantScreen(new EditorSession(UUID.randomUUID(), models)));
         screens.addAll(ParkingClientChecks.screens());
+        screens.addAll(SignClientChecks.screens());
         var minecraft = Minecraft.getInstance();
         minecraft.options.guiScale().set(4);
         org.lwjgl.glfw.GLFW.glfwSetWindowSize(minecraft.getWindow().handle(), 1920, 1017);
@@ -67,8 +73,11 @@ public final class ModernScreenCaptures {
         }
         if (saved) { saved = false; saving = false; frames = 0; index++; }
         if (index >= screens.size()) { screens.clear(); minecraft.stop(); return; }
+        if(signReviewCount>0){int desired=index<signReviewCount?320:480;if(minecraft.getWindow().getGuiScaledWidth()!=desired){signReviewWindow(desired);minecraft.resizeDisplay();frames=0;return;}}
         if (minecraft.screen != screens.get(index)) minecraft.setScreen(screens.get(index));
     }
+    /** 只调整独立测试窗口，分别截图最小布局和用户指出拥挤的实际 GUI 尺寸。 */
+    private static void signReviewWindow(int width){org.lwjgl.glfw.GLFW.glfwSetWindowSize(Minecraft.getInstance().getWindow().handle(),width*4,width==320?960:1017);}
     /** 等实际绘制稳定后保存帧缓冲，写入完成后才切到下个页面。 */
     @SubscribeEvent public static void frame(RenderFrameEvent.Post event) {
         if (screens.isEmpty() || index >= screens.size() || saving) return;
@@ -79,6 +88,6 @@ public final class ModernScreenCaptures {
         saving = true; var minecraft = Minecraft.getInstance();
         if (minecraft.getWindow().getGuiScale() != 4) { saving = false; frames = 0; return; }
         System.out.println("GUI capture scale=" + minecraft.getWindow().getGuiScale() + " size=" + minecraft.getWindow().getGuiScaledWidth() + "x" + minecraft.getWindow().getGuiScaledHeight());
-        Screenshot.grab(Path.of(".").toFile(), "modern-" + index + ".png", minecraft.getMainRenderTarget(), 1, message -> saved = true);
+        Screenshot.grab(Path.of(".").toFile(), (signReviewCount>0?"sign-ui-":"modern-") + index + ".png", minecraft.getMainRenderTarget(), 1, message -> saved = true);
     }
 }

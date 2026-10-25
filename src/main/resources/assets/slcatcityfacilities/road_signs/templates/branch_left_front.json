@@ -1,0 +1,24 @@
+{
+  "id": "branch_left_front",
+  "name": "左前岔路",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "warning_triangle"
+    },
+    {
+      "type": "symbol",
+      "asset": "branch_left_front",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#111111"
+    }
+  ],
+  "status": "reference_composition"
+}

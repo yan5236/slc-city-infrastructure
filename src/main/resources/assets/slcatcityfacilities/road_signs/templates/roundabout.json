@@ -1,0 +1,24 @@
+{
+  "id": "roundabout",
+  "name": "环形交叉",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "warning_triangle"
+    },
+    {
+      "type": "symbol",
+      "asset": "roundabout",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#111111"
+    }
+  ],
+  "status": "reference_composition"
+}

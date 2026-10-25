@@ -1,0 +1,28 @@
+{
+  "id": "no_bus_side",
+  "name": "禁止通行组合 / bus_side",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "prohibition_circle"
+    },
+    {
+      "type": "symbol",
+      "asset": "bus_side",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#111111"
+    },
+    {
+      "type": "board",
+      "asset": "prohibition_slash"
+    }
+  ],
+  "status": "editable_demo"
+}

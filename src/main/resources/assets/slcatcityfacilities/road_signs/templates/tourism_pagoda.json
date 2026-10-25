@@ -1,0 +1,24 @@
+{
+  "id": "tourism_pagoda",
+  "name": "旅游景区塔山",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "brown_rectangle"
+    },
+    {
+      "type": "symbol",
+      "asset": "tourism_pagoda",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#ffffff"
+    }
+  ],
+  "status": "reference_composition"
+}

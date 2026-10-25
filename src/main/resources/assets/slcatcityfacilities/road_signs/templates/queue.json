@@ -1,0 +1,24 @@
+{
+  "id": "queue",
+  "name": "注意排队车辆",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "warning_inverse"
+    },
+    {
+      "type": "symbol",
+      "asset": "queue",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#ffbf42"
+    }
+  ],
+  "status": "reference_composition"
+}

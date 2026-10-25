@@ -1,0 +1,24 @@
+{
+  "id": "caravan",
+  "name": "房车营地",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "brown_rectangle"
+    },
+    {
+      "type": "symbol",
+      "asset": "caravan",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#ffffff"
+    }
+  ],
+  "status": "reference_composition"
+}

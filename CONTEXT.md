@@ -1,5 +1,7 @@
 # 城市设施领域约定
 
+道路标牌已完成核心需求访谈，当前制作至 230 个图形并完成本批裁剪复核（仍非全册覆盖）；已确认规则见[道路标牌领域约定](docs/road-signs/CONTEXT.md)，素材、来源和验证边界见[素材交付记录](docs/road-signs/ASSETS.md)。方块、创造分类与扳手编辑器已接入，使用和验证范围见[游戏接入记录](docs/road-signs/IMPLEMENTATION.md)。
+
 本文件记录已确认的领域语言与规则。停车收费与读卡通行已实现，使用方式见 docs/PARKING.md，验证范围见 docs/VERIFICATION.md；道路标线实现进行中，尚未完成全部规划；最新交互修订及与代码的差异见 docs/road-markings/CONTEXT.md 和 IMPLEMENTATION.md。
 
 ## 领域语言

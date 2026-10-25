@@ -1,0 +1,25 @@
+{
+  "id": "speed_110",
+  "name": "限速 110",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "prohibition_circle"
+    },
+    {
+      "type": "text",
+      "text": "110",
+      "x": 256,
+      "y": 256,
+      "size": 175,
+      "anchor": "mm",
+      "font": "SLCat Road Sans SC",
+      "color": "#111111",
+      "stroke_width": 4
+    }
+  ]
+}

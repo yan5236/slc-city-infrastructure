@@ -31,6 +31,7 @@ public final class LegacyClientRegistration {
     }
     // 注册共享信号与道闸渲染器，跨版本不复制显示算法。
     @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(top.nanhaiblog.slcatcityfacilities.registry.SignBlocks.ENTITY.get(), top.nanhaiblog.slcatcityfacilities.client.SignRenderer::new);
         event.registerBlockEntityRenderer(TrafficEntities.SIGNAL.get(), SignalDisplayRenderer::new);
         event.registerBlockEntityRenderer(TrafficEntities.BARRIER.get(), top.nanhaiblog.slcatcityfacilities.client.BarrierRenderer::new);
         event.registerBlockEntityRenderer(TrafficEntities.RECOGNIZER.get(), top.nanhaiblog.slcatcityfacilities.client.RecognizerRenderer::new);

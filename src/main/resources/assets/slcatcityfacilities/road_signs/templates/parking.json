@@ -1,0 +1,26 @@
+{
+  "id": "parking",
+  "name": "P",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "blue_rectangle"
+    },
+    {
+      "type": "text",
+      "text": "P",
+      "x": 256,
+      "y": 256,
+      "anchor": "mm",
+      "size": 220,
+      "font": "SLCat Road Sans SC",
+      "color": "#ffffff",
+      "stroke_width": 4
+    }
+  ],
+  "status": "editable_demo"
+}

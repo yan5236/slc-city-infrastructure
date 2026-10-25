@@ -1,0 +1,24 @@
+{
+  "id": "snow",
+  "name": "注意冰雪",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "warning_inverse"
+    },
+    {
+      "type": "symbol",
+      "asset": "snow",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#ffbf42"
+    }
+  ],
+  "status": "reference_composition"
+}

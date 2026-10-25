@@ -1,5 +1,15 @@
 # 架构
 
+## 道路标志
+
+`roadsign` 独立负责结构化版面、草稿变换、实体存档与拼装，`SignNetworking` 复用配置会话、去重及修订校验。`SignBlocks` 从随包目录注册实体部件；三个加载器客户端入口装配同一 `SignRenderer`。`SignScreen`、模板库复用原有 UI 控件，`SignRaster` 是编辑器与世界的共同合成路径。制作源由工具导出到 `src/main/resources`，普通构建无需本地模型工程。操作与验证边界见 [道路标志实施记录](road-signs/IMPLEMENTATION.md)。
+
+杆架由 `SignSupports` 维护真实端口与连接图，`SignSupportItem` 在原生放置前根据实际端口选独立空格，`SignCantilever` 只负责可调连接件的局部几何形变与端口高度；架高保存仍由 `SignAssembly` 原子校验、更新整组。`SignUseItemMixin` 通过 `SignInteractions` 的服务端实际射线校验接入原生使用物品包，保留真实点击点供上下接口选择；不新增独立放置协议或绕开原生物品消耗。渲染器按型号与架高缓存最多 128 份网格，立柱和斜撑伸长但不整体拉粗管件。
+
+`SignBoardItem` 从实际牌面四边推导同平面扩展格，斜放时将 AABB 命中沿视线投影回真实牌面；`SignAssembly` 为预检和正式拼接共用画布扩展预算。`SignBlock` 贴架时取同高度杆件的最外侧表面，避免粗立柱穿过装在细横杆上的牌。整牌横移沿基础横轴更新已有安装坐标，编辑器不改图层坐标或新增存档位置模型。
+
+## 通用边界
+
 - targets.json 是八目标的唯一清单，Stonecutter 按目标重新编译共享源码，平台源码互不引用。
 - src/main/java 保留原业务模块：block、control、group、item、network、client。阶段方案游戏序列化由 TimingPlanCodec 承担；CompiledTiming 使用 Java 17 集合操作。
 - registry 中的设施定义只有一份，使用 Supplier 与 EntityFactory 契约。平台 ContentRegistration 仅适配注册，不持有设备或玩家运行状态。
