@@ -32,8 +32,10 @@ public final class SignTextures {
             CACHE.remove(first.getKey());}return id;
     }
     /** 替换指定槽，像素所有权交给原生纹理管理器；上传失败时不泄漏 NativeImage。 */
-    public static void upload(Identifier id,JsonObject scene,String board){
-        var image=raster.render(scene,board,1024);var pixels=new NativeImage(image.getWidth(),image.getHeight(),false);
+    public static void upload(Identifier id,JsonObject scene,String board){register(id,raster.render(scene,board,1024));}
+    /** 把合成图转换为原生像素并注册为动态纹理，世界、编辑器与缩略图共用。 */
+    private static void register(Identifier id,java.awt.image.BufferedImage image){
+        var pixels=new NativeImage(image.getWidth(),image.getHeight(),false);
         for(int y=0;y<image.getHeight();y++)for(int x=0;x<image.getWidth();x++){
             int argb=image.getRGB(x,y);
             //? if >=1.21.11 {
@@ -50,5 +52,26 @@ public final class SignTextures {
         Minecraft.getInstance().getTextureManager().register(id,texture);
     }
     /** 资源重载释放 GPU 旧纹理与字体缓存，下次可见时按新资源重新合成。 */
-    public static void clear(){for(var id:CACHE.values())Minecraft.getInstance().getTextureManager().release(id);CACHE.clear();raster=create();resourceVersion++;}
+    public static void clear(){for(var id:CACHE.values())Minecraft.getInstance().getTextureManager().release(id);CACHE.clear();
+        for(var id:THUMBNAILS.values())Minecraft.getInstance().getTextureManager().release(id);THUMBNAILS.clear();raster=create();resourceVersion++;}
+
+    private static final Map<String,Identifier> THUMBNAILS=new LinkedHashMap<>(64,.75F,true);
+    private static int thumbnailBudget;
+    /** 每帧开始绘制网格前调用，限制新合成缩略图的数量，滚动大量素材时不卡顿。 */
+    static void beginThumbnails(){thumbnailBudget=3;}
+    /** 素材库网格使用的低分辨率合成图；按内容缓存最多 160 张，本帧预算用尽时返回空并在后续帧补齐。 */
+    static Identifier thumbnail(JsonObject scene,String board){
+        String key=board+scene;var found=THUMBNAILS.get(key);if(found!=null)return found;
+        if(thumbnailBudget<=0)return null;thumbnailBudget--;
+        var id=Ids.of("slcatcityfacilities","dynamic/sign_thumb_"+(sequence++));register(id,raster.render(scene,board,160));
+        THUMBNAILS.put(key,id);
+        while(THUMBNAILS.size()>160){var first=THUMBNAILS.entrySet().iterator().next();var old=first.getValue();
+            //? if >=1.21.11 {
+            Minecraft.getInstance().schedule(()->Minecraft.getInstance().getTextureManager().release(old));
+            //?} else {
+            /*Minecraft.getInstance().tell(()->Minecraft.getInstance().getTextureManager().release(old));
+            *///?}
+            THUMBNAILS.remove(first.getKey());}
+        return id;
+    }
 }

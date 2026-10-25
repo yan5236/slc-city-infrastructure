@@ -4,9 +4,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import top.nanhaiblog.slcatcityfacilities.client.ui.FlatButton;
+import top.nanhaiblog.slcatcityfacilities.client.ui.Icons;
+import top.nanhaiblog.slcatcityfacilities.client.ui.ToolbarButton;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import top.nanhaiblog.slcatcityfacilities.client.ui.Theme;
+import top.nanhaiblog.slcatcityfacilities.client.ui.Icon;
 import top.nanhaiblog.slcatcityfacilities.compat.Ids;
 import top.nanhaiblog.slcatcityfacilities.control.InteractionRange;
 
@@ -21,7 +25,8 @@ public final class ModelVariantScreen extends Screen {
     }
     /** 每页最多三张图片卡片；按窗口压缩图片区域，名称与关闭入口始终可见。 */
     @Override protected void init() {
-        panelWidth = Math.min(580, width - 24); panelHeight = Math.min(310, height - 24);
+        int margin = width < 400 || height < 280 ? 4 : 12;
+        panelWidth = Math.min(580, width - margin * 2); panelHeight = Math.min(310, height - margin * 2);
         left = (width - panelWidth)/2; top = (height - panelHeight)/2;
         var names = session.device.getAsJsonArray("models");
         var previews = session.device.getAsJsonArray("previews");
@@ -30,16 +35,16 @@ public final class ModelVariantScreen extends Screen {
         for (int i=0;i<count;i++) {
             int index = page*3+i;
             String[] texture = previews.get(index).getAsString().split(":",2);
-            addRenderableWidget(new PreviewCard(left+12+i*(cardWidth+gap),top+43,cardWidth,panelHeight-78,
+            addRenderableWidget(new PreviewCard(left+12+i*(cardWidth+gap),top+Theme.HEADER_HEIGHT+20,cardWidth,panelHeight-Theme.HEADER_HEIGHT-20-Theme.FOOTER_HEIGHT-6,
                     Component.translatable(names.get(index).getAsString()), Ids.of(texture[0],texture[1]),
                     index==session.device.get("model").getAsInt(), () -> select(index)));
         }
-        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), button -> onClose())
-                .bounds(left+panelWidth-72,top+panelHeight-26,60,18).build());
-        if (page>0) addRenderableWidget(Button.builder(Component.literal("<"), button -> { page--; rebuildWidgets(); })
-                .bounds(left+12,top+panelHeight-26,22,18).build());
-        if ((page+1)*3<names.size()) addRenderableWidget(Button.builder(Component.literal(">"), button -> { page++; rebuildWidgets(); })
-                .bounds(left+38,top+panelHeight-26,22,18).build());
+        int footer = top+panelHeight-Theme.FOOTER_HEIGHT+(Theme.FOOTER_HEIGHT-Theme.CONTROL_HEIGHT)/2;
+        var cancel = Component.translatable("gui.cancel");
+        int cancelWidth = font.width(cancel)+Icon.SIZE+22;
+        addRenderableWidget(new FlatButton(left+panelWidth-8-cancelWidth,footer,cancelWidth,Theme.CONTROL_HEIGHT,cancel,Icons.CLOSE,FlatButton.Style.SECONDARY,this::onClose));
+        if (page>0) addRenderableWidget(new ToolbarButton(left+8,footer,20,Theme.CONTROL_HEIGHT,Component.literal("<"),Icons.CHEVRON_LEFT,() -> { page--; rebuildWidgets(); }));
+        if ((page+1)*3<names.size()) addRenderableWidget(new ToolbarButton(left+30,footer,20,Theme.CONTROL_HEIGHT,Component.literal(">"),Icons.CHEVRON_RIGHT,() -> { page++; rebuildWidgets(); }));
     }
     /** 一次只发送一个选择请求，服务器确认后关闭，失败保留画面与错误信息。 */
     private void select(int index) {
@@ -48,14 +53,19 @@ public final class ModelVariantScreen extends Screen {
         session.request("model", EditorSession.object("model",index,"revision",session.device.get("revision").getAsLong()),
                 ignored -> minecraft.setScreen(null));
     }
-    /** 绘制画廊背景与标题，卡片承担主要视觉内容，不复用配置表单布局。 */
+    /** 与配置页相同的窗口框架：页眉标题、提示行，卡片承担主要视觉内容，底栏显示页码与错误。 */
     @Override public void render(GuiGraphics g,int mouseX,int mouseY,float partialTick) {
-        g.fill(0,0,width,height,0xB510141B);
-        g.fill(left,top,left+panelWidth,top+panelHeight,0xFF151C26);
-        g.fill(left,top,left+panelWidth,top+1,0xFF334757);
-        g.drawString(font,title,left+12,top+12,0xFFF0F5F7,false);
-        g.drawString(font,Component.translatable("gui.slcatcityfacilities.models_hint"),left+12,top+27,0xFF8FADB9,false);
-        if (!session.error.isEmpty()) g.drawString(font,Theme.elide(font,UiText.error(session.error).getString(),panelWidth-96),left+12,top+panelHeight-20,0xFFFF9292,false);
+        g.fill(0,0,width,height,Theme.SCRIM);
+        Theme.window(g,left,top,panelWidth,panelHeight);
+        g.fill(left+1,top+1,left+panelWidth-1,top+Theme.HEADER_HEIGHT,Theme.HEADER);
+        Theme.divider(g,left,top+Theme.HEADER_HEIGHT,panelWidth);
+        Theme.icon(g,Icons.IMAGE,left+10,top+(Theme.HEADER_HEIGHT-Icon.SIZE)/2,Theme.ACCENT_TEXT);
+        g.drawString(font,title,left+27,top+(Theme.HEADER_HEIGHT-8)/2,Theme.TEXT,false);
+        g.drawString(font,Theme.elide(font,Component.translatable("gui.slcatcityfacilities.models_hint").getString(),panelWidth-24),left+12,top+Theme.HEADER_HEIGHT+6,Theme.MUTED,false);
+        Theme.divider(g,left,top+panelHeight-Theme.FOOTER_HEIGHT,panelWidth);
+        int pages=(session.device.getAsJsonArray("models").size()+2)/3, footer=top+panelHeight-Theme.FOOTER_HEIGHT+(Theme.FOOTER_HEIGHT-8)/2;
+        if (pages>1) g.drawString(font,(page+1)+" / "+pages,left+56,footer,Theme.MUTED,false);
+        if (!session.error.isEmpty()) g.drawString(font,Theme.elide(font,UiText.error(session.error).getString(),panelWidth-180),left+(pages>1?90:12),footer,Theme.DANGER,false);
         super.render(g,mouseX,mouseY,partialTick);
     }
     //? if >=1.20.4 && <1.21.11 {
@@ -94,8 +104,9 @@ public final class ModelVariantScreen extends Screen {
         /*protected void renderWidget(GuiGraphics g,int mouseX,int mouseY,float partialTick) {
         *///?}
             int x=getX(),y=getY(),w=getWidth(),h=getHeight();
-            int border=selected ? 0xFF5DC6BD : isHoveredOrFocused() ? 0xFF779CAE : 0xFF30414D;
-            g.fill(x,y,x+w,y+h,border); g.fill(x+1,y+1,x+w-1,y+h-1,isHoveredOrFocused() ? 0xFF253642 : 0xFF1C2933);
+            Theme.soft(g,x,y,w,h,selected ? Theme.ACCENT_SOFT : isHoveredOrFocused() ? Theme.CONTROL_HOVER : Theme.CONTROL);
+            if (selected) { Theme.outline(g,x,y,w,h,Theme.ACCENT); Theme.outline(g,x+1,y+1,w-2,h-2,Theme.ACCENT); }
+            else if (isFocused()) Theme.outline(g,x,y,w,h,Theme.ACCENT_TEXT);
             int imageHeight=h-38, imageWidth=Math.min(w-12,imageHeight*750/950);
             imageHeight=imageWidth*950/750;
             //? if >=1.21.11 {
@@ -106,8 +117,8 @@ public final class ModelVariantScreen extends Screen {
             var font=Minecraft.getInstance().font;
             var lines=font.split(getMessage(),w-12);
             int textY=y+h-30;
-            for (int i=0;i<Math.min(2,lines.size());i++) g.drawString(font,lines.get(i),x+(w-font.width(lines.get(i)))/2,textY+i*10,0xFFE5EFF2,false);
-            if (selected) g.fill(x+6,y+6,x+10,y+10,0xFF5DC6BD);
+            for (int i=0;i<Math.min(2,lines.size());i++) g.drawString(font,lines.get(i),x+(w-font.width(lines.get(i)))/2,textY+i*10,Theme.TEXT,false);
+            if (selected) { Theme.soft(g,x+5,y+5,15,15,Theme.ACCENT); Theme.icon(g,Icons.CHECK,x+7,y+7,0xFFFFFFFF); }
         }
     }
 }

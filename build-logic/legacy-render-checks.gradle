@@ -4,9 +4,10 @@ def sourceRoot = rootProject.projectDir
 // 将原动态几何和界面断言接到旧版原生缓冲；不改变断言预期。
 ext.adaptLegacyRenderChecks = { File folder ->
     def base = new File(folder, 'top/nanhaiblog/slcatcityfacilities/client')
-    ['SignClientChecks.java', 'ParkingClientChecks.java', 'ControlClientTests.java', 'FolderBrowserClientTests.java', 'ModernScreenCaptures.java'].each { name ->
+    ['SignClientChecks.java', 'ModernUiClientChecks.java', 'ParkingClientChecks.java', 'ControlClientTests.java', 'FolderBrowserClientTests.java', 'ModernScreenCaptures.java'].each { name ->
         def source = new File(sourceRoot, 'src/clientTest/java/top/nanhaiblog/slcatcityfacilities/client/' + name).getText('UTF-8').replace('\r\n', '\n')
-        source = source.replace('        RecognizerClientChecks.verify();', '')
+        // 旧版独立缓冲检查不调用依赖新 SubmitNodeCollector 的道闸、识别器检查；UI 与旧缓冲断言继续执行。
+        source = source.replace('        RecognizerClientChecks.verify();', '').replace('        BarrierClientChecks.verify();', '')
         source = source.replaceAll(/(?m)^import net\.minecraft\.client\.renderer\.(SubmitNodeCollector|SubmitNodeStorage|state.CameraRenderState);\n/, '')
             .replace('import com.mojang.blaze3d.vertex.ByteBufferBuilder;', '')
             .replace('net.minecraft.client.renderer.rendertype.RenderType', 'net.minecraft.client.renderer.RenderType')
@@ -35,6 +36,23 @@ ext.adaptLegacyRenderChecks = { File folder ->
                 .replace('canvas.onRelease(mouse(x,y))', 'canvas.onRelease(x,y)')
                 .replaceAll(/(?m)^    private static MouseButtonEvent mouse.*\n/, '')
             if (target.minecraft == '1.20.1') source = source.replace('canvas.mouseScrolled(canvas.getX()+10,canvas.getY()+10,0,2)', 'canvas.mouseScrolled(canvas.getX()+10,canvas.getY()+10,2)')
+        }
+        if (name == 'ModernUiClientChecks.java') {
+            source = source.replaceAll(/(?m)^import net\.minecraft\.client\.input\..*\n/, '')
+                .replace('.init(480,255)', '.init(net.minecraft.client.Minecraft.getInstance(),480,255)')
+                .replace('listener.keyPressed(new KeyEvent(key,0,modifiers))', 'listener.keyPressed(key,0,modifiers)')
+                .replace('page.mouseClicked(new MouseButtonEvent(page.layerList.getX()+20,page.layerList.getY()+row*LayerList.ROW_HEIGHT+5,new MouseButtonInfo(0,modifiers)),false)', 'legacyClick(page,row,modifiers)')
+            // 旧版没有带修饰键的鼠标事件；归一化命中入口保留全部选择断言，不修改全局键盘状态。
+            source = source.replace('    /** 屏幕与列表共用原生键盘入口', '''    /** 旧版从归一化鼠标入口检查同一命中、滚动和修饰键选择链，不改全局 GLFW 状态。 */
+    private static void legacyClick(SignScreen page,int row,int modifiers){
+        try{var method=ScrollView.class.getDeclaredMethod("clickAt",double.class,double.class,int.class,boolean.class);method.setAccessible(true);method.invoke(page.layerList,(double)page.layerList.getX()+20,(double)page.layerList.getY()+row*LayerList.ROW_HEIGHT+5,modifiers,false);page.setFocused(page.layerList);page.layerList.setFocused(true);}
+        catch(ReflectiveOperationException error){throw new AssertionError(error);}
+    }
+    /** 屏幕与列表共用原生键盘入口''')
+        }
+        if (name == 'ParkingClientChecks.java' && target.minecraft in ['1.20.1', '1.20.4']) {
+            source = source.replace('var context=net.minecraft.world.item.Item.TooltipContext.EMPTY;', '')
+                .replace('card.getTooltipLines(context,null,flag)', 'card.getTooltipLines(null,flag)')
         }
         if (name == 'FolderBrowserClientTests.java') {
             source = source.replaceAll(/(?m)^import net\.minecraft\.client\.input\..*\n/, '')

@@ -34,6 +34,8 @@ CI 从同一目标清单生成独立工作目录中的构建任务，安装三�
 
 ## 界面语言边界
 
+`ModernScreen` 统一窗口、底栏和滚动表单；绘制顺序为 `drawFrame` 的背景与内容、原生控件、状态提示，列表行背景不得在控件之后覆盖。`ui/ScrollView` 复用滚动、裁剪和命中，搜索替换结果时通过 `resetView` 同步视口与键盘光标，不重建搜索框。标牌的 `SignInspector`、`SignLayerPanel` 分别组织属性和图层操作，仍编辑同一 `SignDraft`；图层列表跨工具刷新复用，以保留范围选择锚点与键盘焦点。素材库切换视图或缩放后保留有效预览，提交继续走已有 `EditorSession`。
+
 配置页和控件保留 `Component`，`client/UiText` 负责系统文案、带参数标签和目录名称展示。`zh_cn` 与 `en_us` 同步维护；已删除的旧预设、编号、提示横幅等界面键不再保留。
 
 业务校验异常使用 `error.slcatcityfacilities.*` 键，配置响应的 `error` 和删除确认的 `message` 传键，客户端再翻译；非协议异常显示通用错误，不回传解析器细节。组名称字段 `groupName`、`name`（resolve）、`displayName`（分页）传含 `name/categoryId/categoryName` 的对象，空对象表示未分配；连接字段只传坐标。用户名称始终按字面值显示，不能作为翻译键。

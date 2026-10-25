@@ -1,5 +1,13 @@
 {
   "commit": "f9213db8408748695f3f31214ecc507ce25fc14a",
+  "modern_ui_update": {
+    "date": "2026-10-25",
+    "reason": "Modern UI section, icon action and parking detail labels; only the two language resources change.",
+    "paths": [
+      "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
+      "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json"
+    ]
+  },
   "localization_update": {
     "date": "2026-09-12",
     "reason": "Localization repair and three-second blink mode labels after migration; original hashes retained here.",
@@ -419,11 +427,11 @@
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
-      "sha256": "0c10dd4f75cb1a59e3959c6c25514a86b474761b462dc37d87cb23ff281a634e"
+      "sha256": "2f58bb79f0fb62b2ce5101240b1647ba8a49b3e7b40242d76638f4470402a1ac"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
-      "sha256": "315ec963016525d0912bc14fc77cff1e49a4ef42056cec2dee9d2f5331c6a1ab"
+      "sha256": "ed2fbb07e1045d43ba86f3f49244bd85f21c7dd212146fc4ab3461e8c993208e"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/models/block/arm_segment.json",

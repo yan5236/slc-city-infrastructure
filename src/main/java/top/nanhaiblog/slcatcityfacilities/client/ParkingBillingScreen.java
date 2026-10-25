@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import java.util.*;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import top.nanhaiblog.slcatcityfacilities.client.ui.*;
 import top.nanhaiblog.slcatcityfacilities.parking.ParkingCurrencies;
 
 /** 收费设置使用分页草稿，金额按货币小数位精确转换；所有权与余额仍由服务端复核。 */
@@ -15,7 +16,8 @@ public final class ParkingBillingScreen extends ModernScreen {
     private final Map<String,JsonObject> currencies = new LinkedHashMap<>();
     private String currency, missing, proprietor;
     private boolean gameDisplay;
-    private int page;
+    private int page, formScroll;
+    private Form form;
 
     /** 从服务端小快照创建编辑草稿，保留缺失经济模组的币种标识以便管理员查看。 */
     public ParkingBillingScreen(ParkingServerScreen parent, EditorSession session) {
@@ -27,36 +29,54 @@ public final class ParkingBillingScreen extends ModernScreen {
         for(String key:List.of("firstPrice","price","cap")) fields.put(key,money(rate.get(key).getAsLong()));
         fields.put("missingPrice",money(d.get("missingPrice").getAsLong()));
     }
-    /** 每页最多四行，最小窗口内保留保存、返回及全部操作。 */
+    /** 页眉硬币图标。 */
+    @Override protected Icon icon() { return Icons.COIN; }
+    /** 五个页签切换分组；每组为可滚动表单，最小窗口内保留保存、返回及全部操作。 */
     @Override protected void init() {
-        super.init();int w=(panelWidth-28)/5;
-        for(int i=0;i<5;i++) {int p=i;button(label(List.of("billing","first_rate","renew_rate","exit_policy","income").get(i)),left+8+i*(w+3),top+31,w,page==i,()->{page=p;rebuildWidgets();});}
+        super.init();
+        addRenderableWidget(new TabBar(bodyLeft,bodyTop,bodyWidth,Theme.CONTROL_HEIGHT,
+                List.of(label("billing"),label("first_rate"),label("renew_rate"),label("exit_policy"),label("income")),page,p->{page=p;formScroll=0;rebuildWidgets();}));
+        form=form(bodyLeft,bodyTop+Theme.CONTROL_HEIGHT+6,bodyWidth,bodyHeight-Theme.CONTROL_HEIGHT-6,formScroll,v->formScroll=v);
         if(page==0) {
-            choice(0,label(rate.get("enabled").getAsBoolean()?"enabled":"disabled"),()->rate.addProperty("enabled",!rate.get("enabled").getAsBoolean()));
-            choice(1,label(rate.get("clock").getAsString()),()->rate.addProperty("clock",next(List.of("runtime","real","game"),rate.get("clock").getAsString())));
-            choice(2,label(gameDisplay?"display_game":"display_real"),()->gameDisplay=!gameDisplay);
-            choice(3,Component.literal(currencyName(currency)),()->currency=next(new ArrayList<>(currencies.keySet()),currency));
+            choice(label(rate.get("enabled").getAsBoolean()?"enabled":"disabled"),()->rate.addProperty("enabled",!rate.get("enabled").getAsBoolean()));
+            choice(label(rate.get("clock").getAsString()),()->rate.addProperty("clock",next(List.of("runtime","real","game"),rate.get("clock").getAsString())));
+            choice(label(gameDisplay?"display_game":"display_real"),()->gameDisplay=!gameDisplay);
+            choice(Component.literal(currencyName(currency)),()->currency=next(new ArrayList<>(currencies.keySet()),currency));
         } else if(page==1) {
-            input(0,"free");choice(1,label(rate.get("deductFree").getAsBoolean()?"deduct_free":"threshold_free"),()->rate.addProperty("deductFree",!rate.get("deductFree").getAsBoolean()));
-            input(2,"first");input(3,"firstPrice");
-        } else if(page==2) { input(0,"interval");input(1,"price");input(2,"cap"); }
-        else if(page==3) {
-            choice(0,label("missing_"+missing),()->missing=next(List.of("free","fixed","deny"),missing));input(1,"missingPrice");input(2,"grace");
+            input("free");choice(label(rate.get("deductFree").getAsBoolean()?"deduct_free":"threshold_free"),()->rate.addProperty("deductFree",!rate.get("deductFree").getAsBoolean()));
+            input("first");input("firstPrice");
+        } else if(page==2) { input("interval");input("price");input("cap");
+            form.space(2);int y=form.row(10);form.label(label(rate.get("clock").getAsString().equals("game")?"game_minutes":"real_minutes"),bodyLeft,y,form.inner(),Theme.FAINT);
+        } else if(page==3) {
+            choice(label("missing_"+missing),()->missing=next(List.of("free","fixed","deny"),missing));input("missingPrice");input("grace");
         } else {
-            button(label("withdraw"),left+10,top+92,panelWidth-20,true,()->mutate(EditorSession.object("op","withdraw")));
+            form.space(34);
+            int y=form.row(Theme.CONTROL_HEIGHT);
+            form.add(button(label("withdraw"),Icons.COIN,FlatButton.Style.PRIMARY,bodyLeft,y,form.inner(),()->mutate(EditorSession.object("op","withdraw"))));
             if(session.device.get("admin").getAsBoolean()) {
-                field(proprietor,left+10,top+127,panelWidth-92,36,v->proprietor=v);
-                button(label("owner"),left+panelWidth-76,top+127,66,false,()->mutate(EditorSession.object("op","owner","proprietor",proprietor)));
+                form.space(4);form.section(label("owner"));
+                y=form.row(Theme.CONTROL_HEIGHT);
+                form.add(field(proprietor,bodyLeft,y,form.inner()-80,36,v->proprietor=v));
+                form.add(button(label("owner"),Icons.USER,FlatButton.Style.SECONDARY,bodyLeft+form.inner()-76,y,76,()->mutate(EditorSession.object("op","owner","proprietor",proprietor))));
             }
         }
-        if(page<4)button(label("save"),left+10,footer,62,true,this::save);
-        button(label("refresh"),left+82,footer,62,false,()->{if(!session.busy){session.busy=true;session.request("refresh",new JsonObject(),d->{session.device=d;session.busy=false;minecraft.setScreen(new ParkingBillingScreen(parent,session));});}});
-        button(label("back"),left+panelWidth-72,footer,62,false,this::onClose);
+        form.finish();
+        footerIcon(label("refresh"),Icons.REFRESH,()->{if(!session.busy){session.busy=true;session.request("refresh",new JsonObject(),d->{session.device=d;session.busy=false;minecraft.setScreen(new ParkingBillingScreen(parent,session));});}});
+        footerRight(label("back"),Icons.CHEVRON_LEFT,FlatButton.Style.SECONDARY,this::onClose);
+        if(page<4)footerRight(label("save"),Icons.CHECK,FlatButton.Style.PRIMARY,this::save);
     }
-    /** 创建金额或分钟字段并保存未经截断的文本，最终解析失败时保留草稿。 */
-    private void input(int row,String key) { field(fields.get(key),left+158,top+62+row*29,panelWidth-170,24,v->fields.put(key,v)); }
-    /** 枚举按钮循环选择，任何变更仍需显式保存。 */
-    private void choice(int row,Component text,Runnable change) { button(text,left+10,top+62+row*29,panelWidth-20,false,()->{change.run();rebuildWidgets();}); }
+    /** 金额或分钟字段：左侧名称（游戏计费时标注游戏分钟），右侧输入；保存未经截断的文本，最终解析失败时保留草稿。 */
+    private void input(String key) {
+        int y=form.row(Theme.CONTROL_HEIGHT),labelWidth=Math.min(150,form.inner()/2);
+        boolean game=rate.get("clock").getAsString().equals("game")&&List.of("free","first","interval").contains(key);
+        form.label(label(key+(game?"_game":"")),bodyLeft,y+5,labelWidth-6,Theme.MUTED);
+        form.add(field(fields.get(key),bodyLeft+labelWidth,y,form.inner()-labelWidth,24,v->fields.put(key,v)));
+    }
+    /** 枚举字段使用循环取值控件，任何变更仍需显式保存。 */
+    private void choice(Component text,Runnable change) {
+        int y=form.row(Theme.CONTROL_HEIGHT);
+        form.add(cycle(text,null,text,bodyLeft,y,form.inner(),()->{change.run();rebuildWidgets();}));
+    }
     /** 循环枚举或币种列表；已卸载币种仍可显示，用户选择下一项时才切换。 */
     private static String next(List<String> values,String value) { return values.get((values.indexOf(value)+1)%values.size()); }
     /** 分钟四舍五入到毫秒，货币精确转换为最小单位；请求不提交余额或已付金额。 */
@@ -74,17 +94,15 @@ public final class ParkingBillingScreen extends ModernScreen {
         if(session.busy)return;session.busy=true;request.addProperty("revision",session.device.get("revision").getAsLong());
         session.request("parking",request,d->{session.device=d;session.busy=false;rebuildWidgets();});
     }
-    /** 绘制字段说明及账面余额，明确游戏分钟和现实宽限的不同口径。 */
+    /** 收入页绘制账面余额卡片；字段名称由表单绘制。 */
     @Override public void render(GuiGraphics g,int x,int y,float delta) {
         super.render(g,x,y,delta);
-        String[] keys=page==1?new String[]{"free","","first","firstPrice"}:page==2?new String[]{"interval","price","cap"}:page==3?new String[]{"","missingPrice","grace"}:new String[0];
-        for(int i=0;i<keys.length;i++)if(!keys[i].isEmpty())g.drawString(font,label(keys[i]+(rate.get("clock").getAsString().equals("game") && List.of("free","first","interval").contains(keys[i])?"_game":"")),left+10,top+68+i*29,0xFFCCDDE0,false);
-        if(page==4) {
+        if(page==4&&formScroll==0) {
             String actual=session.device.get("currency").getAsString();
-            int scale=currencies.containsKey(actual)?currencies.get(actual).get("decimals").getAsInt():0;
-            g.drawString(font,Component.translatable("parking.slcatcityfacilities.balance",BigDecimal.valueOf(session.device.get("balance").getAsLong(),scale).toPlainString(),currencyName(actual)),left+10,top+68,0xFFCCDDE0,false);
+            int scale=currencies.containsKey(actual)?currencies.get(actual).get("decimals").getAsInt():0,top=bodyTop+Theme.CONTROL_HEIGHT+6;
+            Theme.soft(g,bodyLeft,top,form.inner(),28,Theme.PANEL);Theme.icon(g,Icons.COIN,bodyLeft+8,top+9,Theme.WARNING);
+            g.drawString(font,Theme.elide(font,Component.translatable("parking.slcatcityfacilities.balance",BigDecimal.valueOf(session.device.get("balance").getAsLong(),scale).toPlainString(),currencyName(actual)).getString(),form.inner()-32),bodyLeft+24,top+10,Theme.TEXT,false);
         }
-        if(page==2)g.drawString(font,label(rate.get("clock").getAsString().equals("game")?"game_minutes":"real_minutes"),left+10,top+155,0xFFCCDDE0,false);
     }
     /** 金额格式化使用当前选择的小数位，绝不使用浮点运算。 */
     private String money(long value) { return BigDecimal.valueOf(value,decimals()).toPlainString(); }

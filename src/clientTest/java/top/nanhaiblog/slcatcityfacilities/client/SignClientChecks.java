@@ -14,7 +14,7 @@ public final class SignClientChecks {
     /** 构造相同协议快照，截图数据明确是夹具而非联机保存证据。 */
     private static SignScreen screen(){var data=EditorSession.object("pos",0L,"identity","fixture","kind","road_sign","revision",0,"model","board_blue_top_left","yaw",0,"pitch",0);
         data.add("scene",SignScene.template(SignCatalog.read("templates/blue_direction.json")));return new SignScreen(new EditorSession(UUID.randomUUID(),data));}
-    /** 小窗口、原生点击拖拽、缩放、旋转、底板插入和独立个人模板逐项断言。 */
+    /** 小窗口、原生变换、素材插入、模板往返及现代界面的搜索和连续多选逐项断言。 */
     public static void verify() throws Exception{
         var page=screen();page.init(480,300);page.draft.select(1,false);var canvas=canvas(page);var before=page.draft.active().deepCopy();
         layout(canvas);double scale=value(canvas,"scale"),ox=value(canvas,"ox"),oy=value(canvas,"oy");
@@ -31,20 +31,21 @@ public final class SignClientChecks {
         click(canvas,x,y);drag(canvas,ox+cx*scale+radius,oy+cy*scale,0,0);release(canvas,x,y);
         if(Math.abs(page.draft.active().get("rotation").getAsDouble()-90)>.1)throw new AssertionError("Native rotate handle failed");
         var old=SignTemplates.personal().size();SignTemplates.save("验证模板 / safe",page.draft.scene);var personal=SignTemplates.personal();if(personal.size()!=old+1||personal.stream().noneMatch(e->e.scene().equals(page.draft.scene)))throw new AssertionError("Personal template round trip");
-        for(var screen:screens()){screen.init(320,240);var widgets=screen.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast).toList();
+        for(var screen:screens()){screen.init(320,240);var widgets=screen.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast).filter(widget->widget.visible).toList();
             for(var widget:widgets){if(widget.getX()<0||widget.getY()<0||widget.getX()+widget.getWidth()>320||widget.getY()+widget.getHeight()>240)throw new AssertionError("Sign control outside small viewport: "+widget.getMessage());
                 for(var other:widgets)if(widget!=other&&widget.getX()<other.getX()+other.getWidth()&&widget.getX()+widget.getWidth()>other.getX()&&widget.getY()<other.getY()+other.getHeight()&&widget.getY()+widget.getHeight()>other.getY())throw new AssertionError("Overlapping sign controls: "+widget.getMessage()+" / "+other.getMessage());}
             if(screen instanceof SignScreen sign&&canvas(sign).getHeight()<150)throw new AssertionError("Small preview loses working height");
         }
         var tabsPage=screen();tabsPage.draft.select(1,false);tabsPage.init(320,240);var original=tabsPage.draft.scene.deepCopy();var tabs=tab(tabsPage,0);
         clickTab(tabs,tabs.getX()+tabs.getWidth()*.75,tabs.getY()+5);
-        if(tabsPage.children().stream().noneMatch(top.nanhaiblog.slcatcityfacilities.client.ui.RowList.class::isInstance))throw new AssertionError("Layer tab did not open its panel");
+        if(tabsPage.children().stream().noneMatch(top.nanhaiblog.slcatcityfacilities.client.ui.LayerList.class::isInstance))throw new AssertionError("Layer tab did not open its panel");
         tabs=tab(tabsPage,0);clickTab(tabs,tabs.getX()+tabs.getWidth()*.25,tabs.getY()+5);tabs=tab(tabsPage,1);clickTab(tabs,tabs.getX()+tabs.getWidth()*.75,tabs.getY()+5);
         if(tabsPage.children().stream().filter(net.minecraft.client.gui.components.EditBox.class::isInstance).count()!=4||!tabsPage.draft.scene.equals(original))throw new AssertionError("Content tab must switch panel without editing draft");
         var install=screen();install.init(320,240);var scene=install.draft.scene.deepCopy();var slide=property(install,"mount_slide");slide.setValue("-0.6");if(slide.getWidth()<40||!install.draft.scene.equals(scene)||!slide.getValue().equals("-0.6"))throw new AssertionError("Mount alignment must keep negative decimals readable and preserve canvas content");
         library();
         dimensions();
         styles();
+        ModernUiClientChecks.verify(screen());
         System.out.println("PASS sign client: native drag, 150% corner scale, 90-degree handle rotation, personal template round trip and small-window controls");
     }
     /** 原生页签、搜索、行点击和按钮插入绿底牌及禁停组合，断言已有图层保留且新增图层仍可编辑。 */
@@ -78,14 +79,15 @@ public final class SignClientChecks {
         page.draft.active().addProperty("locked",true);press(page,"outline");if(page.draft.active().get("filled").getAsBoolean())throw new AssertionError("Locked rectangle accepted style change");
         page.draft.add(SignScene.shape("line_vertical",512,256,100,300));page.init(320,240);press(page,"solid");if(!page.draft.active().get("dashed").getAsBoolean())throw new AssertionError("Dashed line toggle failed");
     }
-    /** 搜索触发真实筛选响应，再点击第一行，避免绕过列表选择逻辑。 */
+    /** 搜索触发真实筛选响应，再点击首个条目（网格卡片或列表行），避免绕过选择逻辑。 */
     private static void searchAndSelect(SignLibraryScreen page,String query){
         page.children().stream().filter(net.minecraft.client.gui.components.EditBox.class::isInstance).map(net.minecraft.client.gui.components.EditBox.class::cast).findFirst().orElseThrow().setValue(query);
-        var list=(top.nanhaiblog.slcatcityfacilities.client.ui.RowList)page.children().stream().filter(top.nanhaiblog.slcatcityfacilities.client.ui.RowList.class::isInstance).findFirst().orElseThrow();
+        var list=(top.nanhaiblog.slcatcityfacilities.client.ui.ScrollView)page.children().stream().filter(top.nanhaiblog.slcatcityfacilities.client.ui.ScrollView.class::isInstance).findFirst().orElseThrow();
         list.onClick(mouse(list.getX()+10,list.getY()+10),false);
     }
     /** 通过生产按钮回调执行操作，页面跳转仍沿用 Minecraft 客户端。 */
-    private static void press(Screen page,String key){page.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance).map(net.minecraft.client.gui.components.Button.class::cast).filter(button->button.getMessage().equals(SignScreen.tr(key))).findFirst().orElseThrow().onPress(null);}
+    private static void press(Screen page,String key){var buttons=page.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance).map(net.minecraft.client.gui.components.Button.class::cast).toList();
+        buttons.stream().filter(button->button.getMessage().getString().equals(SignScreen.tr(key).getString())).findFirst().orElseThrow(()->new AssertionError("Missing button "+key+" in "+buttons.stream().map(b->b.getMessage().getString()).toList())).onPress(null);}
     /** 截图覆盖既有页面及形状库、矩形属性和独立缩放数值，允许在两种真实分辨率下复用。 */
     public static List<Screen> screens() throws Exception{
         var edit=screen();edit.draft.select(1,false);var layers=screen();var field=SignScreen.class.getDeclaredField("layersTab");field.setAccessible(true);field.setBoolean(layers,true);

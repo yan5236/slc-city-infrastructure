@@ -28,6 +28,19 @@ public final class ModernScreenCaptures {
             var pages=SignClientChecks.screens();signReviewCount=pages.size();screens.addAll(pages);screens.addAll(SignClientChecks.screens());
             Minecraft.getInstance().options.guiScale().set(4);signReviewWindow(320);return;
         }
+        if("1".equals(System.getenv("SLCAT_ALL_UI_REVIEW"))){
+            // 全部界面分别在最小 320×240 与常见 480×255 下各截一张，供人工验收。
+            var small=allScreens();signReviewCount=small.size();screens.addAll(small);screens.addAll(allScreens());
+            Minecraft.getInstance().options.guiScale().set(4);signReviewWindow(320);return;
+        }
+        screens.addAll(allScreens());
+        var minecraft = Minecraft.getInstance();
+        minecraft.options.guiScale().set(4);
+        org.lwjgl.glfw.GLFW.glfwSetWindowSize(minecraft.getWindow().handle(), 1920, 1017);
+    }
+    /** 依次构造控制柜、信号灯、灯组目录、模型、停车与道路标志的全部截图夹具。 */
+    private static List<net.minecraft.client.gui.screens.Screen> allScreens() throws Exception {
+        List<net.minecraft.client.gui.screens.Screen> screens = new ArrayList<>();
         var data = EditorSession.object("pos", 0L, "kind", "controller", "running", true, "yellowFlash", false, "revision", 0);
         var ids = new com.google.gson.JsonArray(); for (int i = 0; i < 4; i++) ids.add(TimingPlan.legacyId(i).toString()); data.add("presetIds", ids);
         var controller = new ControllerScreen(new EditorSession(UUID.randomUUID(), data), TimingPlan.parse(TimingPlan.PRESET, 3, 2));
@@ -59,11 +72,20 @@ public final class ModernScreenCaptures {
         screens.add(new ModelVariantScreen(new EditorSession(UUID.randomUUID(), models)));
         screens.addAll(ParkingClientChecks.screens());
         screens.addAll(SignClientChecks.screens());
-        var minecraft = Minecraft.getInstance();
-        minecraft.options.guiScale().set(4);
-        org.lwjgl.glfw.GLFW.glfwSetWindowSize(minecraft.getWindow().handle(), 1920, 1017);
+        screens.add(new ConfirmationScreen(controller, UiText.text("delete_folder"), () -> {}));
+        screens.add(new LoadingScreen(new EditorSession(UUID.randomUUID(), EditorSession.object("pos", 0L, "kind", "controller"))));
+        screens.add(new RoadScreen(new EditorSession(UUID.randomUUID(), roadFixture())));
+        return screens;
     }
-    /** 无世界的测试客户端每刻重新展示同一草稿，避免生产页距离检查关闭夹具。 */
+    /** 斑马线区域草稿夹具：带参数与已选三点，展示道路设置页的输入与规格切换。 */
+    private static com.google.gson.JsonObject roadFixture() {
+        var data = EditorSession.object("pos", 0L, "kind", "road", "tool", "region_crosswalk");
+        var points = new com.google.gson.JsonArray(); for (int i = 0; i < 3; i++) points.add(UUID.randomUUID().toString());
+        data.add("points", points);
+        data.add("parameters", EditorSession.object("width", 400, "gap", 600, "border", 200, "custom", false));
+        return data;
+    }
+    /** 每张实际截图写完后检查停车行内按钮，再展示下一份草稿，避免生产距离检查关闭无世界夹具。 */
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         if (screens.isEmpty()) return;
         var minecraft = Minecraft.getInstance();
@@ -71,7 +93,7 @@ public final class ModernScreenCaptures {
             if (++resizeAttempts > 100) throw new AssertionError("GUI scale 4 was not applied");
             minecraft.options.guiScale().set(4); minecraft.resizeDisplay(); frames = 0; return;
         }
-        if (saved) { saved = false; saving = false; frames = 0; index++; }
+        if (saved) { ParkingClientChecks.verifyCapture(screens.get(index),Path.of("screenshots",captureName()),4);saved = false; saving = false; frames = 0; index++; }
         if (index >= screens.size()) { screens.clear(); minecraft.stop(); return; }
         if(signReviewCount>0){int desired=index<signReviewCount?320:480;if(minecraft.getWindow().getGuiScaledWidth()!=desired){signReviewWindow(desired);minecraft.resizeDisplay();frames=0;return;}}
         if (minecraft.screen != screens.get(index)) minecraft.setScreen(screens.get(index));
@@ -88,6 +110,8 @@ public final class ModernScreenCaptures {
         saving = true; var minecraft = Minecraft.getInstance();
         if (minecraft.getWindow().getGuiScale() != 4) { saving = false; frames = 0; return; }
         System.out.println("GUI capture scale=" + minecraft.getWindow().getGuiScale() + " size=" + minecraft.getWindow().getGuiScaledWidth() + "x" + minecraft.getWindow().getGuiScaledHeight());
-        Screenshot.grab(Path.of(".").toFile(), (signReviewCount>0?"sign-ui-":"modern-") + index + ".png", minecraft.getMainRenderTarget(), 1, message -> saved = true);
+        Screenshot.grab(Path.of(".").toFile(), captureName(), minecraft.getMainRenderTarget(), 1, message -> saved = true);
     }
+    /** 截图写入和读回检查共用文件名，防止误读上一次运行的另一张图片。 */
+    private static String captureName(){return (signReviewCount>0?"sign-ui-":"modern-")+index+".png";}
 }

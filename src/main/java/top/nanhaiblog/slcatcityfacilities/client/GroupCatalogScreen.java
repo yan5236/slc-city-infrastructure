@@ -16,11 +16,11 @@ public final class GroupCatalogScreen extends ModernScreen {
     private final boolean single;
     private final Consumer<Set<UUID>> chosen;
     private final CatalogPage folders, groups;
-    private final Map<FlatButton, BooleanSupplier> availability = new HashMap<>();
     private JsonObject folder = defaultFolder(), selected, movingGroup, originFolder;
     private String folderName = "", name = "", search = "";
     private boolean started;
     private long searchAt;
+    private int folderWidth;
 
     /** 选择集合是独立副本，取消选择不会改变父页面草稿。 */
     public GroupCatalogScreen(ModernScreen parent, Set<UUID> selection, boolean single, Consumer<Set<UUID>> chosen) {
@@ -31,58 +31,68 @@ public final class GroupCatalogScreen extends ModernScreen {
     }
     /** 未分类作为系统文件夹保留，与原目录的零身份兼容，不能改名或删除。 */
     private static JsonObject defaultFolder() { return EditorSession.object("id", GroupCatalog.UNCATEGORIZED, "name", "", "revision", 0); }
-    /** 双窗格在最小窗口仍有独立名称框、操作区和分页按钮，底部保留返回动作。 */
+    /** 页眉图标表示目录。 */
+    @Override protected Icon icon() { return Icons.FOLDER; }
+    /** 目录内容较多，窗口更宽。 */
+    @Override protected int preferredWidth() { return 600; }
+    /** 页眉右侧放置搜索框。 */
+    @Override protected int headerReserve() { return searchWidth() + 20; }
+    /** 搜索框宽度随窗口变化。 */
+    private int searchWidth() { return Math.min(180, panelWidth / 2 - 20); }
+    /** 双窗格：上方标题行带翻页，中间列表，下方名称输入与图标动作；页眉搜索，底栏确认。 */
     @Override protected void init() {
-        super.init(); availability.clear();
-        int x = left + 8, w = panelWidth - 16, fw = Math.max(94, w / 3), gx = x + fw + 8, gw = w - fw - 8;
-        action(text("new_folder"), x, top + 34, fw, () -> !folderName.isBlank() && movingGroup == null, this::addFolder);
-        field(search, gx, top + 34, gw - 60, 128, value -> { search = value; searchAt = System.currentTimeMillis() + 150; })
+        super.init();
+        folderWidth = Math.max(100, bodyWidth * 2 / 5);
+        int x = bodyLeft, fw = folderWidth, gx = x + fw + 10, gw = bodyWidth - fw - 10;
+        int bottom = bodyTop + bodyHeight, actionY = bottom - Theme.CONTROL_HEIGHT, nameY = actionY - Theme.CONTROL_HEIGHT - 4;
+        int listTop = bodyTop + Theme.CONTROL_HEIGHT + 4, listHeight = Math.max(24, nameY - 4 - listTop);
+        field(search, left + panelWidth - searchWidth() - 8, top + 3, searchWidth(), 128, value -> { search = value; searchAt = System.currentTimeMillis() + 150; })
                 .setHint(text("search_folder"));
-        button(text("refresh"), gx + gw - 56, top + 34, 56, false, this::refreshCatalog);
-        paging(folders, x + fw - 44); paging(groups, gx + gw - 44);
-        int listTop = top + 80, listHeight = Math.max(24, footer - listTop - 66);
+        paging(folders, x + fw - 42); paging(groups, gx + gw - 42);
         addRenderableWidget(new RowList(x, listTop, fw, listHeight, folders.rows::size,
                 i -> UiText.folder(folders.rows.get(i)).getString(), i -> id(folders.rows.get(i)).equals(id(folder)),
                 this::selectFolder, folders.scroll, value -> folders.scroll = value));
         addRenderableWidget(new RowList(gx, listTop, gw, listHeight, groups.rows::size,
                 i -> (selection != null && selection.contains(id(groups.rows.get(i))) ? "✓ " : "") + groups.rows.get(i).get("name").getAsString(),
                 i -> selected != null && id(groups.rows.get(i)).equals(id(selected)), this::selectGroup, groups.scroll, value -> groups.scroll = value));
-        field(folderName, x, footer - 64, fw, 128, value -> folderName = value).setHint(text("folder_name"));
-        field(name, gx, footer - 64, gw, 128, value -> name = value).setHint(text("group_name"));
-        action(text("rename"), x, footer - 38, fw / 2 - 2, this::editableFolder, this::renameFolder);
-        action(text("delete"), x + fw / 2 + 2, footer - 38, fw / 2 - 2, this::editableFolder, this::deleteFolder);
-        int bw = (gw - 12) / 4;
-        action(text("add"), gx, footer - 38, bw, () -> movingGroup == null && !name.isBlank(), this::addGroup);
-        action(text("rename"), gx + bw + 4, footer - 38, bw, this::editableGroup, this::renameGroup);
-        action(text("delete"), gx + (bw + 4) * 2, footer - 38, bw, this::editableGroup, this::deleteGroup);
-        action(text("move"), gx + (bw + 4) * 3, footer - 38, bw, this::editableGroup, () -> {
+        field(folderName, x, nameY, fw, 128, value -> folderName = value).setHint(text("folder_name"));
+        field(name, gx, nameY, gw, 128, value -> name = value).setHint(text("group_name"));
+        int fb = (fw - 6) / 3;
+        action(text("new_folder"), Icons.PLUS, x, actionY, fb, () -> !folderName.isBlank() && movingGroup == null, this::addFolder);
+        action(text("rename"), Icons.EDIT, x + fb + 3, actionY, fb, this::editableFolder, this::renameFolder);
+        action(text("delete"), Icons.TRASH, x + 2 * (fb + 3), actionY, fw - 2 * (fb + 3), this::editableFolder, this::deleteFolder);
+        int bw = (gw - 9) / 4;
+        action(text("add"), Icons.PLUS, gx, actionY, bw, () -> movingGroup == null && !name.isBlank(), this::addGroup);
+        action(text("rename"), Icons.EDIT, gx + bw + 3, actionY, bw, this::editableGroup, this::renameGroup);
+        action(text("delete"), Icons.TRASH, gx + (bw + 3) * 2, actionY, bw, this::editableGroup, this::deleteGroup);
+        action(text("move"), Icons.MOVE, gx + (bw + 3) * 3, actionY, gw - 3 * (bw + 3), this::editableGroup, () -> {
             movingGroup = selected.deepCopy(); originFolder = folder.deepCopy(); rebuildWidgets();
         });
-        action(movingGroup != null ? text("move_here") : selection == null ? text("back") : text("choose"), x, footer, w / 2 - 3,
-                () -> movingGroup == null || !movingGroup.get("categoryId").getAsString().equals(id(folder).toString()), () -> {
-            if (movingGroup != null) { move(); return; }
-            if (chosen != null) chosen.accept(Set.copyOf(selection)); onClose();
-        });
-        button(movingGroup != null ? text("cancel_move") : selection != null && single ? text("unassigned") : text("cancel"), x + w / 2 + 3, footer, w / 2 - 3, false, () -> {
+        footerIcon(text("refresh"), Icons.REFRESH, this::refreshCatalog);
+        footerRight(movingGroup != null ? text("cancel_move") : selection != null && single ? text("unassigned") : text("cancel"),
+                movingGroup != null || selection == null || !single ? Icons.CLOSE : Icons.MINUS, FlatButton.Style.SECONDARY, () -> {
             if (movingGroup != null) { folder = originFolder; movingGroup = null; originFolder = null; openFolder(); return; }
             if (selection != null && single) { selection.clear(); chosen.accept(Set.of()); }
             onClose();
         });
-        updateActions();
+        BooleanSupplier canFinish = () -> movingGroup == null || !movingGroup.get("categoryId").getAsString().equals(id(folder).toString());
+        enabledWhen(footerRight(movingGroup != null ? text("move_here") : selection == null ? text("back") : text("choose"),
+                movingGroup != null ? Icons.MOVE : selection == null ? Icons.CHEVRON_LEFT : Icons.CHECK, FlatButton.Style.PRIMARY, () -> {
+            if (!canFinish.getAsBoolean()) return;
+            if (movingGroup != null) { move(); return; }
+            if (chosen != null) chosen.accept(Set.copyOf(selection)); onClose();
+        }), canFinish);
         if (!started) { started = true; folders.open(null, ""); groups.open(id(folder), search); }
     }
     /** 操作按钮的启用条件随输入和异步分页更新，避免响应时重建控件打断中文输入。 */
-    private FlatButton action(Component text, int x, int y, int width, BooleanSupplier enabled, Runnable run) {
-        FlatButton result = button(text, x, y, width, y == footer, () -> { if (enabled.getAsBoolean()) run.run(); });
-        availability.put(result, enabled); return result;
+    private void action(Component text, Icon icon, int x, int y, int width, BooleanSupplier enabled, Runnable run) {
+        enabledWhen(button(text, icon, FlatButton.Style.SECONDARY, x, y, width, () -> { if (enabled.getAsBoolean()) run.run(); }), enabled);
     }
     /** 每个窗格使用自己的翻页历史，翻页不会改变另一窗格的文件夹或选择。 */
     private void paging(CatalogPage page, int x) {
-        action(Component.literal("‹"), x, top + 56, 20, page::canBack, () -> page.turn(false));
-        action(Component.literal("›"), x + 24, top + 56, 20, () -> page.next >= 0, () -> page.turn(true));
+        enabledWhen(addRenderableWidget(new ToolbarButton(x, bodyTop, 20, Theme.CONTROL_HEIGHT, text("previous_page"), Icons.CHEVRON_LEFT, () -> { if (page.canBack()) page.turn(false); })), page::canBack);
+        enabledWhen(addRenderableWidget(new ToolbarButton(x + 22, bodyTop, 20, Theme.CONTROL_HEIGHT, text("next_page"), Icons.CHEVRON_RIGHT, () -> { if (page.next >= 0) page.turn(true); })), () -> page.next >= 0);
     }
-    /** 渲染前更新可操作状态，不依赖控件重建，也不清除输入框焦点。 */
-    private void updateActions() { availability.forEach((button, enabled) -> button.active = enabled.getAsBoolean()); }
     /** 系统文件夹只接受移入灯组，普通文件夹才显示可用修改动作。 */
     private boolean editableFolder() { return movingGroup == null && !id(folder).equals(GroupCatalog.UNCATEGORIZED); }
     /** 移动目标浏览期间禁止修改右侧条目，保持待移动对象身份和版本。 */
@@ -172,14 +182,18 @@ public final class GroupCatalogScreen extends ModernScreen {
     private void mutateGroup(JsonObject data) { session.request("mutate", data, ignored -> clearGroup()); }
     /** 只清除右侧编辑状态，保留当前文件夹、搜索及跨文件夹选择。 */
     private void clearGroup() { selected = null; name = ""; groups.refresh(); rebuildWidgets(); }
-    /** 路径明确显示右侧文件夹，移动时标题显示源灯组，长名称按可用宽度省略。 */
+    /** 两个窗格的标题行：左侧“文件夹”，右侧当前文件夹路径；底栏显示移动对象或已选数量。 */
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        updateActions(); super.render(g, mouseX, mouseY, partialTick);
-        int x = left + 8, w = panelWidth - 16, fw = Math.max(94, w / 3), gx = x + fw + 8, gw = w - fw - 8;
-        g.drawString(font, text("folder"), x, top + 62, Theme.MUTED, false);
-        g.drawString(font, Theme.elide(font, UiText.folder(folder).getString() + " /", gw - 48), gx, top + 62, Theme.TEXT, false);
-        if (movingGroup != null) g.drawString(font, Theme.elide(font, text("moving", movingGroup.get("name").getAsString()).getString(), w / 2), x + w / 2, top + 12, Theme.MUTED, false);
-        else if (selection != null) g.drawString(font, text("selected_count", selection.size()), x + w - font.width(text("selected_count", selection.size())), top + 12, Theme.MUTED, false);
+        super.render(g, mouseX, mouseY, partialTick);
+        int x = bodyLeft, fw = folderWidth, gx = x + fw + 10, gw = bodyWidth - fw - 10;
+        Theme.icon(g, Icons.FOLDER, x, bodyTop + 3, Theme.MUTED);
+        g.drawString(font, text("folder"), x + 15, bodyTop + 5, Theme.MUTED, false);
+        Theme.icon(g, Icons.FOLDER, gx, bodyTop + 3, Theme.ACCENT_TEXT);
+        g.drawString(font, Theme.elide(font, UiText.folder(folder).getString() + " /", gw - 64), gx + 15, bodyTop + 5, Theme.TEXT, false);
+        Theme.separator(g, x + fw + 4, bodyTop, bodyHeight);
+        if (!session.error.isEmpty()) return;
+        if (movingGroup != null) footerText(g, text("moving", movingGroup.get("name").getAsString()).getString(), Icons.MOVE, Theme.WARNING, false);
+        else if (selection != null) footerText(g, text("selected_count", selection.size()).getString(), Icons.CHECK, Theme.MUTED, false);
     }
     /** 从服务端条目解析身份，不用显示名称建立连接。 */
     private static UUID id(JsonObject row) { return UUID.fromString(row.get("id").getAsString()); }

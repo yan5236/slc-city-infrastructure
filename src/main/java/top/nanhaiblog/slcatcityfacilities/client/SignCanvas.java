@@ -45,14 +45,8 @@ final class SignCanvas extends AbstractWidget {
         }
         g.disableScissor();
     }
-    /** GUI API 差异只改变调用签名，预览使用与世界相同的合成图。 */
-    static void blit(GuiGraphics g,Identifier texture,int x,int y,int width,int height){
-        //? if >=1.21.11 {
-        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,texture,x,y,0,0,width,height,1,1,1,1);
-        //?} else {
-        /*g.blit(texture,x,y,width,height,0,0,1,1,1,1);
-        *///?}
-    }
+    /** GUI API 差异集中在 Theme，预览使用与世界相同的合成图。 */
+    static void blit(GuiGraphics g,Identifier texture,int x,int y,int width,int height){Theme.texture(g,texture,x,y,width,height);}
     /** 路径归一化节点映射到已旋转图层中心坐标。 */
     private static double[] nodePosition(JsonObject l,double u,double v){double x=(u-.5)*l.get("width").getAsDouble(),y=(v-.5)*l.get("height").getAsDouble(),a=Math.toRadians(l.get("rotation").getAsDouble());return new double[]{l.get("x").getAsDouble()+x*Math.cos(a)-y*Math.sin(a),l.get("y").getAsDouble()+x*Math.sin(a)+y*Math.cos(a)};}
     /** 点击入口先处理节点及变换柄，再选择顶层对象；Shift 保留已有多选。 */

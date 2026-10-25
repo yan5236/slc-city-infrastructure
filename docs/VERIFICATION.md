@@ -422,3 +422,14 @@ Fabric 发布打包在默认目录及独立输出目录均遇到 ZIP/JAR 写入�
 - 发布包：`versions/1.21.11-neoforge/build/libs/slcatcityfacilities-1.21.11-neoforge-1.0.0.jar`，SHA-256 `942f3fc380ebe590209b6647877d36a840d4ef8f8bc25b83e83b16242f638517`。
 
 边界：测试通过服务端刻循环和实体位置变更重现选区场景，未在玩家原存档人工行走验收，未重跑真实客户端或多人联机，未生成 Fabric 发布包。紧随者若已经进入防夹区，仍会触发保护；本次缩短的是过杆后的等待，不以强制压杆实现绝对防尾随。
+
+## 现代化 UI 收尾（2026-10-25）
+
+- 保留现有深色窗口、图标、开关、滚动表单及素材网格。停车名单、日志和卡片列表改在 `drawFrame` 绘制背景及文字，操作按钮位于上层；素材搜索同步重置真实控件的滚动与键盘光标，空结果不激活，视图切换与窗口缩放保留有效预览。图层列表跨工具刷新复用，连续 Shift/Ctrl 选择及键盘焦点不再随重建丢失。
+- 新增同源 `ModernUiClientChecks`，通过控件/屏幕事件验证搜索从后排缩小到一项、空结果、列表切换、缩放、连续范围选择与 Ctrl 增减。`ParkingClientChecks.verifyCapture` 读回真实 PNG，在每个行内按钮区域查找图标/文字像素，避免仅验证控件存在却漏掉背景覆盖。1.21.11 NeoForge 完整客户端与两种 GUI 尺寸共 64 张截图通过，日志 `.local/modern-ui-fix-client.log`；已目视核对 `sign-ui-15.png`、`sign-ui-18.png` 的详情和注销按钮。1.21.11 Fabric 同源客户端断言及 32 张截图通过，记录在 `.local/modern-ui-compat-clients.log`。
+- 1.21.11 NeoForge 独立世界实际完成原生侧接、架高 1→3→1 米保存往返、三乘三牌面边缘拼装及新 UI 输入 -0.6 米横移后保存。九块牌均经服务端确认，场景 JSON 不变，结果 `build/client-tests/sign-support-result.txt` 为 PASS；日志 `.local/modern-ui-world-save.log`。没有打开玩家存档。
+- 1.20.1 Fabric 英文真实客户端同源 UI 断言、32 张截图及行内按钮像素检查通过，结果 `build/legacy-client-tests/client-model-test-result.txt` 为 PASS，日志 `.local/modern-ui-legacy-final.log`。复用列表的高度通过受保护尺寸兼容旧 API；旧测试生成器转接 Tooltip 签名，并跳过依赖新版 SubmitNodeCollector 的道闸/识别器专项检查，旧缓冲和 UI 断言仍保留。首轮矩阵曾因旧 API、旧测试适配及生成缓存失败；强制刷新对应生成任务后，1.20.4 Fabric、1.21.1 Fabric/NeoForge 测试源码编译最终通过，见 `.local/modern-ui-legacy-regenerate.log`、`.local/modern-ui-legacy-compile-final.log`。26.1 两加载器测试源码编译在 `.local/modern-ui-compat-clients.log` 通过，未运行其实际客户端。
+- 收尾同步更新两份语言资源的可信哈希，`verify_artifacts.verify_source()` 核对全部 5460 项制作源和规范资源通过。通用 `tools/verify_resources.py` 仍在旧的物品目录集合断言失败：它尚未纳入 HEAD 已有的道路标线/标志物品，目录和脚本均非本次 UI 修改内容；本轮没有通过删资源或扩大该旧脚本的修改范围来绕过失败。
+- 最终普通构建 `.local/modern-ui-final-check-build.log` 成功：八目标 `check` 与 1.21.11 NeoForge `build` 共 101 项任务通过，各目标标牌规则均为 691 项。`.local/modern-ui-final-artifacts.log` 核对该普通包的 271 个业务类、5460 项源资源、现代 UI 新控件与修复方法存在，且不含测试入口或本地审查探针。JAR 为 `versions/1.21.11-neoforge/build/libs/slcatcityfacilities-1.21.11-neoforge-1.0.0.jar`，18644594 字节，SHA-256 `859ab0304fef2895324c4f8dca6dacc4e88451a6e56183fbb245b10e178df178`。
+
+本轮实际 GUI 客户端覆盖 1.20.1 Fabric、1.21.11 Fabric/NeoForge，独立世界保存覆盖 1.21.11 NeoForge；其他目标完成编译和规则检查，没有进行全部版本人工操作或多人同时编辑验收。仅更新上述 NeoForge 普通安装包，未生成其他目标的新发布包；代码保留为未提交更改。
