@@ -43,6 +43,7 @@ public final class SignWorldChecks {
     private SignWorldChecks(){}
     /** 逐阶段启动专用世界、真实放置并比较同步前后偏移；失败写出结果并关闭测试客户端。 */
     @SubscribeEvent public static void tick(ClientTickEvent.Post event)throws Exception{
+        if("1".equals(System.getenv("SLCAT_SIGN_LAYOUT_REVIEW"))){layoutTick(Minecraft.getInstance());return;}
         if(!"1".equals(System.getenv("SLCAT_SIGN_WORLD_REVIEW"))&&!supportReview())return;
         var mc=Minecraft.getInstance();
         try{
@@ -80,6 +81,33 @@ public final class SignWorldChecks {
                 if(capture>=7){Files.writeString(Path.of("sign-world-result.txt"),"PASS: placement prediction equals sync; six board types; colored embedded signs; lane distribution with editable vertical dashed lines, horizontal line and rectangle outline");System.out.println("PASS sign world rendering review");stage=5;mc.stop();}
             }
         }catch(Throwable error){Files.writeString(Path.of(supportReview()?"sign-support-result.txt":"sign-world-result.txt"),"FAIL: "+error);error.printStackTrace();stage=5;mc.stop();}
+    }
+    /** 为人工鼠标验收建立独立双格牌，使用真实服务器会话；持续记录草稿和服务端内容，便于区分预览与保存结果。 */
+    private static void layoutTick(Minecraft mc)throws Exception{
+        if(stage==0){
+            if(mc.getOverlay()!=null||mc.screen==null)return;
+            mc.options.pauseOnLostFocus=false;mc.options.hideGui=false;mc.options.guiScale().set(2);mc.options.renderDistance().set(5);mc.options.simulationDistance().set(5);
+            org.lwjgl.glfw.GLFW.glfwSetWindowSize(mc.getWindow().handle(),1280,900);stage=1;
+            var settings=new LevelSettings("Sign layout UI review",GameType.CREATIVE,false,Difficulty.PEACEFUL,true,new GameRules(FeatureFlags.DEFAULT_FLAGS),WorldDataConfiguration.DEFAULT);
+            mc.createWorldOpenFlows().createFreshLevel("sign-layout-review-"+System.currentTimeMillis(),settings,new WorldOptions(42,false,false),WorldPresets::createFlatWorldDimensions,mc.screen);return;
+        }
+        if(mc.level==null||mc.player==null)return;
+        var pos=new BlockPos(0,70,0);
+        if(stage==1){stage=2;mc.getSingleplayerServer().execute(()->{
+            var level=mc.getSingleplayerServer().overworld();var player=mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();level.setDayTime(6000);player.setGameMode(GameType.CREATIVE);
+            for(int x=-3;x<=3;x++)for(int z=-5;z<=2;z++)level.setBlock(new BlockPos(x,68,z),Blocks.STONE.defaultBlockState(),3);
+            for(var p:java.util.List.of(pos,pos.west())){level.setBlock(p,SignBlocks.ALL.get("board_blue_middle_center").get().defaultBlockState().setValue(FacilityBlock.FACING,Direction.NORTH),3);SignAssembly.place((SignEntity)level.getBlockEntity(p),player);}
+            var scene=SignScene.blank(1024,512);var layers=scene.getAsJsonArray("layers");layers.add(SignScene.layer("text","主路",170,150,160,80));layers.add(SignScene.layer("text","辅路",440,200,160,80));layers.add(SignScene.layer("text","出口",800,250,160,80));
+            for(var member:SignAssembly.members((SignEntity)level.getBlockEntity(pos),null)){member.scene=scene.deepCopy();member.changed();}
+            player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(top.nanhaiblog.slcatcityfacilities.registry.TrafficItems.CONFIGURATION_WRENCH.get()));player.connection.teleport(0,69,-3,0,0);
+        });return;}
+        if(stage==2&&mc.screen==null&&mc.player.getMainHandItem().is(top.nanhaiblog.slcatcityfacilities.registry.TrafficItems.CONFIGURATION_WRENCH.get())&&mc.level.getBlockEntity(pos) instanceof SignEntity){
+            SignClientChecks.verify();mc.gameMode.useItemOn(mc.player,InteractionHand.MAIN_HAND,new BlockHitResult(Vec3.atCenterOf(pos).add(0,0,-.1),Direction.NORTH,pos,false));stage=3;
+        }
+        if(stage>=3&&++ticks%10==0){
+            if(mc.screen instanceof SignScreen page){Files.writeString(Path.of("sign-layout-ui-draft.json"),page.draft.scene.toString());Files.writeString(Path.of("sign-layout-ui-selection.txt"),page.draft.selected.toString());}
+            mc.getSingleplayerServer().execute(()->{try{if(mc.getSingleplayerServer().overworld().getBlockEntity(pos) instanceof SignEntity sign)Files.writeString(Path.of("sign-layout-ui-server.json"),sign.scene.toString());}catch(java.io.IOException error){throw new RuntimeException(error);}});
+        }
     }
     /** 仅显式开启的新支架复核使用侧面实际视线和真实编辑保存，不与既有牌面夹具混用。 */
     private static boolean supportReview(){return "1".equals(System.getenv("SLCAT_SIGN_SUPPORT_REVIEW"));}

@@ -14,6 +14,7 @@ public final class SignChecks {
         check(SignCatalog.MODELS.size()==64,"All 64 physical parts including white tile packaged");check(SignCatalog.SYMBOLS.size()==230,"All 230 symbols packaged");
         composition();
         shapes();
+        SignLayoutChecks.verify();
         supportGeometry();
         for(var entry:SignCatalog.MODELS.entrySet())if(entry.getKey().startsWith("base_")||entry.getKey().startsWith("post_")){
             var bounds=entry.getValue().getAsJsonArray("bounds");check(Math.abs(bounds.get(1).getAsDouble())<1e-8&&Math.abs(bounds.get(4).getAsDouble()-1)<1e-8,"One-block pole bounds: "+entry.getKey());

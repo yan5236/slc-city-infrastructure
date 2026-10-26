@@ -14,7 +14,7 @@ public final class SignClientChecks {
     /** 构造相同协议快照，截图数据明确是夹具而非联机保存证据。 */
     private static SignScreen screen(){var data=EditorSession.object("pos",0L,"identity","fixture","kind","road_sign","revision",0,"model","board_blue_top_left","yaw",0,"pitch",0);
         data.add("scene",SignScene.template(SignCatalog.read("templates/blue_direction.json")));return new SignScreen(new EditorSession(UUID.randomUUID(),data));}
-    /** 小窗口、原生变换、素材插入、模板往返及现代界面的搜索和连续多选逐项断言。 */
+    /** 小窗口、原生变换、素材与模板、局部排版和父子数值跟随逐项断言，并复核搜索及连续多选。 */
     public static void verify() throws Exception{
         var page=screen();page.init(480,300);page.draft.select(1,false);var canvas=canvas(page);var before=page.draft.active().deepCopy();
         layout(canvas);double scale=value(canvas,"scale"),ox=value(canvas,"ox"),oy=value(canvas,"oy");
@@ -45,6 +45,7 @@ public final class SignClientChecks {
         library();
         dimensions();
         styles();
+        arrangement();
         ModernUiClientChecks.verify(screen());
         System.out.println("PASS sign client: native drag, 150% corner scale, 90-degree handle rotation, personal template round trip and small-window controls");
     }
@@ -78,6 +79,21 @@ public final class SignClientChecks {
         press(page,"filled");if(page.draft.active().get("filled").getAsBoolean())throw new AssertionError("Rectangle fill toggle failed");
         page.draft.active().addProperty("locked",true);press(page,"outline");if(page.draft.active().get("filled").getAsBoolean())throw new AssertionError("Locked rectangle accepted style change");
         page.draft.add(SignScene.shape("line_vertical",512,256,100,300));page.init(320,240);press(page,"solid");if(!page.draft.active().get("dashed").getAsBoolean())throw new AssertionError("Dashed line toggle failed");
+    }
+    /** 通过真实按钮、属性框和图层面板验证局部对齐、指定空隙、建立父子及父节点数值移动；不替代人工鼠标验收。 */
+    private static void arrangement()throws Exception{
+        var page=screen();page.draft.scene=SignScene.blank(1024,512);
+        for(int i=0;i<3;i++)page.draft.layers().add(SignScene.layer("text","排版"+i,120+i*220,90+i*50,80+i*20,40));
+        page.draft.select(0,false);page.draft.select(1,true);page.draft.select(2,true);page.init(640,450);press(page,"middle");
+        for(var item:page.draft.layers())if(item.getAsJsonObject().get("y").getAsDouble()!=90)throw new AssertionError("Native alignment must use first-selected row instead of board center");
+        press(page,"gap_auto");property(page,"gap").setValue("24");press(page,"space_horizontal");
+        if(page.draft.layers().get(1).getAsJsonObject().get("x").getAsDouble()!=234||page.draft.layers().get(2).getAsJsonObject().get("x").getAsDouble()!=368)throw new AssertionError("Native fixed edge spacing failed for unequal sizes");
+        var field=SignScreen.class.getDeclaredField("layersTab");field.setAccessible(true);field.setBoolean(page,true);page.init(640,450);press(page,"parent_attach");
+        if(SignHierarchy.parent(page.draft.layers(),1)!=0||SignHierarchy.parent(page.draft.layers(),2)!=0)throw new AssertionError("Layer toolbar did not parent to primary");
+        page.draft.select(0,false);field.setBoolean(page,false);page.init(640,450);
+        if(page.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance).map(net.minecraft.client.gui.components.Button.class::cast).anyMatch(button->button.getMessage().equals(SignScreen.tr("space_horizontal"))&&button.active))throw new AssertionError("One parent subtree must not enable independent spacing");
+        property(page,"short_x").setValue("140");
+        if(page.draft.layers().get(1).getAsJsonObject().get("x").getAsDouble()!=254||page.draft.layers().get(2).getAsJsonObject().get("x").getAsDouble()!=388)throw new AssertionError("Numeric parent movement did not move children");
     }
     /** 搜索触发真实筛选响应，再点击首个条目（网格卡片或列表行），避免绕过选择逻辑。 */
     private static void searchAndSelect(SignLibraryScreen page,String query){

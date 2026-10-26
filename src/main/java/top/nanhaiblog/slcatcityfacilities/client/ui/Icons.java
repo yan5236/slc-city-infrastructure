@@ -63,6 +63,10 @@ public final class Icons {
     public static final Icon ALIGN_BOTTOM = ALIGN_TOP.flip();
     /** 垂直居中。 */
     public static final Icon ALIGN_MIDDLE = ALIGN_CENTER.transpose();
+    /** 固定两端的三个矩形与间隔线，表示水平等间距。 */
+    public static final Icon SPACE_HORIZONTAL = Icon.of(p -> p.rect(0,1,2,9).rect(4,3,3,5).rect(9,1,2,9).line(2,5,3,5).line(7,5,8,5));
+    /** 水平等间距图标转置为垂直等间距。 */
+    public static final Icon SPACE_VERTICAL = SPACE_HORIZONTAL.transpose();
     /** 版面文件：模板库。 */
     public static final Icon TEMPLATE = Icon.of(p -> p.rect(0, 0, 11, 11).fill(0, 3, 11, 1).fill(3, 3, 1, 8));
     /** 山与太阳的相框：素材库。 */

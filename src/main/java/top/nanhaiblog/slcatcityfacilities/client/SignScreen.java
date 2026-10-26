@@ -18,6 +18,9 @@ public final class SignScreen extends ModernScreen {
     private TabBar mainTabs,propertyTabs;
     private boolean layersTab;
     int propertyPage,layerScroll,formScroll;
+    SignLayout.Reference alignReference=SignLayout.Reference.AUTO;
+    boolean fixedGap;
+    String gapText="20";
     double yaw,pitch,shiftY,shiftU,supportHeight;
     String templateName="",notice="";
     int rightX,rightWidth,contentBottom;
@@ -142,6 +145,7 @@ public final class SignScreen extends ModernScreen {
             if(draft.selected.size()>1){String more="+"+(draft.selected.size()-1);g.drawString(font,more,rightX+rightWidth-font.width(more)-2,canvasTop+4,Theme.MUTED,false);}
         }
         if(session.error.isEmpty()&&!notice.isEmpty())footerText(g,notice,Icons.CHECK,Theme.SUCCESS,false);
+        else if(session.error.isEmpty()&&layersTab)footerText(g,tr("hierarchy_help").getString(),Icons.NODES,Theme.MUTED,false);
         else if(session.error.isEmpty()&&!draft.selected.isEmpty())footerText(g,Component.translatable("screen.slcatcityfacilities.selected_count",draft.selected.size()).getString(),Icons.LAYERS,Theme.MUTED,false);
     }
     /** 切换素材页或退出时释放独占预览纹理，草稿留在页面对象中。 */

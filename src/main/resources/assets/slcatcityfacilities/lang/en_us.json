@@ -635,5 +635,22 @@
   "parking.slcatcityfacilities.log_source": "Source",
   "parking.slcatcityfacilities.current_plate_label": "Current plate",
   "parking.slcatcityfacilities.new_plate_label": "New plate",
-  "gui.slcatcityfacilities.sign_board_minimum_speed_cap": "Minimum-speed white lower circular segment"
+  "gui.slcatcityfacilities.sign_board_minimum_speed_cap": "Minimum-speed white lower circular segment",
+  "gui.slcatcityfacilities.sign_reference_primary": "Reference: primary object",
+  "gui.slcatcityfacilities.sign_reference_selection": "Reference: selection",
+  "gui.slcatcityfacilities.sign_reference_parent": "Reference: parent",
+  "gui.slcatcityfacilities.sign_reference_board": "Reference: board",
+  "gui.slcatcityfacilities.sign_primary": "Primary",
+  "gui.slcatcityfacilities.sign_spacing": "Spacing",
+  "gui.slcatcityfacilities.sign_gap_auto": "Auto gap · keep endpoints",
+  "gui.slcatcityfacilities.sign_gap_fixed": "Fixed gap · keep first",
+  "gui.slcatcityfacilities.sign_gap": "Gap (px)",
+  "gui.slcatcityfacilities.sign_space_horizontal": "Horizontal",
+  "gui.slcatcityfacilities.sign_space_vertical": "Vertical",
+  "gui.slcatcityfacilities.sign_parent_attach": "Parent to primary",
+  "gui.slcatcityfacilities.sign_parent_detach": "Unparent",
+  "gui.slcatcityfacilities.sign_hierarchy_help": "First = primary · Ctrl: add · Alt: group member",
+  "gui.slcatcityfacilities.sign_reference_auto_primary": "Auto: primary object",
+  "gui.slcatcityfacilities.sign_reference_auto_parent": "Auto: parent",
+  "gui.slcatcityfacilities.sign_reference_auto_board": "Auto: board"
 }

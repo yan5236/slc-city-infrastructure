@@ -635,5 +635,22 @@
   "parking.slcatcityfacilities.log_source": "来源",
   "parking.slcatcityfacilities.current_plate_label": "当前车牌",
   "parking.slcatcityfacilities.new_plate_label": "绑定车牌",
-  "gui.slcatcityfacilities.sign_board_minimum_speed_cap": "最低限速底部白色圆弧"
+  "gui.slcatcityfacilities.sign_board_minimum_speed_cap": "最低限速底部白色圆弧",
+  "gui.slcatcityfacilities.sign_reference_primary": "参考：主选对象",
+  "gui.slcatcityfacilities.sign_reference_selection": "参考：选区边界",
+  "gui.slcatcityfacilities.sign_reference_parent": "参考：父节点",
+  "gui.slcatcityfacilities.sign_reference_board": "参考：整块牌面",
+  "gui.slcatcityfacilities.sign_primary": "主选",
+  "gui.slcatcityfacilities.sign_spacing": "自动间隔",
+  "gui.slcatcityfacilities.sign_gap_auto": "自动等间距 · 固定两端",
+  "gui.slcatcityfacilities.sign_gap_fixed": "指定间距 · 固定首项",
+  "gui.slcatcityfacilities.sign_gap": "间距(px)",
+  "gui.slcatcityfacilities.sign_space_horizontal": "水平间隔",
+  "gui.slcatcityfacilities.sign_space_vertical": "垂直间隔",
+  "gui.slcatcityfacilities.sign_parent_attach": "设首选为父节点",
+  "gui.slcatcityfacilities.sign_parent_detach": "解除父关系",
+  "gui.slcatcityfacilities.sign_hierarchy_help": "首选为参考 · Ctrl 多选 · Alt 选组内成员",
+  "gui.slcatcityfacilities.sign_reference_auto_primary": "自动参考：主选对象",
+  "gui.slcatcityfacilities.sign_reference_auto_parent": "自动参考：父节点",
+  "gui.slcatcityfacilities.sign_reference_auto_board": "自动参考：整块牌面"
 }

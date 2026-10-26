@@ -66,6 +66,7 @@ public final class SignScene {
                 for(var item:points) {var p=item.getAsJsonArray();if(p.size()!=2)throw invalid();for(var coordinate:p){double n=coordinate.getAsDouble();if(!Double.isFinite(n)||n< -4||n>4)throw invalid();}}
             }
         }
+        SignHierarchy.validate(layers);
         return scene.deepCopy();
     }
     /** 数值范围校验共用入口；缺字段或类型错误由协议层统一映射为无效配置。 */

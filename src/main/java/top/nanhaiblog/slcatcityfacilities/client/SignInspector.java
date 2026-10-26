@@ -16,7 +16,7 @@ final class SignInspector {
     private Form form;
     /** 检查器每次重建页面时创建，持有页面引用以复用控件工厂和草稿。 */
     SignInspector(SignScreen page){this.page=page;this.draft=page.draft;}
-    /** 位置、尺寸、角度与缩放分两列排布，下方为图标对齐工具；宽高显示未缩放的基础尺寸。 */
+    /** 变换字段分两列显示基础尺寸，下方提供带明确参考的对齐和等间距；独立单元不足时禁用分布工具。 */
     void transform(Form area,JsonObject l){
         form=area;
         form.section(tr("transform"));
@@ -31,11 +31,28 @@ final class SignInspector {
         paired("scale_short",format(scale*100),y,0,value->changeScale(l,value));
         paired("angle",format(l.get("rotation").getAsDouble()),y,1,value->changeNumber(l,"rotation",bounded(value,-16384,16384)));
         form.space(4);form.section(Component.translatable("gui.slcatcityfacilities.sign_align"));
+        y=form.row(Theme.CONTROL_HEIGHT);
+        String referenceKey=page.alignReference==SignLayout.Reference.AUTO?"auto_"+(draft.selected.size()>1?"primary":SignHierarchy.parent(draft.layers(),draft.selected.iterator().next())>=0?"parent":"board"):page.alignReference.name().toLowerCase(Locale.ROOT);
+        form.add(page.actionButton(tr("reference_"+referenceKey),Icons.TARGET,FlatButton.Style.SECONDARY,form.left(),y,form.inner(),()->{
+            var choices=SignLayout.Reference.values();page.alignReference=choices[(page.alignReference.ordinal()+1)%choices.length];page.rebuild();
+        }));
+        y=form.row(12);form.label(Component.literal(tr("primary").getString()+": "+SignScreen.layerName(l)),form.left(),y,form.inner(),Theme.MUTED);
         Icon[] icons={Icons.ALIGN_LEFT,Icons.ALIGN_CENTER,Icons.ALIGN_RIGHT,Icons.ALIGN_TOP,Icons.ALIGN_MIDDLE,Icons.ALIGN_BOTTOM};
         String[] keys={"left","center","right","top","middle","bottom"};
         int w=(form.inner()-5*3)/6;y=form.row(Theme.CONTROL_HEIGHT);
         for(int i=0;i<6;i++){final int slot=i%3;final boolean vertical=i>=3;
-            form.add(page.widget(new ToolbarButton(form.left()+i*(w+3),y,w,Theme.CONTROL_HEIGHT,tr(keys[i]),icons[i],()->align(slot,vertical))));}
+            form.add(page.widget(new ToolbarButton(form.left()+i*(w+3),y,w,Theme.CONTROL_HEIGHT,tr(keys[i]),icons[i],()->page.guard(()->{new SignLayout(draft).align(slot,vertical,page.alignReference);page.rebuild();}))));}
+        form.space(4);form.section(tr("spacing"));
+        y=form.row(Theme.CONTROL_HEIGHT);
+        form.add(page.actionButton(tr(page.fixedGap?"gap_fixed":"gap_auto"),Icons.SLIDERS,FlatButton.Style.SECONDARY,form.left(),y,form.inner(),()->{page.fixedGap=!page.fixedGap;page.rebuild();}));
+        if(page.fixedGap)property("gap",page.gapText,value->{bounded(value,0,16384);page.gapText=value;});
+        int half=(form.inner()-4)/2,units=new SignLayout(draft).unitCount();y=form.row(Theme.CONTROL_HEIGHT);
+        for(int i=0;i<2;i++){boolean vertical=i==1;
+            var button=form.add(page.actionButton(tr(vertical?"space_vertical":"space_horizontal"),vertical?Icons.SPACE_VERTICAL:Icons.SPACE_HORIZONTAL,FlatButton.Style.SECONDARY,form.left()+i*(half+4),y,half,()->page.guard(()->{
+                if(page.fixedGap&&page.invalidInputs.contains("gap"))return;
+                new SignLayout(draft).distribute(vertical,page.fixedGap?bounded(page.gapText,0,16384):null);page.rebuild();
+            })));button.active=units>=(page.fixedGap?2:3);
+        }
         form.finish();
     }
     /** 内容字段独占整行；颜色带实时色块；路径与矩形的样式开关使用图标分段按钮。 */
@@ -126,16 +143,20 @@ final class SignInspector {
     private void changeScale(JsonObject layer,String value){
         if(layer.get("locked").getAsBoolean())return;
         double old=layer.has("scale")?layer.get("scale").getAsDouble():1,factor=bounded(value,.0001,1638400)/(old*100);
-        for(int index:draft.selected){var l=draft.layers().get(index).getAsJsonObject();if(l.get("locked").getAsBoolean())continue;
+        for(int index:draft.affected()){var l=draft.layers().get(index).getAsJsonObject();if(l.get("locked").getAsBoolean())continue;
             for(String key:List.of("width","height","scale")){double next=(l.has(key)?l.get(key).getAsDouble():1)*factor;if(next<(key.equals("scale")?.000001:1)||next>16384)throw SignScene.invalid();}}
         var start=draft.scene.deepCopy();var b=draft.bounds();draft.edit(()->draft.transform(start,(b[0]+b[2])/2,(b[1]+b[3])/2,0,0,factor,0));
     }
     /** 锁定层不接受内容修改，输入操作进入同一撤销历史。 */
     private void changeText(JsonObject layer,String key,String value){if(layer.get("locked").getAsBoolean())return;draft.edit(()->layer.addProperty(key,value));}
-    /** 数值与画布直接操作共用同一字段。 */
-    private void changeNumber(JsonObject layer,String key,double value){if(layer.get("locked").getAsBoolean())return;draft.edit(()->layer.addProperty(key,value));}
+    /** 位置与角度数值沿用画布变换，父节点后代同样跟随；尺寸仍只改对象的基础宽高。 */
+    private void changeNumber(JsonObject layer,String key,double value){
+        if(layer.get("locked").getAsBoolean())return;
+        if(Set.of("x","y","rotation").contains(key)){
+            double delta=value-layer.get(key).getAsDouble();var start=draft.scene.deepCopy();
+            draft.edit(()->draft.transform(start,layer.get("x").getAsDouble(),layer.get("y").getAsDouble(),key.equals("x")?delta:0,key.equals("y")?delta:0,1,key.equals("rotation")?delta:0));
+        }else draft.edit(()->layer.addProperty(key,value));
+    }
     /** 拒绝非有限数与越界输入，服务端仍独立重新校验。 */
     static double bounded(String text,double min,double max){double value=Double.parseDouble(text);if(!Double.isFinite(value)||value<min||value>max)throw SignScene.invalid();return value;}
-    /** 以整牌边界对齐选区，保持多选对象之间的距离。 */
-    private void align(int slot,boolean vertical){var b=draft.bounds();double size=draft.scene.get(vertical?"height":"width").getAsDouble();double delta=slot==0?-b[vertical?1:0]:slot==1?(size-b[vertical?1:0]-b[vertical?3:2])/2:size-b[vertical?3:2];var start=draft.scene.deepCopy();draft.edit(()->draft.transform(start,0,0,vertical?0:delta,vertical?delta:0,1,0));page.rebuild();}
 }

@@ -4,16 +4,20 @@ import static top.nanhaiblog.slcatcityfacilities.client.SignScreen.tr;
 import com.google.gson.JsonObject;
 import top.nanhaiblog.slcatcityfacilities.client.ui.*;
 import top.nanhaiblog.slcatcityfacilities.roadsign.SignDraft;
+import top.nanhaiblog.slcatcityfacilities.roadsign.SignHierarchy;
 
-/** 道路标志图层面板：多选图层列表与两行图标工具；所有修改经 SignDraft 进入同一撤销历史。 */
+/** 道路标志图层面板：多选层级列表与三行工具；所有修改经 SignDraft 进入同一撤销历史。 */
 final class SignLayerPanel implements LayerList.Model {
     private final SignScreen page;
     private final SignDraft draft;
+    private com.google.gson.JsonObject orderedScene;
+    private long orderedGeneration=-1;
+    private java.util.List<Integer> orderedLayers=java.util.List.of();
     /** 面板随页面重建创建，不保存选择状态，选择始终以草稿为准。 */
     SignLayerPanel(SignScreen page){this.page=page;this.draft=page.draft;}
     /** 复用页面中的列表以保留光标和范围锚点，重建只更新视口尺寸及工具启用状态；模型始终读取同一草稿。 */
     void build(int y){
-        int toolHeight=Theme.CONTROL_HEIGHT,listBottom=page.contentBottom-2*(toolHeight+3);
+        int toolHeight=Theme.CONTROL_HEIGHT,listBottom=page.contentBottom-3*(toolHeight+3);
         if(page.layerList==null)page.layerList=new LayerList(page.rightX,y,page.rightWidth,listBottom-y-2,this,page.layerScroll,value->page.layerScroll=value);
         page.layerList.setX(page.rightX);page.layerList.setY(y);page.layerList.setWidth(page.rightWidth);page.layerList.setViewportHeight(listBottom-y-2);
         page.widget(page.layerList);
@@ -30,6 +34,9 @@ final class SignLayerPanel implements LayerList.Model {
         tool("group",Icons.GROUP,x+2*(w+3),row,w,draft.selected.size()>1,()->{draft.group(true);page.rebuild();});
         tool("ungroup",Icons.UNGROUP,x+3*(w+3),row,w,any,()->{draft.group(false);page.rebuild();});
         tool("all",Icons.SELECT_ALL,x+4*(w+3),row,w,true,()->{draft.selected.clear();for(int i=0;i<draft.layers().size();i++)if(!layer(i).get("locked").getAsBoolean())draft.selected.add(i);page.rebuild();});
+        row+=toolHeight+3;w=(page.rightWidth-3)/2;
+        tool("parent_attach",Icons.NODES,x,row,w,draft.selected.size()>1,()->page.guard(()->{draft.parent(true);page.rebuild();}));
+        tool("parent_detach",Icons.UNGROUP,x+w+3,row,w,any,()->page.guard(()->{draft.parent(false);page.rebuild();}));
     }
     /** 图标工具；无可操作对象时禁用而不是隐藏，位置保持稳定。 */
     private void tool(String key,Icon icon,int x,int y,int w,boolean enabled,Runnable action){
@@ -40,23 +47,28 @@ final class SignLayerPanel implements LayerList.Model {
         var l=draft.active();if(l==null)return;boolean next=!l.get(key).getAsBoolean();
         draft.edit(()->{for(int index:draft.selected)layer(index).addProperty(key,next);});page.rebuild();
     }
-    /** 列表行号自上而下对应绘制顺序的倒序，最上层显示在第一行。 */
-    private int index(int row){return draft.layers().size()-1-row;}
+    /** 父节点先于后代，同级按绘制顺序倒序；按草稿代次缓存行映射，避免每帧每个单元格重新遍历整棵树。 */
+    private int index(int row){
+        if(orderedScene!=draft.scene||orderedGeneration!=draft.generation){orderedScene=draft.scene;orderedGeneration=draft.generation;orderedLayers=SignHierarchy.order(draft.layers());}
+        return orderedLayers.get(row);
+    }
     /** 按草稿下标读取图层对象。 */
     private JsonObject layer(int index){return draft.layers().get(index).getAsJsonObject();}
     @Override public int count(){return draft.layers().size();}
-    @Override public String name(int row){return SignScreen.layerName(layer(index(row)));}
+    /** 星号标识主选参考，缩进箭头表示父子层级，便于确认下一次对齐及绑定目标。 */
+    @Override public String name(int row){int i=index(row);return (draft.active()==layer(i)?"★ ":"")+"  ".repeat(Math.min(5,SignHierarchy.depth(draft.layers(),i)))+(SignHierarchy.parent(draft.layers(),i)>=0?"↳ ":"")+SignScreen.layerName(layer(i));}
     @Override public Icon icon(int row){return SignScreen.layerIcon(layer(index(row)));}
     @Override public boolean visible(int row){return layer(index(row)).get("visible").getAsBoolean();}
     @Override public boolean locked(int row){return layer(index(row)).get("locked").getAsBoolean();}
     @Override public String group(int row){return layer(index(row)).get("group").getAsString();}
     @Override public boolean selected(int row){return draft.selected.contains(index(row));}
-    /** 普通单击单选、Ctrl 增减、Shift 以原锚点连续选择；刷新工具后恢复列表焦点，允许继续键盘操作。 */
+    /** 普通单击单选、Ctrl 增减、Shift 范围选择；Alt 可独立选组内成员；首选即星号标识的父节点或对齐参考。 */
     @Override public void select(int row,int anchor,int modifiers){
         if((modifiers&ScrollView.SHIFT)!=0&&anchor>=0&&anchor<count()){
             draft.selected.clear();
             for(int r=Math.min(anchor,row);r<=Math.max(anchor,row);r++)if(!draft.selected.contains(index(r)))draft.select(index(r),true);
-        }else draft.select(index(row),(modifiers&ScrollView.CONTROL)!=0);
+        }else if((modifiers&4)!=0)draft.selectIndividual(index(row),(modifiers&ScrollView.CONTROL)!=0);
+        else draft.select(index(row),(modifiers&ScrollView.CONTROL)!=0);
         page.rebuild();
         page.setFocused(page.layerList);page.layerList.setFocused(true);
     }
