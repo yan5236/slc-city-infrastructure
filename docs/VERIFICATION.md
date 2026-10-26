@@ -436,6 +436,18 @@ Fabric 发布打包在默认目录及独立输出目录均遇到 ZIP/JAR 写入�
 
 ## 龙门架安装与完整展示地图（2026-10-25）
 
+### 同日追加：跨格实体碰撞
+
+- `.local/sign-collision-red.log` 用原生 `Level.noCollision` 复现两米桁架距起点 1.8 米处没有碰撞；原有射线命中测试不能替代实体移动验证。
+- `.local/sign-collision-game-final.log` 的 1.21.11 NeoForge 道路标志 GameTest 通过。新增 `SignCollisionChecks` 覆盖银灰/黑色、四向、0.2/1.2/1.8 米处的世界碰撞查询、玩家正反移动阻挡和顶部承重，并检查旋转移高后更新、原位置无残留、第二格远端选中归属及原生拆除后释放。
+- `.local/sign-collision-client.log` 重开专用展示存档，真实客户端玩家在桁架两段正反移动和顶部落下均受阻；原有两米续接、预测与服务端一致、第二格贴牌和六板拼装也通过。本轮 `sign-showcase-result.txt` 为 PASS，已查看新生成的正面截图；未打开玩家正式存档。
+- 1.20.1 Fabric 完整服务端回归在原有“右键杆面成功放置牌板: north”处失败，未执行到新增碰撞用例；关闭新碰撞 Mixin 并只运行标牌入口后仍同点失败，证据见 `.local/sign-collision-old-baseline.log`。首次全套调用在确认失败后停止独立测试 JVM，不作为整套通过。
+- 使用 `.local/collision-probe.init.gradle` 仅在生成测试源码中定向调用同一 `SignCollisionChecks`，1.20.1 Fabric 与 26.1 Fabric 均实际运行 1 项并通过，见 `.local/sign-collision-cross-targeted.log`。这证明两个碰撞入口生效，不代表旧版完整贴牌回归通过；诊断改写仅位于忽略的构建目录，普通构建不使用该脚本。
+- 八目标普通包在中断后续建成功，最终记录为 `.local/sign-collision-eight-build-resumed.log`：117 项任务，各目标均通过 705 项标牌规则。`.local/sign-collision-package-audit.log` 逐包确认碰撞类、Mixin 注册、全部游戏/客户端测试类排除，以及复制前后哈希一致；八包与 SHA-256 清单位于 `dist/gantry-collision-20261025/`，明细为 `.local/sign-collision-package-audit.json`。原展示地图 ZIP 未替换，更新碰撞应使用该新目录中的 JAR。
+- 碰撞继续使用现有旋转后包围盒，未实现弦杆、斜撑逐网格碰撞；原点搜索与射线一样限制在查询范围外扩 36 格的已加载区块。多人同时编辑、大量移动实体的性能及其余版本人工游戏验收未重跑。
+
+### 安装与展示地图原验收
+
 - 上述现代 UI 工作在本轮开始保存为独立提交 `592bd57`，随后才修改龙门架。
 - 两米桁架使用真实节长和兼容端口定位，重复端口拒绝放置；第二格按实际命中位置安装牌板，并在原生拼组前完成贴合。`SignGantryChecks` 用生产射线覆盖银灰/黑色、四向、正反两端接长、物品消耗、第二格贴牌、无背板三乘二拼装，以及右端部不能误吸到竖向接口造成梁端落差。连同原有回归，`.local/sign-gantry-game-final.log` 的道路标牌 GameTest 全部通过；规则检查为 705 项，包括最低限速下圆弧的真实像素、圆外透明区域、三个独立图层与数字自然比例。
 - 新增最低限速 60、70 模板，白色下圆弧是独立覆盖层。交换模板可带测得的文字宽度；旧模板仍兼容。参考门架使用四乘三米牌板和相同许可字体的实际字形比例，避免将文字硬拉宽；图层和安装仍由现有编辑与保存路径管理。

@@ -17,7 +17,7 @@ import top.nanhaiblog.slcatcityfacilities.roadsign.*;
 public final class SignGantryChecks {
     /** 测试工具无实例或跨世界状态。 */
     private SignGantryChecks(){}
-    /** 两种桁架在四向均按两米接长；第二格可贴牌，随后跨空白拼成三乘二大牌，重复占用不扣物品。 */
+    /** 两种桁架在四向均按两米接长并验证实体阻挡；第二格可贴牌，随后跨空白拼成三乘二大牌，重复占用不扣物品。 */
     public static void verify(GameTestHelper helper,ServerPlayer player,BlockPos root){
         var level=helper.getLevel();int index=0;
         for(String finish:new String[]{"silver","black"})for(var face:Direction.Plane.HORIZONTAL){
@@ -51,6 +51,7 @@ public final class SignGantryChecks {
             helper.assertTrue(first.members.size()==6&&first.scene.get("width").getAsInt()==1536&&first.scene.get("height").getAsInt()==1024&&stack.getCount()==6,"整张三米乘两米牌共用画布且准确消耗六板");
         }
         verifyEnd(helper,player,root.north(12));
+        SignCollisionChecks.verify(helper,player,root.north(24));
     }
     /** 右端部的竖向接口比横向座更接近默认横梁时，自动吸附与正面点击仍必须选横向座，保持整梁等高。 */
     private static void verifyEnd(GameTestHelper helper,ServerPlayer player,BlockPos root){

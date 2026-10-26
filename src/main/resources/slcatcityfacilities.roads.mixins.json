@@ -2,7 +2,7 @@
   "required": true,
   "package": "top.nanhaiblog.slcatcityfacilities.mixin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": ["RoadSupportMixin", "SignPickingMixin", "SignUseItemMixin"],
+  "mixins": ["RoadSupportMixin", "SignPickingMixin", "SignCollisionMixin", "SignUseItemMixin"],
   "client": ["RoadTrueTypeMixin", "RoadSurfaceMixin", "RoadInputMixin", "RoadResourceMixin"],
   "injectors": {"defaultRequire": 1}
 }

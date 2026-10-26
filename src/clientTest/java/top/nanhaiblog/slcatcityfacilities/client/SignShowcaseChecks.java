@@ -37,7 +37,7 @@ public final class SignShowcaseChecks {
     private static final List<BlockPos> displays=new ArrayList<>();
     /** 展示生成器只有显式测试运行才会注册工作，不创建全局管理对象。 */
     private SignShowcaseChecks(){}
-    /** 新建专用存档并运行真实客户端放置，再截图和正常关闭以保存；任何阶段失败均记录而不伪造通过。 */
+    /** 新建或重开专用存档，验证客户端跨格碰撞与真实放置，再截图并正常保存关闭；任何阶段失败均记录而不伪造通过。 */
     @SubscribeEvent public static void tick(ClientTickEvent.Post event)throws Exception{
         if(!"1".equals(System.getenv("SLCAT_SIGN_SHOWCASE")))return;
         var mc=Minecraft.getInstance();
@@ -58,7 +58,7 @@ public final class SignShowcaseChecks {
             mc.player.getAbilities().flying=true;
             if(++ticks>1800)throw new AssertionError("Showcase phase timed out: "+stage+" / "+step);
             if(stage==1){stage=2;ticks=0;mc.getSingleplayerServer().execute(()->{try{var server=mc.getSingleplayerServer();server.overworld().setDayTime(6000);server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),"gamerule minecraft:advance_time false");if("1".equals(System.getenv("SLCAT_SIGN_SHOWCASE_REOPEN")))verifyReload(mc);else build(mc);ready=true;}catch(Throwable error){error.printStackTrace();throw new RuntimeException(error);}});return;}
-            if(stage==2){if(!ready||ticks<40||!(mc.level.getBlockEntity(PROBE) instanceof SignEntity))return;stage=3;ticks=0;hand(mc,"truss_silver",new Vec3(-4.5,74.45,-19.5),90);return;}
+            if(stage==2){if(!ready||ticks<40||!(mc.level.getBlockEntity(PROBE) instanceof SignEntity))return;verifyCollision(mc);stage=3;ticks=0;hand(mc,"truss_silver",new Vec3(-4.5,74.45,-19.5),90);return;}
             if(stage==3){nativePlacement(mc);return;}
             if(stage==4&&shot){
                 var field=SignTextures.class.getDeclaredField("cachedBytes");field.setAccessible(true);long bytes=field.getLong(null);
@@ -79,10 +79,27 @@ public final class SignShowcaseChecks {
                 }
             }
             if(stage==5&&!ready){
-                Files.writeString(Path.of("sign-showcase-result.txt"),"PASS: native two-meter extension; client prediction equals server; second-cell mounting; six-tile board via real packets; "+SignCatalog.DATA.getAsJsonArray("templates").size()+" editable templates; "+SignCatalog.MODELS.size()+" model exhibits; front/back gantries; world saved as "+WORLD);
+                Files.writeString(Path.of("sign-showcase-result.txt"),"PASS: client movement blocked on both truss cells and top; native two-meter extension; client prediction equals server; second-cell mounting; six-tile board via real packets; "+SignCatalog.DATA.getAsJsonArray("templates").size()+" editable templates; "+SignCatalog.MODELS.size()+" model exhibits; front/back gantries; world saved as "+WORLD);
                 System.out.println("PASS road sign showcase saved: "+WORLD);stage=6;mc.stop();
             }
         }catch(Throwable error){Files.writeString(Path.of("sign-showcase-result.txt"),"FAIL: "+error);error.printStackTrace();stage=6;mc.stop();}
+    }
+    /** 在已同步的展示桁架两段实际移动客户端玩家，验证正反阻挡和顶部承重；结束后恢复位置，后续放置仍走真实网络包。 */
+    private static void verifyCollision(Minecraft mc){
+        var player=mc.player;var saved=player.position();var sign=(SignEntity)mc.level.getBlockEntity(PROBE);var bounds=sign.bounds(sign.yaw,sign.pitch);
+        try{
+            for(double distance:new double[]{.2,1.8}){
+                var point=Vec3.atBottomCenterOf(PROBE).add(distance,.4,0);
+                for(int side:new int[]{-1,1}){
+                    var start=point.add(0,-.2,side*1.5);player.setPos(start.x,start.y,start.z);player.setOnGround(false);
+                    player.move(net.minecraft.world.entity.MoverType.SELF,new Vec3(0,0,-side*2));
+                    if(player.getBoundingBox().intersects(bounds)||player.position().distanceTo(start)>=1.5)throw new AssertionError("Client walked through truss: "+distance+" / "+side);
+                }
+                player.setPos(point.x,bounds.maxY+1,point.z);player.setOnGround(false);player.move(net.minecraft.world.entity.MoverType.SELF,new Vec3(0,-2,0));
+                if(Math.abs(player.getY()-bounds.maxY)>1e-6)throw new AssertionError("Client fell through truss top: "+distance);
+            }
+            System.out.println("PASS client native movement blocked on both truss cells and top");
+        }finally{player.setPos(saved.x,saved.y,saved.z);player.setOnGround(false);}
     }
     /** 通过实际客户端包接长两米横梁，再点击第二格装首板，从四边补为三乘二牌；每一步等待服务端确认并比对预测姿态。 */
     private static void nativePlacement(Minecraft mc){
