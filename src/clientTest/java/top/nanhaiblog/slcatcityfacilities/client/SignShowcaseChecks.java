@@ -166,7 +166,7 @@ public final class SignShowcaseChecks {
         gantry(level,player,0,"black");gantry(level,player,28,"silver");
         label(level,new BlockPos(12,70,-26),"龙门架与道路标志展示",3);
         label(level,new BlockPos(34,70,-5),"全部内置模板："+SignCatalog.DATA.getAsJsonArray("templates").size()+" 个",3);
-        label(level,new BlockPos(-27,70,-5),"全部实体部件：64 个",3);
+        label(level,new BlockPos(-27,70,-5),"全部实体部件："+SignCatalog.MODELS.size()+" 个",3);
         int index=0;
         for(var entry:SignCatalog.DATA.getAsJsonArray("templates")){
             var template=SignCatalog.read(entry.getAsJsonObject().get("path").getAsString());var scene=SignScene.template(template);var pos=new BlockPos(38+(index%12)*7,71,(index/12)*8+8);

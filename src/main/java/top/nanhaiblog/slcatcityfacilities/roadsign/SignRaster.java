@@ -73,7 +73,7 @@ public final class SignRaster {
         if(mask!=null){g.setTransform(new AffineTransform());g.setComposite(AlphaComposite.DstIn);g.drawImage(mask,0,0,null);}
         g.dispose();return result;
     }
-    /** 图形、文字和路径共用中心变换；底板保留原色和等粗边框，覆盖层保留透明画布，单色图标按颜色字段着色。 */
+    /** 图形、文字和路径共用中心变换；矩形与椭圆的描边收在尺寸内，底板保留原色和等粗边框，单色图标按颜色字段着色。 */
     private void draw(Graphics2D g,JsonObject l){
         double width=l.get("width").getAsDouble(),height=l.get("height").getAsDouble();
         g.translate(l.get("x").getAsDouble(),l.get("y").getAsDouble());g.rotate(Math.toRadians(l.get("rotation").getAsDouble()));
@@ -91,10 +91,12 @@ public final class SignRaster {
             g.scale(width/bounds.getWidth(),height/bounds.getHeight());g.translate(-bounds.getCenterX(),-bounds.getCenterY());
             g.fill(glyph);float stroke=(float)(l.get("stroke").getAsDouble()*bounds.getHeight()*2);
             if(stroke>0){g.setStroke(new BasicStroke(stroke,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));g.draw(glyph);}
-        }else if(type.equals("rect")){
+        }else if(type.equals("rect")||type.equals("ellipse")){
             float stroke=(float)(l.get("stroke").getAsDouble()*Math.min(width,height));
-            if(l.get("filled").getAsBoolean())g.fill(new Rectangle2D.Double(-width/2,-height/2,width,height));
-            else{g.setStroke(new BasicStroke(stroke));g.draw(new Rectangle2D.Double((-width+stroke)/2,(-height+stroke)/2,width-stroke,height-stroke));}
+            boolean filled=l.get("filled").getAsBoolean();double inset=filled?0:stroke;
+            Shape shape=type.equals("ellipse")?new Ellipse2D.Double((-width+inset)/2,(-height+inset)/2,width-inset,height-inset)
+                    :new Rectangle2D.Double((-width+inset)/2,(-height+inset)/2,width-inset,height-inset);
+            if(filled)g.fill(shape);else{g.setStroke(new BasicStroke(stroke));g.draw(shape);}
         }else{
             g.translate(-width/2,-height/2);var points=l.getAsJsonArray("points");var path=new Path2D.Double();
             double x=points.get(0).getAsJsonArray().get(0).getAsDouble()*width,y=points.get(0).getAsJsonArray().get(1).getAsDouble()*height;path.moveTo(x,y);

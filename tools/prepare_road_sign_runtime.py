@@ -93,8 +93,32 @@ def icon(groups, target):
     result.save(target)
 
 
+def feedback_parts(catalog, models, runtime):
+    """补齐独立蓝黄小牌及图 263 的出口组合；复用辅助牌金属结构，编号、文字和白椭圆保持独立可编辑。"""
+    small = next(model for model in models if model["id"] == "board_auxiliary_rectangle")
+    for color, title in (("blue", "蓝底白框小矩形牌"), ("yellow", "黄底黑框小矩形牌")):
+        if color == "yellow":
+            shutil.copyfile(runtime / "boards/panel_yellow.png", runtime / "boards/yellow_rectangle.png")
+            catalog["boards"].append({"id": "yellow_rectangle", "name": title, "kind": "board", "png": "boards/yellow_rectangle.png"})
+        model = copy.deepcopy(small)
+        model.update(id="board_" + color + "_rectangle", name=title)
+        models.append(model)
+    for suffix, title, number in (("number", "高速出口编号（普通出口）", "119"), ("split", "高速出口编号（A-B 出口）", "180A-B"), ("left", "高速出口编号（左出口）", "272")):
+        split = suffix == "split"
+        layers = [{"type": "board", "asset": "green_rectangle", "width": 1024, "height": 512},
+                  {"type": "ellipse", "x": 340 if split else 390, "y": 62, "width": 630 if split else 580, "height": 388, "color": "#ffffff"}]
+        if suffix == "left":
+            layers.append({"type": "text", "text": "左", "x": 200, "y": 166, "width": 100, "size": 100, "color": "#ffffff"})
+        layers.extend([{"type": "text", "text": "出口", "x": 180 if split else 200, "y": 316 if suffix == "left" else 256, "width": 220, "size": 112, "color": "#ffffff"},
+                       {"type": "text", "text": number, "x": 655 if split else 680, "y": 256, "width": 520 if split else 400, "size": 148 if split else 240, "color": "#168844"}])
+        template = {"id": "expressway_exit_" + suffix, "name": title, "canvas": [1024, 512], "layers": layers}
+        path = "templates/" + template["id"] + ".json"
+        write(runtime / path, template)
+        catalog["templates"].append({"id": template["id"], "name": title, "path": path})
+
+
 def main():
-    """生成随包部件与模板；白色通用拼板复用现有金属网格和白底素材，旧部件身份全部保留。"""
+    """生成随包部件与模板；白色拼板及蓝黄小牌复用既有金属网格，旧部件身份全部保留。"""
     catalog = json.loads((SOURCE / "catalog.json").read_text(encoding="utf-8"))
     models = json.loads((MODELS / "catalog.json").read_text(encoding="utf-8"))["models"]
     runtime = ASSETS / "road_signs"
@@ -116,6 +140,7 @@ def main():
         path = "templates/" + template["id"] + ".json"
         write(runtime / path, template)
         catalog["templates"].append({"id": template["id"], "name": template["name"], "path": path})
+    feedback_parts(catalog, models, runtime)
     entries = []
     for model in models:
         name = model["id"]
@@ -126,6 +151,10 @@ def main():
             for group in groups:
                 if group["texture"] == "blue_middle_center.png":
                     group["texture"] = "white_middle_center.png"
+        if name in ("board_blue_rectangle", "board_yellow_rectangle"):
+            for group in groups:
+                if group["texture"] == "auxiliary_rectangle.png":
+                    group["texture"] = name[6:] + ".png"
         bounds = [min(v[i] for v in positions) for i in range(3)] + [max(v[i] for v in positions) for i in range(3)]
         entry = dict(model, bounds=bounds)
         entries.append(entry)
@@ -133,7 +162,8 @@ def main():
         for group in groups:
             target = ASSETS / "textures/road_signs" / group["texture"]
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(runtime / "boards/panel_white.png" if group["texture"] == "white_middle_center.png" else MODELS / group["texture"], target)
+            source = runtime / "boards" / group["texture"] if name in ("board_blue_rectangle", "board_yellow_rectangle", "board_white_middle_center") and group["texture"] == name[6:] + ".png" else MODELS / group["texture"]
+            shutil.copyfile(source, target)
         block = "sign_" + name
         write(ASSETS / "blockstates" / (block + ".json"), {"variants": {"": {"model": "slcatcityfacilities:block/sign_empty"}}})
         icon_path = "item/road_signs/" + name

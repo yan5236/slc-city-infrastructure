@@ -11,7 +11,7 @@ public final class SignChecks {
     private SignChecks(){}
     /** 覆盖模板、杆段整格尺寸、独立副本、手势与恶意输入；失败抛出断言。 */
     public static void main(String[] args) throws Exception{
-        check(SignCatalog.MODELS.size()==64,"All 64 physical parts including white tile packaged");check(SignCatalog.SYMBOLS.size()==230,"All 230 symbols packaged");
+        check(SignCatalog.MODELS.size()==66,"All 66 physical parts including blue and yellow small boards packaged");check(SignCatalog.SYMBOLS.size()==230,"All 230 symbols packaged");
         composition();
         shapes();
         SignLayoutChecks.verify();
@@ -22,6 +22,7 @@ public final class SignChecks {
         }
         var raster=new SignRaster(path->SignChecks.class.getResourceAsStream("/assets/slcatcityfacilities/"+path));
         minimumSpeed(raster);
+        exitBoards(raster);
         for(String board:List.of("auxiliary_rectangle","warning_triangle","mandatory_circle","prohibition_circle","stop_octagon","yield_triangle")){
             var model=SignCatalog.MODELS.get("board_"+board);var scene=SignScene.blank(model.get("width_m").getAsDouble()*512,model.get("height_m").getAsDouble()*512);
             var image=raster.render(scene,board,1024);int x=image.getWidth()/2;
@@ -87,7 +88,7 @@ public final class SignChecks {
         }
         check(SignCantilever.portY(.2,3)==.2&&SignCantilever.portY(.8,3)==2.8&&SignCantilever.portY(1,3)==3,"Height ports follow rigid upper and lower arms");
     }
-    /** 基础形状通过实际像素验证方向、虚实间隔和矩形填充；缩放极限仍保持原基础宽高，旧路径不需增加字段。 */
+    /** 基础形状通过实际像素验证方向、虚实间隔、矩形及圆形填充；缩放极限仍保持原基础宽高，旧路径不需增加字段。 */
     private static void shapes(){
         var raster=new SignRaster(path->SignChecks.class.getResourceAsStream("/assets/slcatcityfacilities/"+path));
         for(String id:SignScene.SHAPES){
@@ -96,6 +97,12 @@ public final class SignChecks {
             if(id.startsWith("rectangle")){
                 check((image.getRGB(256,256)>>>24)==(id.equals("rectangle")?255:0),"Rectangle fill versus outline: "+id);
                 check((image.getRGB(108,256)>>>24)>0,"Rectangle vertical edge: "+id);
+            }else if(id.startsWith("ellipse")){
+                check((image.getRGB(256,256)>>>24)==(id.equals("ellipse")?255:0),"Circle fill versus outline: "+id);
+                check((image.getRGB(108,256)>>>24)>0&&(image.getRGB(110,110)>>>24)==0,"Circle has curved edge without rectangular corners: "+id);
+                shape.addProperty("height",150);image=raster.render(SignScene.checked(scene),"",512);
+                check((image.getRGB(108,256)>>>24)>0&&(image.getRGB(256,150)>>>24)==0,"Non-square ellipse uses independent width and height: "+id);
+                shape.addProperty("filled","true");reject(()->SignScene.checked(scene));
             }else{
                 boolean vertical=id.endsWith("vertical");int visible=0,gaps=0;
                 for(int i=112;i<400;i++){int alpha=image.getRGB(vertical?256:i,vertical?i:256)>>>24;if(alpha>128)visible++;else gaps++;}
@@ -109,6 +116,31 @@ public final class SignChecks {
         var scene=SignScene.blank(512,512);scene.getAsJsonArray("layers").add(SignScene.layer("text","base",256,256,200,100));var draft=new SignDraft(scene);draft.select(0,false);
         draft.transform(scene,256,256,0,0,2,0);var l=draft.active();check(l.get("width").getAsDouble()/l.get("scale").getAsDouble()==200&&l.get("height").getAsDouble()/l.get("scale").getAsDouble()==100,"Scaling preserves base width and height");
         draft.transform(scene,256,256,0,0,.00001,0);l=draft.active();check(l.get("width").getAsDouble()/l.get("scale").getAsDouble()==200&&l.get("height").getAsDouble()/l.get("scale").getAsDouble()==100,"Smallest allowed scale preserves base dimensions");
+    }
+    /** 复现两格绿牌套用普通、分支和左出口，验证白椭圆像素、可改编号、组合插入及独立蓝黄小牌；可选输出仅用于本轮目视核对。 */
+    private static void exitBoards(SignRaster raster)throws Exception{
+        for(String suffix:List.of("number","split","left")){
+            var scene=SignScene.template(SignCatalog.read("templates/expressway_exit_"+suffix+".json"));
+            var fitted=SignScene.fit(scene,1024,512);var layers=fitted.getAsJsonArray("layers");var ellipse=layers.get(1).getAsJsonObject();
+            check(ellipse.get("type").getAsString().equals("ellipse")&&ellipse.get("filled").getAsBoolean(),"Exit white oval is an independent editable shape: "+suffix);
+            var image=raster.render(fitted,"green_middle_center",1024);
+            check((image.getRGB(680,100)&0xffffff)==0xffffff&&(image.getRGB(100,100)&0xffffff)==0x168844,"Two-block exit board retains white oval and green field: "+suffix);
+            check((image.getRGB(400,65)&0xffffff)==0x168844,"Oval corner stays green instead of becoming a rectangle: "+suffix);
+            String output=System.getenv("SLCAT_SIGN_FEEDBACK_PREVIEW");
+            if(output!=null){var directory=java.nio.file.Path.of(output);java.nio.file.Files.createDirectories(directory);javax.imageio.ImageIO.write(image,"png",directory.resolve("exit-"+suffix+".png").toFile());}
+            var number=layers.get(layers.size()-1).getAsJsonObject();number.addProperty("text","42");
+            var restored=SignScene.checked(JsonParser.parseString(fitted.toString()).getAsJsonObject());
+            check(restored.getAsJsonArray("layers").get(layers.size()-1).getAsJsonObject().get("text").getAsString().equals("42"),"Edited exit number survives JSON round trip: "+suffix);
+            var draft=new SignDraft(SignScene.blank(1024,512));draft.add(SignScene.layer("text","保留",100,450,100,40));draft.insert(scene);
+            check(draft.layers().size()==layers.size()+1&&draft.layers().get(0).getAsJsonObject().get("text").getAsString().equals("保留"),"Exit composition inserts without replacing existing sign: "+suffix);
+        }
+        for(String color:List.of("blue","yellow")){
+            String model="board_"+color+"_rectangle";var definition=SignCatalog.MODELS.get(model);
+            check(SignCatalog.listed(model)&&SignCatalog.family(model).isEmpty(),"Small colored board is visible and never joins large panels: "+color);
+            check(definition.get("width_m").getAsDouble()==.8&&definition.get("height_m").getAsDouble()==.4,"Small colored board reuses auxiliary dimensions: "+color);
+            var image=raster.render(SignScene.blank(410,205),color+"_rectangle",512);int center=image.getRGB(205,102)&0xffffff;
+            check(color.equals("blue")?(center&255)>((center>>>16)&255)*2:((center>>>16)&255)>200&&(center&255)<100,"Small board has expected field color: "+color);
+        }
     }
     /** 复现横长与竖长牌的边框、彩色组合插入、示例路名默认值、预算拒绝及旧边角兼容；像素检查走生产合成器。 */
     private static void composition() throws Exception{

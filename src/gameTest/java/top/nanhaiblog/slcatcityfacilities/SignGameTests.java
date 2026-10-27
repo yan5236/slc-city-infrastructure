@@ -31,7 +31,7 @@ public final class SignGameTests {
     @SubscribeEvent public static void registerFunctions(RegisterEvent event){event.register(Registries.TEST_FUNCTION,r->r.register(id(),SignGameTests::verify));}
     /** 空结构在独立测试服务器执行，不打开用户存档。 */
     @SubscribeEvent public static void registerTests(RegisterGameTestsEvent event){var environment=event.registerEnvironment(id());ResourceKey<Consumer<GameTestHelper>> function=ResourceKey.create(Registries.TEST_FUNCTION,id());event.registerTest(id(),new FunctionGameTestInstance(function,new TestData<>(environment,Identifier.withDefaultNamespace("empty"),200,0,true)));}
-    /** 覆盖拼板保存与权限、白牌组合和高度，并验证一格杆段、跨格命中、原生贴杆放置及遮挡。 */
+    /** 覆盖拼板保存与权限、白牌组合和高度，并验证一格杆段、跨格命中、原生贴杆放置、蓝黄实体小牌及出口模板存档。 */
     private static void verify(GameTestHelper helper){
         var level=helper.getLevel();var player=GameTestPlayers.create(helper);player.setGameMode(GameType.CREATIVE);
         try{
@@ -73,8 +73,26 @@ public final class SignGameTests {
             verifyBoardExtensions(helper,player,root.east(32).above(10));
             verifyAngledBoard(helper,player,root.east(104).above(10));
             SignGantryChecks.verify(helper,player,root.north(32).above(10));
+            verifySmallBoards(helper,player,root.south(40).above(10));
             helper.succeed();
         }finally{level.getServer().getPlayerList().remove(player);}
+    }
+    /** 用原生物品贴杆放置蓝黄实体小牌，核对扣物品、相邻大牌不合组、可编辑版面 NBT 与拆除掉落；场地位于专用世界独占区域。 */
+    private static void verifySmallBoards(GameTestHelper helper,net.minecraft.server.level.ServerPlayer player,BlockPos root){
+        var level=helper.getLevel();int index=0;
+        for(String color:new String[]{"blue","yellow"}){
+            var pos=root.east(index++*5);level.getChunk(pos);var post=place(level,pos,"post_89_silver");var target=pos.north();String model="board_"+color+"_rectangle";
+            player.setGameMode(GameType.SURVIVAL);player.setPos(pos.getX()+.5,pos.getY(),pos.getZ()-3);player.setYRot(0);player.setXRot(0);
+            var stack=new ItemStack(SignBlocks.ALL.get(model).get(),2);player.setItemInHand(InteractionHand.MAIN_HAND,stack);
+            var click=new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),Direction.NORTH,pos,false);stack.useOn(new net.minecraft.world.item.context.UseOnContext(player,InteractionHand.MAIN_HAND,click));
+            helper.assertTrue(level.getBlockEntity(target) instanceof SignEntity&&stack.getCount()==1,"蓝黄小牌由原生物品放入世界并扣一物品: "+color);var sign=(SignEntity)level.getBlockEntity(target);
+            helper.assertTrue(sign.model().equals(model)&&sign.bounds(0,0).getYsize()<.5&&sign.shiftZ>.5,"小牌使用独立型号、半格以内高度并贴合杆体: "+color);
+            var tile=place(level,target.west(),"board_blue_middle_center");SignAssembly.place(tile,player);helper.assertTrue(!tile.assembly.equals(sign.assembly),"蓝色小牌不与相邻蓝大牌拼装");
+            sign.scene=SignScene.fit(SignScene.template(SignCatalog.read("templates/expressway_exit_number.json")),sign.scene.get("width").getAsDouble(),sign.scene.get("height").getAsDouble());
+            var restored=(SignEntity)net.minecraft.world.level.block.entity.BlockEntity.loadStatic(target,sign.getBlockState(),sign.saveWithFullMetadata(level.registryAccess()),level.registryAccess());helper.assertTrue(restored.scene.equals(sign.scene),"带可编辑椭圆的出口模板经实体 NBT 往返保留");
+            helper.assertTrue(net.minecraft.world.level.block.Block.getDrops(sign.getBlockState(),level,target,sign).stream().anyMatch(item->item.is(stack.getItem())),"小牌掉落表返回对应物品: "+color);
+            player.setGameMode(GameType.CREATIVE);helper.assertTrue(player.gameMode.destroyBlock(target)&&level.getBlockState(target).isAir(),"小牌可通过原生挖掘拆除: "+color);
+        }
     }
     /** 三种通用板在四个朝向从正面四边续接，检查无背板拼装、占用拒绝、中心独立放置和横移存档及非法输入。 */
     private static void verifyBoardExtensions(GameTestHelper helper,net.minecraft.server.level.ServerPlayer player,BlockPos root){

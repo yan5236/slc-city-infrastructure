@@ -652,5 +652,9 @@
   "gui.slcatcityfacilities.sign_hierarchy_help": "First = primary · Ctrl: add · Alt: group member",
   "gui.slcatcityfacilities.sign_reference_auto_primary": "Auto: primary object",
   "gui.slcatcityfacilities.sign_reference_auto_parent": "Auto: parent",
-  "gui.slcatcityfacilities.sign_reference_auto_board": "Auto: board"
+  "gui.slcatcityfacilities.sign_reference_auto_board": "Auto: board",
+  "gui.slcatcityfacilities.sign_ellipse": "Filled circle / ellipse",
+  "gui.slcatcityfacilities.sign_ellipse_outline": "Circle / ellipse outline",
+  "block.slcatcityfacilities.sign_board_blue_rectangle": "Small blue rectangular board",
+  "block.slcatcityfacilities.sign_board_yellow_rectangle": "Small yellow rectangular board"
 }

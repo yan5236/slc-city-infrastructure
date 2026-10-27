@@ -652,5 +652,9 @@
   "gui.slcatcityfacilities.sign_hierarchy_help": "首选为参考 · Ctrl 多选 · Alt 选组内成员",
   "gui.slcatcityfacilities.sign_reference_auto_primary": "自动参考：主选对象",
   "gui.slcatcityfacilities.sign_reference_auto_parent": "自动参考：父节点",
-  "gui.slcatcityfacilities.sign_reference_auto_board": "自动参考：整块牌面"
+  "gui.slcatcityfacilities.sign_reference_auto_board": "自动参考：整块牌面",
+  "gui.slcatcityfacilities.sign_ellipse": "填充圆形 / 椭圆",
+  "gui.slcatcityfacilities.sign_ellipse_outline": "描边圆形 / 椭圆",
+  "block.slcatcityfacilities.sign_board_blue_rectangle": "蓝底白框小矩形牌",
+  "block.slcatcityfacilities.sign_board_yellow_rectangle": "黄底黑框小矩形牌"
 }

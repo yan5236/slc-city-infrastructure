@@ -116,11 +116,11 @@ public final class SignScreen extends ModernScreen {
         var source=(layer.get("type").getAsString().equals("symbol")?SignCatalog.SYMBOLS:SignCatalog.BOARDS).get(name);
         return source==null||!source.has("name")?name:source.get("name").getAsString();
     }
-    /** 按图层类型选择列表与属性页眉使用的图标。 */
+    /** 按图层类型选择列表与属性页眉使用的图标，矩形与椭圆均显示填充或描边状态。 */
     static Icon layerIcon(JsonObject layer){
         return switch(layer.get("type").getAsString()){
             case "text"->Icons.TEXT;case "path"->Icons.POLYLINE;case "curve"->Icons.CURVE;case "board"->Icons.BOARD;
-            case "rect"->layer.get("filled").getAsBoolean()?Icons.FILLED:Icons.OUTLINE;default->Icons.IMAGE;
+            case "rect","ellipse"->layer.get("filled").getAsBoolean()?Icons.FILLED:Icons.OUTLINE;default->Icons.IMAGE;
         };
     }
     /** 页面控件工厂对检查器开放，字段仍由 ModernScreen 统一外观。 */

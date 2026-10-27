@@ -31,10 +31,10 @@ public final class SignCatalog {
     }
     /** 返回底板的素材身份；支撑结构不具有可编辑牌面。 */
     public static String board(String model) { return model.startsWith("board_") ? model.substring(6) : ""; }
-    /** 蓝、绿、白大牌以颜色区分拼装族；保留旧九宫格身份兼容存档，独立小牌不参与拼装。 */
+    /** 仅九宫格型号按颜色区分拼装族；独立蓝黄小矩形牌不拼装，旧九宫格身份继续兼容存档。 */
     public static String family(String model) {
         for (String color : List.of("blue", "green", "white"))
-            if (model.startsWith("board_" + color + "_")) return color;
+            if (model.matches("board_" + color + "_(top|middle|bottom)_(left|center|right)")) return color;
         return "";
     }
     /** 创造栏每种大牌仅展示中间板块；旧边角仍注册，以便现有方块、物品和指令继续工作。 */

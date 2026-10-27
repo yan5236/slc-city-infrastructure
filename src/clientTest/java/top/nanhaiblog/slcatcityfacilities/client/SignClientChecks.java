@@ -43,11 +43,23 @@ public final class SignClientChecks {
         if(tabsPage.children().stream().filter(net.minecraft.client.gui.components.EditBox.class::isInstance).count()!=4||!tabsPage.draft.scene.equals(original))throw new AssertionError("Content tab must switch panel without editing draft");
         var install=screen();install.init(320,240);var scene=install.draft.scene.deepCopy();var slide=property(install,"mount_slide");slide.setValue("-0.6");if(slide.getWidth()<40||!install.draft.scene.equals(scene)||!slide.getValue().equals("-0.6"))throw new AssertionError("Mount alignment must keep negative decimals readable and preserve canvas content");
         library();
+        exitTemplate();
         dimensions();
         styles();
         arrangement();
         ModernUiClientChecks.verify(screen());
         System.out.println("PASS sign client: native drag, 150% corner scale, 90-degree handle rotation, personal template round trip and small-window controls");
+    }
+    /** 在两格画布通过真实搜索、套用按钮及内容框修改出口编号，再从形状页插入椭圆并切换描边，验证玩家实际可达的操作入口。 */
+    private static void exitTemplate()throws Exception{
+        var parent=screen();parent.draft.scene=SignScene.blank(1024,512);
+        var templates=new SignLibraryScreen(parent,true);templates.init(480,300);searchAndSelect(templates,"高速出口编号（普通出口）");press(templates,"apply_template");
+        if(parent.draft.layers().size()!=4||parent.draft.scene.get("width").getAsInt()!=1024)throw new AssertionError("Exit template must fit two-block board as four editable layers");
+        parent.draft.select(3,false);var field=SignScreen.class.getDeclaredField("propertyPage");field.setAccessible(true);field.setInt(parent,1);parent.init(480,300);property(parent,"text").setValue("42");
+        if(!parent.draft.active().get("text").getAsString().equals("42"))throw new AssertionError("Exit number must be editable through content field");
+        var shapes=new SignLibraryScreen(parent,false);shapes.init(480,300);var tabs=(top.nanhaiblog.slcatcityfacilities.client.ui.TabBar)shapes.children().stream().filter(top.nanhaiblog.slcatcityfacilities.client.ui.TabBar.class::isInstance).findFirst().orElseThrow();
+        clickTab(tabs,tabs.getX()+tabs.getWidth()*.85,tabs.getY()+5);searchAndSelect(shapes,"ellipse_outline");press(shapes,"insert");parent.init(480,300);press(parent,"outline");
+        if(!parent.draft.active().get("type").getAsString().equals("ellipse")||!parent.draft.active().get("filled").getAsBoolean())throw new AssertionError("Native ellipse insertion and fill toggle failed");
     }
     /** 原生页签、搜索、行点击和按钮插入绿底牌及禁停组合，断言已有图层保留且新增图层仍可编辑。 */
     private static void library()throws Exception{
@@ -104,7 +116,7 @@ public final class SignClientChecks {
     /** 通过生产按钮回调执行操作，页面跳转仍沿用 Minecraft 客户端。 */
     private static void press(Screen page,String key){var buttons=page.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance).map(net.minecraft.client.gui.components.Button.class::cast).toList();
         buttons.stream().filter(button->button.getMessage().getString().equals(SignScreen.tr(key).getString())).findFirst().orElseThrow(()->new AssertionError("Missing button "+key+" in "+buttons.stream().map(b->b.getMessage().getString()).toList())).onPress(null);}
-    /** 截图覆盖既有页面及形状库、矩形属性和独立缩放数值，允许在两种真实分辨率下复用。 */
+    /** 截图覆盖既有页面、形状库和出口模板的可改编号内容页，允许在两种真实分辨率下复用。 */
     public static List<Screen> screens() throws Exception{
         var edit=screen();edit.draft.select(1,false);var layers=screen();var field=SignScreen.class.getDeclaredField("layersTab");field.setAccessible(true);field.setBoolean(layers,true);
         var content=screen();content.draft.select(1,false);field=SignScreen.class.getDeclaredField("propertyPage");field.setAccessible(true);field.setInt(content,1);
@@ -112,7 +124,8 @@ public final class SignClientChecks {
         var rectangle=screen();rectangle.draft.add(SignScene.shape("rectangle_outline",512,256,300,200));field=SignScreen.class.getDeclaredField("propertyPage");field.setAccessible(true);field.setInt(rectangle,1);
         var scaled=screen();scaled.draft.scene.add("layers",new com.google.gson.JsonArray());var object=SignScene.layer("text","基础尺寸",512,256,400,200);object.addProperty("scale",2);scaled.draft.add(object);
         var install=screen();field=SignScreen.class.getDeclaredField("shiftU");field.setAccessible(true);field.setDouble(install,-.6);
-        return List.of(edit,layers,content,install,new SignLibraryScreen(screen(),false),new SignLibraryScreen(screen(),true),shapes,rectangle,scaled);
+        var exit=screen();exit.draft.scene=SignScene.template(SignCatalog.read("templates/expressway_exit_number.json"));exit.draft.select(3,false);field=SignScreen.class.getDeclaredField("propertyPage");field.setAccessible(true);field.setInt(exit,1);
+        return List.of(edit,layers,content,install,new SignLibraryScreen(screen(),false),new SignLibraryScreen(screen(),true),shapes,rectangle,scaled,exit);
     }
     /** 查找真正的页签控件，避免测试通过普通按钮伪装导航。 */
     private static top.nanhaiblog.slcatcityfacilities.client.ui.TabBar tab(SignScreen screen,int index){return screen.children().stream().filter(top.nanhaiblog.slcatcityfacilities.client.ui.TabBar.class::isInstance).map(top.nanhaiblog.slcatcityfacilities.client.ui.TabBar.class::cast).toList().get(index);}
