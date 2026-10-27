@@ -74,6 +74,7 @@ public final class SignGameTests {
             verifyAngledBoard(helper,player,root.east(104).above(10));
             SignGantryChecks.verify(helper,player,root.north(32).above(10));
             verifySmallBoards(helper,player,root.south(40).above(10));
+            SignMountingChecks.verify(helper,player,root.south(64).above(10));
             helper.succeed();
         }finally{level.getServer().getPlayerList().remove(player);}
     }
@@ -173,7 +174,7 @@ public final class SignGameTests {
         double highShift=top.shiftY;changeFrame(helper,player,top,1,true);helper.assertTrue(top.shiftY==highShift&&connector.supportHeight==8,"从跨格高位横杆保存未改高度时通过，保留连接件架高和所有位移");
         long revision=connector.revision;double oldShift=extension.shiftY;changeFrame(helper,player,connector,9,false);helper.assertTrue(connector.revision==revision&&extension.shiftY==oldShift&&connector.supportHeight==8,"非法架高不改变成员位置、架高或修订");
         changeFrame(helper,player,connector,3,true);
-        player.setGameMode(GameType.CREATIVE);player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(SignBlocks.ALL.get("board_blue_middle_center").get()));player.setPos(corner.getX()+2.2,corner.getY()+.2-player.getEyeHeight(),corner.getZ()-3);player.setYRot(0);player.setYHeadRot(0);player.setXRot(0);
+        player.setGameMode(GameType.CREATIVE);player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(SignBlocks.ALL.get("board_blue_middle_center").get()));player.setPos(corner.getX()+1.8,corner.getY()+.2-player.getEyeHeight(),corner.getZ()-3);player.setYRot(0);player.setYHeadRot(0);player.setXRot(0);
         var boardHit=(net.minecraft.world.phys.BlockHitResult)player.pick(5,1,false);helper.assertTrue(boardHit.getBlockPos().equals(lower),"首块大牌从实际下横杆安装");player.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(player,InteractionHand.MAIN_HAND,boardHit));
         var panel=(SignEntity)level.getBlockEntity(lower.north());helper.assertTrue(panel!=null&&Math.abs(connector.bounds(0,0).minZ+.02-(panel.bounds(0,0).maxZ-.02)-.002)<.00001,"贴细横杆的牌面仍在较粗立柱前方，保持两毫米安装间隙");
     }

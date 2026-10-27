@@ -84,7 +84,7 @@ public final class SignScene {
     }
     /** 使用既有本地化错误键，避免向客户端泄漏解析器异常详情。 */
     public static IllegalArgumentException invalid(){return new IllegalArgumentException("error.slcatcityfacilities.invalid_config");}
-    /** 将交换模板转为中心定位的独立对象；支持无素材引用的基础形状及填充、描边参数，文字优先使用制作时测得的字形宽度，旧模板缺字段保留原估算。 */
+    /** 将交换模板转为中心定位对象；保留基础形状参数及路径节点、箭头，文字优先使用测得字宽，旧模板缺字段保留原估算。 */
     public static JsonObject template(JsonObject source) {
         double w=source.getAsJsonArray("canvas").get(0).getAsDouble(),h=source.getAsJsonArray("canvas").get(1).getAsDouble();
         var result=blank(w,h);
@@ -97,6 +97,7 @@ public final class SignScene {
             var layer=layer(type,type.equals("text")?s.get("text").getAsString():s.has("asset")?s.get("asset").getAsString():type,x,y,lw,lh);
             if(s.has("color"))layer.add("color",s.get("color"));
             if(type.equals("rect")||type.equals("ellipse"))for(String key:List.of("filled","stroke"))if(s.has(key))layer.add(key,s.get(key));
+            if(type.equals("path")||type.equals("curve"))for(String key:List.of("points","stroke","arrow","dashed"))if(s.has(key))layer.add(key,s.get(key).deepCopy());
             if(type.equals("board"))layer.addProperty("locked",true);
             result.getAsJsonArray("layers").add(layer);
         }

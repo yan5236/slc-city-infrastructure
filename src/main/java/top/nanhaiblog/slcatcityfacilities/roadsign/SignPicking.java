@@ -5,14 +5,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.Shapes;
 
 /** 对跨格显示的标牌部件补充原生射线命中，返回真实归属格，继续使用原生拆除和物品流程。 */
 public final class SignPicking {
     /** 射线工具不缓存世界或实体。 */
     private SignPicking(){}
 
-    /** 只读射线附近已加载区块中的部件；最近的实体边界优先，普通实心方块仍可遮挡。 */
+    /** 只读射线附近已加载部件，先筛外包围盒再命中分段形状；空隙不阻挡射线，普通实心方块仍可遮挡。 */
     public static BlockHitResult pick(Level level,Vec3 eye,Vec3 end,BlockHitResult original){
         var result=original;double nearest=original.getType()==HitResult.Type.MISS?eye.distanceToSqr(end):eye.distanceToSqr(original.getLocation());
         // shortcut: 补查原点距射线 36 格内的部件；超长杆架旋转超过此范围时需改为已加载部件空间索引。
@@ -26,7 +25,8 @@ public final class SignPicking {
             *///?}
             if(!(chunk instanceof net.minecraft.world.level.chunk.LevelChunk loaded))continue;
             for(var entity:loaded.getBlockEntities().values())if(entity instanceof SignEntity sign){
-                var hit=Shapes.create(sign.bounds(sign.yaw,sign.pitch)).clip(eye,end,BlockPos.ZERO);
+                var bounds=sign.bounds(sign.yaw,sign.pitch);if(!bounds.contains(eye)&&bounds.clip(eye,end).isEmpty())continue;
+                var hit=sign.shape().clip(eye,end,BlockPos.ZERO);
                 if(hit!=null&&eye.distanceToSqr(hit.getLocation())<nearest){
                     nearest=eye.distanceToSqr(hit.getLocation());result=new BlockHitResult(hit.getLocation(),hit.getDirection(),sign.getBlockPos(),hit.isInside());
                 }

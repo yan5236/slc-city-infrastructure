@@ -12,6 +12,8 @@ import top.nanhaiblog.slcatcityfacilities.compat.LoadedChunks;
 public final class SignSupports {
     /** 几何拼接不保存跨世界状态。 */
     private SignSupports(){}
+    /** 这些杆件必须按真实端口放置；竖杆和可调悬臂也不能依赖归属格附近的旧吸附距离。 */
+    public static boolean usesPorts(String model){return model.startsWith("post_")||SignCantilever.adjustable(model)||model.startsWith("arm_")||model.startsWith("truss_");}
     /** 将模型局部端口变换到未施加整体安装角度的世界位置。 */
     private static Vec3 port(SignEntity sign,com.google.gson.JsonElement entry){
         return port(sign,entry,sign.supportHeight);
@@ -37,15 +39,17 @@ public final class SignSupports {
             double distance=world.distanceToSqr(click);if(distance<best){best=distance;selected=i;}
         }return selected;
     }
-    /** 桁架端口只与另一节桁架或门架端部的横向座配对；其余既有杆件继续沿用原端口吸附规则。 */
+    /** 竖杆只接竖向接口，悬臂横杆只接侧端；桁架仅与另一桁架或门架横向座配对，避免最近点吸错方向。 */
     private static boolean compatible(String first,int a,String second,int b){
+        boolean vertical=first.startsWith("post_")||SignCantilever.adjustable(first);
+        if(vertical&&(second.startsWith("arm_")||second.startsWith("truss_")||(SignCantilever.adjustable(second)||second.startsWith("gantry_end_"))&&b>=2))return false;
+        if(first.startsWith("arm_")&&SignCantilever.adjustable(second)&&b<2)return false;
         if(!first.startsWith("truss_")&&!second.startsWith("truss_"))return true;
         return (first.startsWith("truss_")||first.startsWith("gantry_end_")&&a==2)
                 &&(second.startsWith("truss_")||second.startsWith("gantry_end_")&&b==2);
     }
-    /** 横杆、桁架端口已有同组部件或成员未加载时拒绝重复安装；可调连接件的竖向接口仍允许横、竖杆汇合。 */
+    /** 任一端口已有同组部件或成员未加载时拒绝重复安装；竖向端口也不能重复塞入第二根杆。 */
     public static boolean occupied(SignEntity source,int index){
-        if(!source.model().startsWith("arm_")&&!source.model().startsWith("truss_")&&!(source.model().startsWith("gantry_end_")&&index==2)&&(!SignCantilever.adjustable(source.model())||index<2))return false;
         var point=endpoint(source,index);
         List<SignEntity> members;try{members=SignAssembly.members(source,null);}catch(IllegalArgumentException unavailable){return true;}
         for(var other:members)if(other!=source)for(var entry:ports(other))if(port(other,entry).distanceToSqr(point)<1e-8)return true;

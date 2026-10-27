@@ -94,7 +94,7 @@ def icon(groups, target):
 
 
 def feedback_parts(catalog, models, runtime):
-    """补齐独立蓝黄小牌及图 263 的出口组合；复用辅助牌金属结构，编号、文字和白椭圆保持独立可编辑。"""
+    """补齐蓝黄小牌、出口编号及两公里出口预告；复用既有素材，编号、文字、白椭圆和箭头保持独立可编辑。"""
     small = next(model for model in models if model["id"] == "board_auxiliary_rectangle")
     for color, title in (("blue", "蓝底白框小矩形牌"), ("yellow", "黄底黑框小矩形牌")):
         if color == "yellow":
@@ -115,6 +115,17 @@ def feedback_parts(catalog, models, runtime):
         path = "templates/" + template["id"] + ".json"
         write(runtime / path, template)
         catalog["templates"].append({"id": template["id"], "name": title, "path": path})
+    advance = {"id": "expressway_exit_advance", "name": "高速出口预告（2 km）", "canvas": [1536, 1536], "layers": [
+        {"type": "board", "asset": "green_rectangle", "width": 1536, "height": 1536},
+        {"type": "board", "asset": "route_red", "x": 465, "y": 150, "width": 606, "height": 350},
+        {"type": "text", "text": "G204", "x": 768, "y": 325, "width": 490, "size": 220, "color": "#ffffff"},
+        {"type": "text", "text": "如皋  海安", "x": 768, "y": 820, "width": 1240, "size": 240, "color": "#ffffff"},
+        {"type": "text", "text": "2", "x": 350, "y": 1210, "width": 220, "size": 350, "color": "#ffffff"},
+        {"type": "text", "text": "km", "x": 620, "y": 1270, "width": 260, "size": 160, "color": "#ffffff"},
+        {"type": "path", "x": 1080, "y": 1040, "width": 230, "height": 230, "stroke": 0.19, "arrow": True, "points": [[0, 1], [1, 0]], "color": "#ffffff"}]}
+    path = "templates/expressway_exit_advance.json"
+    write(runtime / path, advance)
+    catalog["templates"].append({"id": advance["id"], "name": advance["name"], "path": path})
 
 
 def main():

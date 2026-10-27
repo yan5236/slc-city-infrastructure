@@ -9,11 +9,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import top.nanhaiblog.slcatcityfacilities.block.FacilityBlock;
 import top.nanhaiblog.slcatcityfacilities.compat.LoadedChunks;
 
-/** 横杆与两米桁架从实际端口按各自节长续接，重定位到独立空格，保留原生放置、占用检查和物品消耗。 */
+/** 竖杆、悬臂与桁架按真实端口续接，重定位到独立空格，保留原生放置、占用检查和物品消耗。 */
 public final class SignSupportItem extends BlockItem {
-    /** 使用原横杆方块及物品身份，不增加固定高度或方向的物品变体。 */
+    /** 使用原部件方块及物品身份，不增加固定高度或方向的物品变体。 */
     public SignSupportItem(Block block,Properties properties){super(block,properties);}
-    /** 先用实际命中挑选端口，再按目录中的真实节长和原架朝向选择空格；潜行、普通地面和非杆架表面仍用原生放置。 */
+    /** 从实际命中选兼容空端口，以新部件自身端口反推归属格；顶接遵循可调架高，潜行及普通地面保留原生放置。 */
     @Override public InteractionResult place(BlockPlaceContext original){
         BlockPlaceContext context=original;Placement plan=null;
         var supportPos=original.getClickedPos().relative(original.getClickedFace().getOpposite());
@@ -24,14 +24,16 @@ public final class SignSupportItem extends BlockItem {
             if(index>=0){
                 if(SignSupports.occupied(source,index))return InteractionResult.FAIL;
                 var facing=source.getBlockState().getValue(FacilityBlock.FACING);var direction=facing.getClockWise();
-                int own=model.startsWith("truss_")&&source.model().startsWith("gantry_end_")?(source.model().startsWith("gantry_end_right_")?1:0)
+                boolean vertical=model.startsWith("post_")||SignCantilever.adjustable(model);
+                int own=vertical?(index==0&&SignCatalog.MODELS.get(source.model()).getAsJsonArray("ports_m").size()>1?1:0):model.startsWith("truss_")&&source.model().startsWith("gantry_end_")?(source.model().startsWith("gantry_end_right_")?1:0)
                         :source.model().startsWith("arm_")||source.model().startsWith("truss_")?(index==0?1:0):original.getClickedFace()==direction.getOpposite()?1:0;
-                double length=SignCatalog.MODELS.get(((SignBlock)getBlock()).model).getAsJsonArray("ports_m").get(1).getAsJsonArray().get(0).getAsDouble();
-                var point=SignSupports.endpoint(source,index);var origin=point.add(-own*length*direction.getStepX(),0,-own*length*direction.getStepZ());
+                var state=getBlock().defaultBlockState().setValue(FacilityBlock.FACING,facing);
+                var local=SignSupports.endpoint(new SignEntity(BlockPos.ZERO,state),own).subtract(.5,0,.5);
+                var origin=SignSupports.endpoint(source,index).subtract(local);
                 var target=new BlockPos((int)Math.floor(origin.x),(int)Math.round(origin.y),(int)Math.floor(origin.z));
                 if(target.equals(source.getBlockPos()))target=target.relative(original.getClickedFace());
-                plan=new Placement(original,target,getBlock().defaultBlockState().setValue(FacilityBlock.FACING,facing),source,index,own);context=plan;
-            }
+                plan=new Placement(original,target,state,source,index,own);context=plan;
+            }else return InteractionResult.FAIL;
         }
         var target=context.getClickedPos();var previous=context.getLevel().getBlockEntity(target);var result=super.place(context);
         if(context.getLevel().getBlockEntity(target) instanceof SignEntity placed&&placed!=previous)

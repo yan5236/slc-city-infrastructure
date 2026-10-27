@@ -22,10 +22,10 @@ public final class SignBlocks {
             ()->ContentRegistration.entityType(SignEntity::new,ALL.values().stream().map(Supplier::get).toArray(SignBlock[]::new)));
     /** 注册容器不持有世界数据。 */
     private SignBlocks() {}
-    /** 保留全部型号身份；牌板共用跨格装牌和四边续接入口，横杆及两米桁架共用端口安装物品，创造栏仍只展示三色通用板。 */
+    /** 保留全部型号身份；牌板共用贴架和四边续接入口，竖杆、悬臂、横杆及桁架共用端口物品，每色大牌仍只展示通用板。 */
     public static void register() {
         ALL.forEach((model,block)->{
-            if(!SignCatalog.board(model).isEmpty()||model.startsWith("arm_")||model.startsWith("truss_"))ContentRegistration.item("sign_"+model,p->{
+            if(!SignCatalog.board(model).isEmpty()||SignSupports.usesPorts(model))ContentRegistration.item("sign_"+model,p->{
                     //? if >=1.21.11 {
                     p.useBlockDescriptionPrefix();
                     //?}

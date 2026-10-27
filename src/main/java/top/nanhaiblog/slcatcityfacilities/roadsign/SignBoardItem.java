@@ -14,7 +14,7 @@ import top.nanhaiblog.slcatcityfacilities.compat.LoadedChunks;
 public final class SignBoardItem extends BlockItem {
     /** 绑定原牌板身份，不新增安装专用品种。 */
     public SignBoardItem(Block block,Properties properties){super(block,properties);}
-    /** 同色拼板从四边续接；点击跨格桁架时按实际命中格贴在横梁前方，保留空位、权限及原生物品消耗检查。 */
+    /** 同色拼板从四边续接；杆架任意表面按实际命中格贴牌，顶面点击也选水平安装面，新装牌不自动并入邻牌。 */
     @Override public InteractionResult place(BlockPlaceContext original){
         var model=((SignBlock)getBlock()).model;var family=SignCatalog.family(model);var pos=original.getClickedPos().relative(original.getClickedFace().getOpposite());Placement plan=null;
         if(!family.isEmpty()&&!original.replacingClickedOnBlock()&&(original.getPlayer()==null||!original.getPlayer().isShiftKeyDown())&&original.getLevel().getBlockEntity(pos) instanceof SignEntity source&&family.equals(SignCatalog.family(source.model()))){
@@ -24,19 +24,25 @@ public final class SignBoardItem extends BlockItem {
             }
         }
         if(plan==null&&!original.replacingClickedOnBlock()&&(original.getPlayer()==null||!original.getPlayer().isShiftKeyDown())
-                &&original.getClickedFace().getAxis().isHorizontal()&&original.getLevel().getBlockEntity(pos) instanceof SignEntity source&&source.model().startsWith("truss_")){
-            var face=original.getClickedFace();var target=BlockPos.containing(original.getClickLocation().subtract(face.getStepX()*.001,0,face.getStepZ()*.001)).relative(face);
+                &&original.getLevel().getBlockEntity(pos) instanceof SignEntity source&&SignCatalog.board(source.model()).isEmpty()){
+            var face=original.getClickedFace().getAxis().isHorizontal()?original.getClickedFace():original.getHorizontalDirection().getOpposite();
+            var target=BlockPos.containing(original.getClickLocation().subtract(face.getStepX()*.001,.001,face.getStepZ()*.001)).relative(face);
+            if(!family.isEmpty())target=new BlockPos(target.getX(),(int)Math.round(original.getClickLocation().y),target.getZ());
             plan=new Placement(original,target,getBlock().defaultBlockState().setValue(FacilityBlock.FACING,face),source,true);if(!plan.canPlace())return InteractionResult.FAIL;
         }
         BlockPlaceContext context=plan==null?original:plan;var target=context.getClickedPos();var previous=context.getLevel().getBlockEntity(target);var result=super.place(context);
-        if(plan!=null&&context.getLevel().getBlockEntity(target) instanceof SignEntity placed&&placed!=previous){if(!plan.mounted)align(placed,plan.source);placed.changed();}
+        if(context.getLevel().getBlockEntity(target) instanceof SignEntity placed&&placed!=previous){
+            if(plan!=null&&!plan.mounted)align(placed,plan.source);
+            if(plan!=null&&!plan.mounted&&context.getPlayer() instanceof net.minecraft.server.level.ServerPlayer server)SignAssembly.extend(placed,server,plan.source);
+            placed.changed();
+        }
         return result;
     }
     /** 在原生 setPlacedBy 拼组之前应用跨格安装或已有牌面姿态，双端预测及服务端画布合并从一开始便使用真实安装位置。 */
     @Override protected boolean placeBlock(BlockPlaceContext context,BlockState state){
         if(!super.placeBlock(context,state))return false;
         if(context instanceof Placement plan&&context.getLevel().getBlockEntity(context.getClickedPos()) instanceof SignEntity sign){
-            if(plan.mounted)SignBlock.mount(sign,context.getLevel(),plan.source.getBlockPos(),plan.getClickedFace());else align(sign,plan.source);
+            if(plan.mounted)SignBlock.mount(sign,context.getLevel(),plan.source.getBlockPos(),plan.state.getValue(FacilityBlock.FACING));else align(sign,plan.source);
         }return true;
     }
     /** 将命中点逆变换到牌板局部坐标，按实际四边选择续接方向，整牌旋转后仍保持同一安装平面。 */
@@ -68,7 +74,7 @@ public final class SignBoardItem extends BlockItem {
             if(player!=null&&(!level.mayInteract(player,target)||!level.mayInteract(player,source.getBlockPos())||!player.mayUseItemAt(target,getClickedFace(),getItemInHand())))return false;
             try{var preview=new SignEntity(target,state);
                 if(mounted){
-                    SignBlock.mount(preview,level,source.getBlockPos(),getClickedFace());
+                    SignBlock.mount(preview,level,source.getBlockPos(),state.getValue(FacilityBlock.FACING));
                     if(Math.abs(preview.shiftX)>2||Math.abs(preview.shiftY)>2||Math.abs(preview.shiftZ)>2)return false;
                     if(player instanceof net.minecraft.server.level.ServerPlayer server){
                         SignAssembly.members(source,server);var bounds=preview.bounds(0,0);

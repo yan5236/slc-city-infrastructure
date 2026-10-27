@@ -44,6 +44,11 @@ public final class SignAssembly {
         }
         if(candidates.size()!=1)return;
         var source=candidates.values().iterator().next();
+        extend(sign,player,source);
+    }
+    /** 将新板仅加入玩家实际续接的牌组；相邻的另一张完整标牌保留身份、外框和版面，不因接近而被合并。 */
+    public static void extend(SignEntity sign,ServerPlayer player,SignEntity source){
+        Direction right=source.getBlockState().getValue(FacilityBlock.FACING).getCounterClockWise();
         try{
             var list=members(source,player);if(list.size()>=64)throw SignScene.invalid();list.add(sign);
             int dx=(sign.getBlockPos().getX()-source.getBlockPos().getX())*right.getStepX()+(sign.getBlockPos().getZ()-source.getBlockPos().getZ())*right.getStepZ();
@@ -101,10 +106,6 @@ public final class SignAssembly {
         int minU=Math.min(u,list.stream().mapToInt(s->s.u).min().orElse(0)),maxU=Math.max(u,list.stream().mapToInt(s->s.u).max().orElse(0)),minV=Math.min(v,list.stream().mapToInt(s->s.v).min().orElse(0)),maxV=Math.max(v,list.stream().mapToInt(s->s.v).max().orElse(0));
         if(maxU-minU>=16||maxV-minV>=16)throw SignScene.invalid();
         expanded(source,minU,minV,maxU,maxV);
-        for(int[] d:new int[][]{{1,0},{-1,0},{0,1},{0,-1}}){var pos=preview.getBlockPos().relative(right,d[0]).below(d[1]);
-            if(!LoadedChunks.contains(source.getLevel(),pos))throw SignScene.invalid();
-            if(source.getLevel().getBlockEntity(pos) instanceof SignEntity other&&other.getBlockState().getValue(FacilityBlock.FACING)==preview.getBlockState().getValue(FacilityBlock.FACING)&&joins(preview.model(),other.model(),d[0],d[1])&&!other.assembly.equals(source.assembly))throw SignScene.invalid();
-        }
         if(player!=null){for(var member:list)checkBounds(member,player,source.yaw,source.pitch);checkBounds(preview,player,source.yaw,source.pitch);}
     }
     /** 扩展画布只平移图层逻辑坐标，不缩放已有内容；预检和正式拼装共用同一版面预算校验。 */

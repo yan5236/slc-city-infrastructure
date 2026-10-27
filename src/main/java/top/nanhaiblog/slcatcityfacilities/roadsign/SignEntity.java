@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.*;
 import top.nanhaiblog.slcatcityfacilities.registry.SignBlocks;
 import top.nanhaiblog.slcatcityfacilities.block.FacilityBlock;
 //? if >=1.21.11 {
@@ -27,6 +28,9 @@ public final class SignEntity extends BlockEntity {
     public double yaw,pitch;
     public double supportHeight=1;
     public double shiftX,shiftY,shiftZ;
+    private record ShapeState(double yaw,double pitch,double height,Vec3 offset,BlockState block){}
+    private ShapeState shapeState;
+    private VoxelShape cachedShape;
     /** 新部件使用真实牌面尺寸建立空画布，杆件保留空画布以统一角度编辑。 */
     public SignEntity(BlockPos pos,BlockState state){
         super(SignBlocks.ENTITY.get(),pos,state);origin=pos.immutable();members.add(pos.asLong());
@@ -50,17 +54,30 @@ public final class SignEntity extends BlockEntity {
     }
     /** 计算模型全部角点的世界包围盒，用于权限、视锥及真实碰撞共同校验。 */
     public AABB bounds(double angle,double tilt){
-        var b=SignCatalog.MODELS.get(model()).getAsJsonArray("bounds");var offset=offset(angle,tilt);
+        var b=SignCatalog.MODELS.get(model()).getAsJsonArray("bounds");
+        return transformBounds(new AABB(b.get(0).getAsDouble(),b.get(1).getAsDouble(),b.get(2).getAsDouble(),b.get(3).getAsDouble(),b.get(4).getAsDouble()*(SignCantilever.adjustable(model())?supportHeight:1),b.get(5).getAsDouble()),angle,tilt);
+    }
+    /** 将局部盒的八角应用同一安装变换；外包围盒用于权限，分段盒用于实际命中和碰撞。 */
+    private AABB transformBounds(AABB box,double angle,double tilt){
+        var offset=offset(angle,tilt);
         double a=Math.toRadians(180-getBlockState().getValue(FacilityBlock.FACING).toYRot()-angle),p=Math.toRadians(tilt);
         double minX=Double.POSITIVE_INFINITY,minY=minX,minZ=minX,maxX=Double.NEGATIVE_INFINITY,maxY=maxX,maxZ=maxX;
         for(int i=0;i<8;i++){
-            double x=b.get((i&1)==0?0:3).getAsDouble(),y=b.get((i&2)==0?1:4).getAsDouble(),z=b.get((i&4)==0?2:5).getAsDouble();
-            if(SignCantilever.adjustable(model()))y*=supportHeight;
+            double x=(i&1)==0?box.minX:box.maxX,y=(i&2)==0?box.minY:box.maxY,z=(i&4)==0?box.minZ:box.maxZ;
             double yy=y*Math.cos(p)-z*Math.sin(p),zz=y*Math.sin(p)+z*Math.cos(p);
             double xx=x*Math.cos(a)+zz*Math.sin(a);zz=-x*Math.sin(a)+zz*Math.cos(a);
             minX=Math.min(minX,xx);maxX=Math.max(maxX,xx);minY=Math.min(minY,yy);maxY=Math.max(maxY,yy);minZ=Math.min(minZ,zz);maxZ=Math.max(maxZ,zz);
         }
         return new AABB(minX-.02,minY,minZ-.02,maxX+.02,maxY,maxZ+.02).move(worldPosition.getX()+.5+offset.x,worldPosition.getY()+offset.y,worldPosition.getZ()+.5+offset.z);
+    }
+    /** 悬臂按立柱、横杆、抱箍和斜撑分别生成形状；按当前架高与姿态缓存一份，变换后立即重算，空隙不被整盒填满。 */
+    public VoxelShape shape(){
+        if(!SignCantilever.adjustable(model()))return Shapes.create(bounds(yaw,pitch));
+        var key=new ShapeState(yaw,pitch,supportHeight,offset(yaw),getBlockState());
+        if(key.equals(shapeState))return cachedShape;
+        var shapes=Shapes.empty();
+        for(var box:SignCantilever.boxes(supportHeight))shapes=Shapes.joinUnoptimized(shapes,Shapes.create(transformBounds(box,yaw,pitch)),BooleanOp.OR);
+        shapeState=key;cachedShape=shapes;return shapes;
     }
     /** 返回沿牌板基础横轴的安装偏移，正值向面对牌面的右侧；不受画布内容与整牌旋转影响。 */
     public double slide(){var right=getBlockState().getValue(FacilityBlock.FACING).getCounterClockWise();return shiftX*right.getStepX()+shiftZ*right.getStepZ();}

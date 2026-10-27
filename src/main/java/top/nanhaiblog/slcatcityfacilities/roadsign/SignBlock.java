@@ -21,9 +21,9 @@ public final class SignBlock extends FacilityBlock implements net.minecraft.worl
     }
     /** 每个部件保存身份与版面副本，不安装逐刻扫描器。 */
     @Override public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos,BlockState state){return new SignEntity(pos,state);}
-    /** 选择和碰撞使用已旋转的部件边界，与服务端权限范围一致。 */
+    /** 选择和碰撞共用安装后的分段形状；悬臂空隙保持开放，权限范围仍由整件外包围盒校验。 */
     @Override public VoxelShape getShape(BlockState state,net.minecraft.world.level.BlockGetter level,BlockPos pos,CollisionContext context){
-        if(level.getBlockEntity(pos) instanceof SignEntity sign)return Shapes.create(sign.bounds(sign.yaw,sign.pitch).move(-pos.getX(),-pos.getY(),-pos.getZ()));
+        if(level.getBlockEntity(pos) instanceof SignEntity sign)return sign.shape().move(-pos.getX(),-pos.getY(),-pos.getZ());
         return super.getShape(state,level,pos,context);
     }
     /** 杆架续接继承被点击结构的基础朝向，允许玩家从侧面安装；牌板仍朝点击面贴杆，潜行保持自由放置。 */
@@ -37,7 +37,7 @@ public final class SignBlock extends FacilityBlock implements net.minecraft.worl
         }
         return state;
     }
-    /** 双端放置时立即计算贴杆位置；横杆和两米桁架由专用物品完成端口拼接，其余拼装仍只在服务端执行。 */
+    /** 双端立即贴杆；牌组和端口杆件由物品在原生放置成功后明确拼接，贴架的新牌保持独立。 */
     @Override public void setPlacedBy(Level level,BlockPos pos,BlockState state,LivingEntity placer,ItemStack stack){
         if(level.getBlockEntity(pos) instanceof SignEntity sign){
             if(placer!=null&&!placer.isShiftKeyDown()&&!SignCatalog.board(model).isEmpty()){
@@ -47,7 +47,7 @@ public final class SignBlock extends FacilityBlock implements net.minecraft.worl
                     sign.changed();
                 }
             }
-            if(!level.isClientSide()&&!model.startsWith("arm_")&&!model.startsWith("truss_"))SignAssembly.place(sign,placer);
+            if(!level.isClientSide()&&SignCatalog.board(model).isEmpty()&&!SignSupports.usesPorts(model))SignAssembly.place(sign,placer);
         }
     }
     /** 按真实支架身份计算贴合，供原生相邻安装与跨格桁架安装共用；只调整新牌实体，不修改支架或已有版面。 */
