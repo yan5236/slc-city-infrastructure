@@ -1,0 +1,24 @@
+{
+  "id": "pedestrian",
+  "name": "步行",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "mandatory_circle"
+    },
+    {
+      "type": "symbol",
+      "asset": "pedestrian",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#ffffff"
+    }
+  ],
+  "status": "reference_composition"
+}

@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"slcatcityfacilities:sign_board_stop_octagon"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

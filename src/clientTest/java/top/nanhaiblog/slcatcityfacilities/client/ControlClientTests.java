@@ -246,12 +246,12 @@ public final class ControlClientTests {
         screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
                 .filter(button -> button.getMessage().getString().equals(text)).findFirst().orElseThrow().onPress(null);
     }
-    /** 检查每个可交互控件完整位于最小窗口内。 */
+    /** 检查每个可见控件完整位于最小窗口内且互不重叠；滚出视口的表单行已隐藏且不可点击。 */
     private static void bounds(net.minecraft.client.gui.screens.Screen screen) {
-        for (var child : screen.children()) if (child instanceof AbstractWidget widget) {
+        for (var child : screen.children()) if (child instanceof AbstractWidget widget && widget.visible) {
             if (widget.getX() < 0 || widget.getY() < 0 || widget.getX() + widget.getWidth() > 320
                     || widget.getY() + widget.getHeight() > 240) throw new AssertionError("Widget outside screen: " + widget.getMessage());
-            for (var other : screen.children()) if (other instanceof AbstractWidget second && widget != second) {
+            for (var other : screen.children()) if (other instanceof AbstractWidget second && second.visible && widget != second) {
                 if (widget.getX() < second.getX() + second.getWidth() && second.getX() < widget.getX() + widget.getWidth()
                         && widget.getY() < second.getY() + second.getHeight() && second.getY() < widget.getY() + widget.getHeight())
                     throw new AssertionError("Overlapping widgets");

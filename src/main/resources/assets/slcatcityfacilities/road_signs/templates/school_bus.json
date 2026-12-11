@@ -1,0 +1,24 @@
+{
+  "id": "school_bus",
+  "name": "校车侧面",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "blue_rectangle"
+    },
+    {
+      "type": "symbol",
+      "asset": "school_bus",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#ffffff"
+    }
+  ],
+  "status": "reference_composition"
+}

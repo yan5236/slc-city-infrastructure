@@ -1,0 +1,28 @@
+{
+  "id": "walking_black",
+  "name": "行人黑色轮廓",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "prohibition_circle"
+    },
+    {
+      "type": "board",
+      "asset": "prohibition_slash"
+    },
+    {
+      "type": "symbol",
+      "asset": "walking_black",
+      "x": 56,
+      "y": 56,
+      "width": 400,
+      "height": 400,
+      "color": "#111111"
+    }
+  ],
+  "status": "reference_composition"
+}

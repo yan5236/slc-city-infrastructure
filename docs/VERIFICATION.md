@@ -1,5 +1,16 @@
 # 验证记录
 
+## 标牌局部对齐、自动间隔与父子节点（2026-10-26）
+
+- 修改前工作区已保存为 `9f936ab`（跨格结构碰撞及对应验证记录）。本轮只扩展标牌草稿、排版及编辑器工具，不更改实体安装规则。
+- `.local/sign-layout-final-checks.log`：1.21.11 NeoForge 的 85 项新增排版/父子断言、原有 705 项标牌规则和普通 JAR 生成通过；1.20.1 Fabric 的共享代码编译通过。覆盖六向相对对齐、旋转边界、自动/指定水平及垂直空隙、锁定/越界原子拒绝、父子循环拒绝、复制绘制顺序与身份重映射、重复插入模板、删除保留后代和撤销。
+- 真实桌面客户端日志 `.local/sign-layout-ui-desktop.log`，专用存档 `versions/1.21.11-neoforge/build/client-tests/saves/sign-layout-review-1793007511577`；未打开玩家制作存档。实际通过 Windows 鼠标点击图层全选、垂直居中、水平自动间隔、输入 80 像素、建立父子、单选父节点拖动、保存与世界右键重开。自动布局固定首尾 X=170/800，两处边缘空隙均 155；指定间距后 X=170/410/650，两处空隙均 80。三层 Y=150，未被搬至牌面中心 Y=256。
+- 同一真实会话中，单选父节点后拖动 40×30 屏幕像素，两个子节点位移完全一致；点击保存后的服务端文档与草稿相同，右键重开后身份、父关系和几何逐字段一致。再次单独下移子节点「出口」，点击水平居中，其 X 与父节点相等且不等于牌面中点 512，父节点与兄弟层保持不变；随后再次保存并正常退出，游戏日志确认全部维度保存。
+- 截图与对应 JSON 位于 `.local/sign-layout-ui-qa/`；重点为 `04-local-alignment.png`、`05-auto-spacing.png`、`08-fixed-spacing.png`、`10-parent-tree.png`、`12-parent-drag.png`、`15-reopened-tree.png` 和 `19-child-center.png`。Windows.Graphics.Capture 出现 `FrameArrived timed out` 后，改用 Minecraft F2 与系统屏幕捕获查看实际窗口，不以失败截图冒充验收。最初沙箱/旧 Gradle 守护进程的客户端未能被桌面工具识别；实际鼠标验收使用独立 `--no-daemon` 桌面客户端。
+- `.local/sign-layout-client-final.log`：最终客户端控件回归通过，包含新增真实按钮/数值框回调、父节点数值移动及单个父子整组禁用间隔工具；原有 26276 个烘焙状态检查通过，320×240 和 480×255 两组共 18 张截图完成并自动退出。本轮查看小窗口属性页与图层页，工具仍可滚动访问、无重叠，画布工作区保留；实际鼠标操作采用 640×450 GUI 尺寸。
+- 交付前 `.local/sign-layout-delivery.log` 再次确认 85+705 项规则、普通 JAR 和 1.20.1 Fabric 编译通过。新包位于 `dist/sign-editor-layout-20261026/`，SHA-256 为 `701ceb5768432f677c734e728adcf5be272ae03d829986ad593917bbce473a3a`；逐包确认层级与排版类、本地化文案存在，未包含测试/截图夹具，复制前后字节一致。仅生成本轮实测的 1.21.11 NeoForge 普通包。
+- 未重跑全部八目标安装包、多人并发或跨版本存档加载；真实鼠标验收限 1.21.11 NeoForge。本轮构建提示现有 JDK 25 安装无效，未修复环境或宣称完成 26.1 验证。父子关系沿用绝对坐标，显隐与锁定是各层独立属性，锁定子层不会跟随父变换。
+
 2026-09-12：八目标完整业务移植、本地运行与发布包验收已完成，详见下方完整业务移植验证。以下首先保留 2026-09-11 的模板与空骨架历史记录。
 
 ## 工具与路径
@@ -422,3 +433,39 @@ Fabric 发布打包在默认目录及独立输出目录均遇到 ZIP/JAR 写入�
 - 发布包：`versions/1.21.11-neoforge/build/libs/slcatcityfacilities-1.21.11-neoforge-1.0.0.jar`，SHA-256 `942f3fc380ebe590209b6647877d36a840d4ef8f8bc25b83e83b16242f638517`。
 
 边界：测试通过服务端刻循环和实体位置变更重现选区场景，未在玩家原存档人工行走验收，未重跑真实客户端或多人联机，未生成 Fabric 发布包。紧随者若已经进入防夹区，仍会触发保护；本次缩短的是过杆后的等待，不以强制压杆实现绝对防尾随。
+
+## 现代化 UI 收尾（2026-10-25）
+
+- 保留现有深色窗口、图标、开关、滚动表单及素材网格。停车名单、日志和卡片列表改在 `drawFrame` 绘制背景及文字，操作按钮位于上层；素材搜索同步重置真实控件的滚动与键盘光标，空结果不激活，视图切换与窗口缩放保留有效预览。图层列表跨工具刷新复用，连续 Shift/Ctrl 选择及键盘焦点不再随重建丢失。
+- 新增同源 `ModernUiClientChecks`，通过控件/屏幕事件验证搜索从后排缩小到一项、空结果、列表切换、缩放、连续范围选择与 Ctrl 增减。`ParkingClientChecks.verifyCapture` 读回真实 PNG，在每个行内按钮区域查找图标/文字像素，避免仅验证控件存在却漏掉背景覆盖。1.21.11 NeoForge 完整客户端与两种 GUI 尺寸共 64 张截图通过，日志 `.local/modern-ui-fix-client.log`；已目视核对 `sign-ui-15.png`、`sign-ui-18.png` 的详情和注销按钮。1.21.11 Fabric 同源客户端断言及 32 张截图通过，记录在 `.local/modern-ui-compat-clients.log`。
+- 1.21.11 NeoForge 独立世界实际完成原生侧接、架高 1→3→1 米保存往返、三乘三牌面边缘拼装及新 UI 输入 -0.6 米横移后保存。九块牌均经服务端确认，场景 JSON 不变，结果 `build/client-tests/sign-support-result.txt` 为 PASS；日志 `.local/modern-ui-world-save.log`。没有打开玩家存档。
+- 1.20.1 Fabric 英文真实客户端同源 UI 断言、32 张截图及行内按钮像素检查通过，结果 `build/legacy-client-tests/client-model-test-result.txt` 为 PASS，日志 `.local/modern-ui-legacy-final.log`。复用列表的高度通过受保护尺寸兼容旧 API；旧测试生成器转接 Tooltip 签名，并跳过依赖新版 SubmitNodeCollector 的道闸/识别器专项检查，旧缓冲和 UI 断言仍保留。首轮矩阵曾因旧 API、旧测试适配及生成缓存失败；强制刷新对应生成任务后，1.20.4 Fabric、1.21.1 Fabric/NeoForge 测试源码编译最终通过，见 `.local/modern-ui-legacy-regenerate.log`、`.local/modern-ui-legacy-compile-final.log`。26.1 两加载器测试源码编译在 `.local/modern-ui-compat-clients.log` 通过，未运行其实际客户端。
+- 收尾同步更新两份语言资源的可信哈希，`verify_artifacts.verify_source()` 核对全部 5460 项制作源和规范资源通过。通用 `tools/verify_resources.py` 仍在旧的物品目录集合断言失败：它尚未纳入 HEAD 已有的道路标线/标志物品，目录和脚本均非本次 UI 修改内容；本轮没有通过删资源或扩大该旧脚本的修改范围来绕过失败。
+- 最终普通构建 `.local/modern-ui-final-check-build.log` 成功：八目标 `check` 与 1.21.11 NeoForge `build` 共 101 项任务通过，各目标标牌规则均为 691 项。`.local/modern-ui-final-artifacts.log` 核对该普通包的 271 个业务类、5460 项源资源、现代 UI 新控件与修复方法存在，且不含测试入口或本地审查探针。JAR 为 `versions/1.21.11-neoforge/build/libs/slcatcityfacilities-1.21.11-neoforge-1.0.0.jar`，18644594 字节，SHA-256 `859ab0304fef2895324c4f8dca6dacc4e88451a6e56183fbb245b10e178df178`。
+
+本轮实际 GUI 客户端覆盖 1.20.1 Fabric、1.21.11 Fabric/NeoForge，独立世界保存覆盖 1.21.11 NeoForge；其他目标完成编译和规则检查，没有进行全部版本人工操作或多人同时编辑验收。仅更新上述 NeoForge 普通安装包，未生成其他目标的新发布包；代码保留为未提交更改。
+
+## 龙门架安装与完整展示地图（2026-10-25）
+
+### 同日追加：跨格实体碰撞
+
+- `.local/sign-collision-red.log` 用原生 `Level.noCollision` 复现两米桁架距起点 1.8 米处没有碰撞；原有射线命中测试不能替代实体移动验证。
+- `.local/sign-collision-game-final.log` 的 1.21.11 NeoForge 道路标志 GameTest 通过。新增 `SignCollisionChecks` 覆盖银灰/黑色、四向、0.2/1.2/1.8 米处的世界碰撞查询、玩家正反移动阻挡和顶部承重，并检查旋转移高后更新、原位置无残留、第二格远端选中归属及原生拆除后释放。
+- `.local/sign-collision-client.log` 重开专用展示存档，真实客户端玩家在桁架两段正反移动和顶部落下均受阻；原有两米续接、预测与服务端一致、第二格贴牌和六板拼装也通过。本轮 `sign-showcase-result.txt` 为 PASS，已查看新生成的正面截图；未打开玩家正式存档。
+- 1.20.1 Fabric 完整服务端回归在原有“右键杆面成功放置牌板: north”处失败，未执行到新增碰撞用例；关闭新碰撞 Mixin 并只运行标牌入口后仍同点失败，证据见 `.local/sign-collision-old-baseline.log`。首次全套调用在确认失败后停止独立测试 JVM，不作为整套通过。
+- 使用 `.local/collision-probe.init.gradle` 仅在生成测试源码中定向调用同一 `SignCollisionChecks`，1.20.1 Fabric 与 26.1 Fabric 均实际运行 1 项并通过，见 `.local/sign-collision-cross-targeted.log`。这证明两个碰撞入口生效，不代表旧版完整贴牌回归通过；诊断改写仅位于忽略的构建目录，普通构建不使用该脚本。
+- 八目标普通包在中断后续建成功，最终记录为 `.local/sign-collision-eight-build-resumed.log`：117 项任务，各目标均通过 705 项标牌规则。`.local/sign-collision-package-audit.log` 逐包确认碰撞类、Mixin 注册、全部游戏/客户端测试类排除，以及复制前后哈希一致；八包与 SHA-256 清单位于 `dist/gantry-collision-20261025/`，明细为 `.local/sign-collision-package-audit.json`。原展示地图 ZIP 未替换，更新碰撞应使用该新目录中的 JAR。
+- 碰撞继续使用现有旋转后包围盒，未实现弦杆、斜撑逐网格碰撞；原点搜索与射线一样限制在查询范围外扩 36 格的已加载区块。多人同时编辑、大量移动实体的性能及其余版本人工游戏验收未重跑。
+
+### 安装与展示地图原验收
+
+- 上述现代 UI 工作在本轮开始保存为独立提交 `592bd57`，随后才修改龙门架。
+- 两米桁架使用真实节长和兼容端口定位，重复端口拒绝放置；第二格按实际命中位置安装牌板，并在原生拼组前完成贴合。`SignGantryChecks` 用生产射线覆盖银灰/黑色、四向、正反两端接长、物品消耗、第二格贴牌、无背板三乘二拼装，以及右端部不能误吸到竖向接口造成梁端落差。连同原有回归，`.local/sign-gantry-game-final.log` 的道路标牌 GameTest 全部通过；规则检查为 705 项，包括最低限速下圆弧的真实像素、圆外透明区域、三个独立图层与数字自然比例。
+- 新增最低限速 60、70 模板，白色下圆弧是独立覆盖层。交换模板可带测得的文字宽度；旧模板仍兼容。参考门架使用四乘三米牌板和相同许可字体的实际字形比例，避免将文字硬拉宽；图层和安装仍由现有编辑与保存路径管理。
+- `.local/sign-gantry-showcase-final.log` 在新建的专用平坦世界执行真实客户端放置包，立即验证两米续接与第二格装牌的客户端预测，再等待服务端确认，实际从牌面四边拼成三乘二连续画布。生成 259 个内置模板展品（覆盖全部现有 230 个图标）、64 个部件展位、黑色和银灰色四车道参考门架；未打开玩家正式存档。
+- 正常保存退出后，`.local/sign-gantry-showcase-reopen-final.log` 重新打开该地图，逐一比对全部 259 个模板的完整图层和 64 个部件身份，重新执行原生交互及六视角渲染，结果为 PASS。原生 GPU 截图位于 `versions/1.21.11-neoforge/build/client-tests/screenshots/sign-showcase-0.png` 至 `sign-showcase-5.png`；已目视核对正面、背面、总览、模板区与部件区。固定日间只作用于该展示存档。
+- 全展区渲染不再依赖固定 32 张大图缓存；近、中、远按 1024 / 512 / 256 像素采样，实际像素缓存上限为 256 MiB。六个截图点记录约 85～255 MiB，均未超过预算；编辑器最高分辨率及持久化图层不变。此数据不是整场景 FPS 基准。
+- `.local/sign-gantry-eight-build.log` 的八目标普通 `build` 全部成功，共 117 项任务；每个目标的标牌规则均为 705 项。八个新 JAR 均逐字节核对全部道路标志运行资源，并检查新安装方法存在、无客户端/游戏测试入口，汇总到 `dist/road-signs-20261025/`。
+- `dist/road-signs-20261025/SLCat-Road-Sign-Showcase-1.21.11-NeoForge.zip` 为可用交付包，24276954 字节，包含对应 NeoForge 模组、已保存的地图、说明和六张实机截图，ZIP 完整性检查通过；同目录附八个 JAR 与 ZIP 的 `SHA256SUMS.txt`。
+
+本轮实际世界与保存重开覆盖 1.21.11 NeoForge，其他目标完成普通构建和规则检查，未运行全部版本客户端或跨版本存档加载，也未做多人同时编辑验收。地图的“全部”指当前资源目录，不宣称已经覆盖国标全册。代码与生成夹具入库，存档、截图和交付包沿用本地构建产物管理，不加入 Git。

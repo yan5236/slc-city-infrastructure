@@ -12,5 +12,5 @@ import top.nanhaiblog.slcatcityfacilities.client.RoadClient;
 public abstract class RoadResourceMixin {
     /** 等原生资源重载完成再释放旧字形图集引用，下一帧使用当前资源包重建。 */
     @Inject(method="apply",at=@At("TAIL"))
-    private void roadResourcesChanged(CallbackInfo callback) {RoadClient.reloadResources();}
+    private void roadResourcesChanged(CallbackInfo callback) {RoadClient.reloadResources();top.nanhaiblog.slcatcityfacilities.client.SignTextures.clear();}
 }

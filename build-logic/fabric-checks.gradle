@@ -8,7 +8,8 @@ if (target.id == '1.21.11-fabric' && providers.gradleProperty('signalClientTests
     def prepareChecks = tasks.register('prepareClientChecks', Sync) {
         inputs.dir(new File(sourceRoot, 'src/clientTest/java'))
         outputs.dir(generatedChecks)
-        from new File(sourceRoot, 'src/clientTest/java'); into generatedChecks
+        // 独立世界截图夹具只绑定基准 NeoForge 客户端，不参与通用模型断言转换。
+        from(new File(sourceRoot, 'src/clientTest/java')) { exclude '**/SignWorldChecks.java', '**/SignMountWorldChecks.java', '**/SignShowcaseChecks.java' }; into generatedChecks
         doLast {
             generatedFiles.each { file ->
                 def source = file.getText('UTF-8')

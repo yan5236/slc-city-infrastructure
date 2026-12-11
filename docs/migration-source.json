@@ -1,5 +1,13 @@
 {
   "commit": "f9213db8408748695f3f31214ecc507ce25fc14a",
+  "modern_ui_update": {
+    "date": "2026-10-25",
+    "reason": "Modern UI section, icon action and parking detail labels; only the two language resources change.",
+    "paths": [
+      "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
+      "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json"
+    ]
+  },
   "localization_update": {
     "date": "2026-09-12",
     "reason": "Localization repair and three-second blink mode labels after migration; original hashes retained here.",
@@ -7,12 +15,12 @@
       {
         "path": "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
         "original_sha256": "d863762ede4305247f293be12d287dfdb920cfa31e13ffd6eef93e88ea7789cb",
-        "sha256": "e262a70e1254a8963a57f39b7cc398543d796f3a32b10960907297c68845c45b"
+        "sha256": "4ec7b2b536388841d54b324f2b6e88233ddbfbea68eba0082a091b0efc2e8209"
       },
       {
         "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
         "original_sha256": "0b7f2c0be8a45b9804356aa50cca0bb049b78591197b1dbd0188cf8254b316c4",
-        "sha256": "e4c5269efb80cbb5f474473bbb5129287587e8c76974da4b7b71757039eff44c"
+        "sha256": "298e26cbc5e7c3fe81622a402cc2950e706e04920d06ba7461744be1d3c869dc"
       }
     ]
   },
@@ -419,11 +427,11 @@
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
-      "sha256": "0c10dd4f75cb1a59e3959c6c25514a86b474761b462dc37d87cb23ff281a634e"
+      "sha256": "e978d1ab38643deab0daaef1947fa784f39d8164cb27761327b70d5959066695"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
-      "sha256": "315ec963016525d0912bc14fc77cff1e49a4ef42056cec2dee9d2f5331c6a1ab"
+      "sha256": "abb81970170faea23d895b970871c60ba25d49c02b6148edf6ecc357e604dad5"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/models/block/arm_segment.json",
@@ -22299,6 +22307,30 @@
         "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
         "previous_sha256": "e4c5269efb80cbb5f474473bbb5129287587e8c76974da4b7b71757039eff44c",
         "sha256": "315ec963016525d0912bc14fc77cff1e49a4ef42056cec2dee9d2f5331c6a1ab"
+      }
+    ]
+  },
+  "gantry_minimum_speed_update": {
+    "date": "2026-10-25",
+    "reason": "Add editable white lower circular segment for minimum-speed signs.",
+    "paths": [
+      "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
+      "src/main/resources/assets/slcatcityfacilities/lang/en_us.json"
+    ]
+  },
+  "road_signs_update": {
+    "date": "2026-10-27",
+    "reason": "Road sign boards, editable exit numbers and local alignment labels; only the two language resources change after the earlier modern UI and gantry hashes.",
+    "updated": [
+      {
+        "path": "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
+        "previous_sha256": "4ec7b2b536388841d54b324f2b6e88233ddbfbea68eba0082a091b0efc2e8209",
+        "sha256": "e978d1ab38643deab0daaef1947fa784f39d8164cb27761327b70d5959066695"
+      },
+      {
+        "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
+        "previous_sha256": "298e26cbc5e7c3fe81622a402cc2950e706e04920d06ba7461744be1d3c869dc",
+        "sha256": "abb81970170faea23d895b970871c60ba25d49c02b6148edf6ecc357e604dad5"
       }
     ]
   }

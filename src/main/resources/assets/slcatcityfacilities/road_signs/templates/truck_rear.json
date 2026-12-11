@@ -1,0 +1,24 @@
+{
+  "id": "truck_rear",
+  "name": "货车靠右",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "mandatory_circle"
+    },
+    {
+      "type": "symbol",
+      "asset": "truck_rear",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#ffffff"
+    }
+  ],
+  "status": "reference_composition"
+}

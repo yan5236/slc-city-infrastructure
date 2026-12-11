@@ -1,0 +1,24 @@
+{
+  "id": "narrow_bridge",
+  "name": "窄桥",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "warning_triangle"
+    },
+    {
+      "type": "symbol",
+      "asset": "narrow_bridge",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#111111"
+    }
+  ],
+  "status": "reference_composition"
+}

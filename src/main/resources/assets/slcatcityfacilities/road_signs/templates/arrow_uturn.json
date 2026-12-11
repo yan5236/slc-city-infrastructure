@@ -1,0 +1,24 @@
+{
+  "id": "arrow_uturn",
+  "name": "掉头",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "mandatory_circle"
+    },
+    {
+      "type": "symbol",
+      "asset": "arrow_uturn",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#ffffff"
+    }
+  ],
+  "status": "reference_composition"
+}

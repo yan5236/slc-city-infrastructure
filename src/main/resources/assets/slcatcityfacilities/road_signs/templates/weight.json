@@ -1,0 +1,26 @@
+{
+  "id": "weight",
+  "name": "10t",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "prohibition_circle"
+    },
+    {
+      "type": "text",
+      "text": "10t",
+      "x": 256,
+      "y": 256,
+      "anchor": "mm",
+      "size": 220,
+      "font": "SLCat Road Sans SC",
+      "color": "#111111",
+      "stroke_width": 4
+    }
+  ],
+  "status": "editable_demo"
+}

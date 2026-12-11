@@ -54,12 +54,33 @@ public final class ParkingClientChecks {
             throw new AssertionError("客户端原生提示事件必须恰好追加一次绑定说明");
         for(var screen:screens()) {
             screen.init(320,240);
-            for(var child:screen.children())if(child instanceof AbstractWidget w) {
+            for(var child:screen.children())if(child instanceof AbstractWidget w&&w.visible) {
                 if(w.getX()<0||w.getY()<0||w.getX()+w.getWidth()>320||w.getY()+w.getHeight()>240)throw new AssertionError("Parking widget outside 320x240: "+screen.getClass()+" "+w.getMessage());
                 if(w.getMessage().getString().startsWith("parking.slcat"))throw new AssertionError("Missing parking translation");
             }
         }
         System.out.println("PASS parking client: sixteen real screens at 320x240 including card reader, card management and model selection");
+    }
+    /** 检查实际帧缓冲中每个行内操作按钮的文字或图标像素，防止按钮存在但被后绘制的行背景覆盖。 */
+    static void verifyCapture(Screen screen,java.nio.file.Path file,int scale){
+        if(!(screen instanceof ParkingServerScreen)&&!(screen instanceof ParkingCardScreen))return;
+        var actions=screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                .map(net.minecraft.client.gui.components.Button.class::cast).filter(w->w.visible&&w.active)
+                .filter(w->java.util.List.of("remove","details","card_revoke").stream().anyMatch(key->w.getMessage().equals(net.minecraft.network.chat.Component.translatable("parking.slcatcityfacilities."+key)))).toList();
+        if(actions.isEmpty())return;
+        try {
+            var image=javax.imageio.ImageIO.read(file.toFile());
+            for(var action:actions){
+                boolean visible=false;
+                for(int y=action.getY()*scale;y<(action.getY()+action.getHeight())*scale&&!visible;y++)
+                    for(int x=action.getX()*scale;x<(action.getX()+action.getWidth())*scale;x++){
+                        int rgb=image.getRGB(x,y)&0xFFFFFF;
+                        if(rgb==(top.nanhaiblog.slcatcityfacilities.client.ui.Theme.TEXT&0xFFFFFF)||rgb==(top.nanhaiblog.slcatcityfacilities.client.ui.Theme.DANGER&0xFFFFFF)){visible=true;break;}
+                    }
+                if(!visible)throw new AssertionError("Parking row action was covered in the actual screenshot: "+action.getMessage()+" "+file);
+            }
+            System.out.println("PASS parking capture: "+actions.size()+" visible row actions in "+file);
+        }catch(java.io.IOException error){throw new AssertionError("Cannot inspect parking screenshot "+file,error);}
     }
     /** 仅测试夹具通过反射选择分页，不为截图增加生产 API。 */
     private static void set(Object target,String name,Object value)throws ReflectiveOperationException{

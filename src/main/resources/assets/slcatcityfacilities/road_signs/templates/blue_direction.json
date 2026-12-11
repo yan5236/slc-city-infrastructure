@@ -1,0 +1,59 @@
+{
+  "id": "blue_direction",
+  "name": "可编辑指路牌 / blue",
+  "canvas": [
+    1536,
+    768
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "blue_rectangle",
+      "width": 1536,
+      "height": 768
+    },
+    {
+      "type": "text",
+      "text": "示例路名",
+      "x": 600,
+      "y": 215,
+      "size": 145,
+      "anchor": "mm",
+      "color": "#ffffff",
+      "font": "SLCat Road Sans SC",
+      "stroke_width": 3
+    },
+    {
+      "type": "text",
+      "text": "EXAMPLE ROAD",
+      "x": 600,
+      "y": 360,
+      "size": 65,
+      "anchor": "mm",
+      "color": "#ffffff",
+      "font": "SLCat Road Sans SC",
+      "stroke_width": 1
+    },
+    {
+      "type": "symbol",
+      "asset": "arrow_straight",
+      "x": 1130,
+      "y": 110,
+      "width": 350,
+      "height": 550,
+      "color": "#ffffff"
+    },
+    {
+      "type": "text",
+      "text": "2 km",
+      "x": 600,
+      "y": 570,
+      "size": 120,
+      "anchor": "mm",
+      "color": "#ffffff",
+      "font": "SLCat Road Sans SC",
+      "stroke_width": 2
+    }
+  ],
+  "status": "editable_demo"
+}

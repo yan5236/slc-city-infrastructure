@@ -1,0 +1,1396 @@
+{
+  "standard": "GB 5768.2-2022",
+  "sha256": "05c14c96eeaf270e1d7ca40936e7e1372bdb715b906ba79ccfb65bee6d352b04",
+  "coordinate_source": "Existing crop index; PDF identity verified, selected figures visually reviewed",
+  "symbols": [
+    {
+      "id": "cross",
+      "name": "十字交叉",
+      "category": "warning",
+      "page": 74,
+      "px": [
+        573,
+        897,
+        1184,
+        1434
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "staggered",
+      "name": "错位交叉",
+      "category": "warning",
+      "page": 74,
+      "px": [
+        1752,
+        897,
+        2363,
+        1434
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "branch_left_back",
+      "name": "左后岔路",
+      "category": "warning",
+      "page": 74,
+      "px": [
+        573,
+        1683,
+        1184,
+        2220
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "branch_right_back",
+      "name": "右后岔路",
+      "category": "warning",
+      "page": 74,
+      "px": [
+        1752,
+        1683,
+        2363,
+        2220
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "branch_left_front",
+      "name": "左前岔路",
+      "category": "warning",
+      "page": 74,
+      "px": [
+        573,
+        2390,
+        1184,
+        2928
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "branch_right_front",
+      "name": "右前岔路",
+      "category": "warning",
+      "page": 74,
+      "px": [
+        1752,
+        2390,
+        2363,
+        2928
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "y_junction",
+      "name": "Y形交叉",
+      "category": "warning",
+      "page": 75,
+      "px": [
+        612,
+        504,
+        1223,
+        1041
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "t_junction",
+      "name": "T形交叉",
+      "category": "warning",
+      "page": 75,
+      "px": [
+        1791,
+        504,
+        2402,
+        1041
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "t_left",
+      "name": "左侧T形交叉",
+      "category": "warning",
+      "page": 75,
+      "px": [
+        612,
+        1211,
+        1223,
+        1749
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "t_right",
+      "name": "右侧T形交叉",
+      "category": "warning",
+      "page": 75,
+      "px": [
+        1791,
+        1211,
+        2402,
+        1749
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "roundabout",
+      "name": "环形交叉",
+      "category": "warning",
+      "page": 75,
+      "px": [
+        1202,
+        1919,
+        1813,
+        2456
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "fork_left",
+      "name": "左斜交叉",
+      "category": "warning",
+      "page": 75,
+      "px": [
+        1184,
+        2715,
+        1830,
+        3282
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "fork_right",
+      "name": "右斜交叉",
+      "category": "warning",
+      "page": 75,
+      "px": [
+        1971,
+        2715,
+        2616,
+        3282
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "fork_turn_left",
+      "name": "岔路向左急弯",
+      "category": "warning",
+      "page": 76,
+      "px": [
+        566,
+        498,
+        1191,
+        1048
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "fork_turn_right",
+      "name": "岔路向右急弯",
+      "category": "warning",
+      "page": 76,
+      "px": [
+        1745,
+        498,
+        2370,
+        1048
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "reverse_arrow_left",
+      "name": "反向弯道左箭头",
+      "category": "warning",
+      "page": 76,
+      "px": [
+        573,
+        1709,
+        1181,
+        2244
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "reverse_arrow_right",
+      "name": "反向弯道右箭头",
+      "category": "warning",
+      "page": 76,
+      "px": [
+        1752,
+        1709,
+        2360,
+        2244
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "reverse_left",
+      "name": "反向弯路左",
+      "category": "warning",
+      "page": 77,
+      "px": [
+        612,
+        1352,
+        1223,
+        1889
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "reverse_right",
+      "name": "反向弯路右",
+      "category": "warning",
+      "page": 77,
+      "px": [
+        1791,
+        1352,
+        2402,
+        1889
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "winding_left",
+      "name": "连续弯路左",
+      "category": "warning",
+      "page": 78,
+      "px": [
+        573,
+        1790,
+        1182,
+        2327
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "winding_right",
+      "name": "连续弯路右",
+      "category": "warning",
+      "page": 78,
+      "px": [
+        1752,
+        1790,
+        2361,
+        2327
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "uphill",
+      "name": "上陡坡",
+      "category": "warning",
+      "page": 79,
+      "px": [
+        613,
+        1054,
+        1221,
+        1590
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "downhill",
+      "name": "下陡坡",
+      "category": "warning",
+      "page": 79,
+      "px": [
+        1792,
+        1054,
+        2400,
+        1590
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "continuous_downhill",
+      "name": "连续下坡",
+      "category": "warning",
+      "page": 80,
+      "px": [
+        1163,
+        1054,
+        1771,
+        1589
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "narrow_both",
+      "name": "两侧变窄",
+      "category": "warning",
+      "page": 80,
+      "px": [
+        503,
+        2227,
+        1112,
+        2762
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "narrow_right",
+      "name": "右侧变窄",
+      "category": "warning",
+      "page": 80,
+      "px": [
+        1163,
+        2228,
+        1772,
+        2764
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "narrow_left",
+      "name": "左侧变窄",
+      "category": "warning",
+      "page": 80,
+      "px": [
+        1826,
+        2228,
+        2434,
+        2764
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "narrow_bridge",
+      "name": "窄桥",
+      "category": "warning",
+      "page": 81,
+      "px": [
+        1202,
+        1918,
+        1810,
+        2454
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "two_way",
+      "name": "双向交通",
+      "category": "warning",
+      "page": 81,
+      "px": [
+        1202,
+        3014,
+        1812,
+        3550
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "crossing",
+      "name": "行人横道",
+      "category": "warning",
+      "page": 82,
+      "px": [
+        809,
+        897,
+        1414,
+        1429
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "children",
+      "name": "注意儿童",
+      "category": "warning",
+      "page": 82,
+      "px": [
+        776,
+        1993,
+        1381,
+        2525
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "accessible_warning",
+      "name": "注意残疾人",
+      "category": "warning",
+      "page": 83,
+      "px": [
+        808,
+        897,
+        1423,
+        1438
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "bicycle_warning",
+      "name": "注意非机动车",
+      "category": "warning",
+      "page": 83,
+      "px": [
+        1202,
+        2002,
+        1810,
+        2538
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "ebike_warning",
+      "name": "注意电动自行车",
+      "category": "warning",
+      "page": 83,
+      "px": [
+        1200,
+        3098,
+        1812,
+        3637
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "cattle",
+      "name": "注意牲畜",
+      "category": "warning",
+      "page": 84,
+      "px": [
+        1162,
+        897,
+        1771,
+        1434
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "deer",
+      "name": "注意野生动物",
+      "category": "warning",
+      "page": 84,
+      "px": [
+        1162,
+        2073,
+        1771,
+        2609
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "rockfall_left",
+      "name": "左侧落石",
+      "category": "warning",
+      "page": 85,
+      "px": [
+        612,
+        897,
+        1221,
+        1434
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "rockfall_right",
+      "name": "右侧落石",
+      "category": "warning",
+      "page": 85,
+      "px": [
+        1791,
+        897,
+        2400,
+        1434
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "crosswind",
+      "name": "注意横风",
+      "category": "warning",
+      "page": 85,
+      "px": [
+        1202,
+        2144,
+        1810,
+        2680
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "slippery",
+      "name": "易滑",
+      "category": "warning",
+      "page": 85,
+      "px": [
+        1202,
+        3161,
+        1812,
+        3697
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "cliff_left",
+      "name": "左侧傍山险路",
+      "category": "warning",
+      "page": 86,
+      "px": [
+        573,
+        897,
+        1182,
+        1433
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "cliff_right",
+      "name": "右侧傍山险路",
+      "category": "warning",
+      "page": 86,
+      "px": [
+        1752,
+        897,
+        2361,
+        1433
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "quay_right",
+      "name": "右侧堤坝路",
+      "category": "warning",
+      "page": 86,
+      "px": [
+        573,
+        2143,
+        1182,
+        2679
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "quay_left",
+      "name": "左侧堤坝路",
+      "category": "warning",
+      "page": 86,
+      "px": [
+        1752,
+        2143,
+        2361,
+        2679
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "village",
+      "name": "村庄",
+      "category": "warning",
+      "page": 87,
+      "px": [
+        1202,
+        504,
+        1810,
+        1040
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "tunnel",
+      "name": "隧道",
+      "category": "warning",
+      "page": 87,
+      "px": [
+        1202,
+        1600,
+        1810,
+        2137
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "hump_bridge",
+      "name": "驼峰桥",
+      "category": "warning",
+      "page": 87,
+      "px": [
+        1202,
+        2697,
+        1810,
+        3233
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "uneven",
+      "name": "路面不平",
+      "category": "warning",
+      "page": 88,
+      "px": [
+        1162,
+        818,
+        1771,
+        1355
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "hump",
+      "name": "路面高突",
+      "category": "warning",
+      "page": 88,
+      "px": [
+        1163,
+        1915,
+        1773,
+        2451
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "ford",
+      "name": "过水路面",
+      "category": "warning",
+      "page": 89,
+      "px": [
+        1202,
+        818,
+        1810,
+        1355
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "railway_guarded",
+      "name": "有人看守铁路",
+      "category": "warning",
+      "page": 89,
+      "px": [
+        1202,
+        2387,
+        1810,
+        2923
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "railway_train",
+      "name": "无人看守铁路",
+      "category": "warning",
+      "page": 89,
+      "px": [
+        1202,
+        3116,
+        1810,
+        3653
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "accident",
+      "name": "易发事故路段",
+      "category": "warning",
+      "page": 91,
+      "px": [
+        1202,
+        897,
+        1810,
+        1433
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "divide_both",
+      "name": "两侧绕行",
+      "category": "warning",
+      "page": 91,
+      "px": [
+        416,
+        1993,
+        1024,
+        2528
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "divide_left",
+      "name": "左侧绕行",
+      "category": "warning",
+      "page": 91,
+      "px": [
+        1202,
+        1993,
+        1810,
+        2528
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "divide_right",
+      "name": "右侧绕行",
+      "category": "warning",
+      "page": 91,
+      "px": [
+        1988,
+        1993,
+        2596,
+        2528
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "danger",
+      "name": "注意危险",
+      "category": "warning",
+      "page": 92,
+      "px": [
+        1162,
+        504,
+        1771,
+        1041
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "roadworks",
+      "name": "施工",
+      "category": "warning",
+      "page": 92,
+      "px": [
+        1159,
+        1601,
+        1776,
+        2144
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "reversible",
+      "name": "潮汐车道",
+      "category": "warning",
+      "page": 94,
+      "px": [
+        1161,
+        504,
+        1774,
+        1042
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "tunnel_lights",
+      "name": "隧道开灯",
+      "category": "warning",
+      "page": 94,
+      "px": [
+        1163,
+        1524,
+        1771,
+        2060
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "merge_left",
+      "name": "左侧合流",
+      "category": "warning",
+      "page": 94,
+      "px": [
+        573,
+        2541,
+        1182,
+        3077
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "merge_right",
+      "name": "右侧合流",
+      "category": "warning",
+      "page": 94,
+      "px": [
+        1752,
+        2541,
+        2361,
+        3077
+      ],
+      "mode": "warning"
+    },
+    {
+      "id": "arrow_straight",
+      "name": "直行",
+      "category": "mandatory",
+      "page": 52,
+      "px": [
+        1185,
+        498,
+        1751,
+        1066
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "arrow_left",
+      "name": "向左转弯",
+      "category": "mandatory",
+      "page": 52,
+      "px": [
+        595,
+        2699,
+        1162,
+        3267
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "arrow_right",
+      "name": "向右转弯",
+      "category": "mandatory",
+      "page": 52,
+      "px": [
+        1775,
+        2699,
+        2340,
+        3266
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "arrow_straight_left",
+      "name": "直行和左转",
+      "category": "mandatory",
+      "page": 53,
+      "px": [
+        635,
+        1712,
+        1201,
+        2280
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "arrow_straight_right",
+      "name": "直行和右转",
+      "category": "mandatory",
+      "page": 53,
+      "px": [
+        1814,
+        1712,
+        2380,
+        2280
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "arrow_left_right",
+      "name": "左右转弯",
+      "category": "mandatory",
+      "page": 53,
+      "px": [
+        1224,
+        2875,
+        1791,
+        3443
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "arrow_keep_right",
+      "name": "靠右侧行驶",
+      "category": "mandatory",
+      "page": 54,
+      "px": [
+        594,
+        577,
+        1163,
+        1149
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "arrow_keep_left",
+      "name": "靠左侧行驶",
+      "category": "mandatory",
+      "page": 54,
+      "px": [
+        1773,
+        577,
+        2341,
+        1147
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "arrow_roundabout",
+      "name": "环岛行驶",
+      "category": "mandatory",
+      "page": 54,
+      "px": [
+        1185,
+        2755,
+        1751,
+        3328
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "horn",
+      "name": "鸣喇叭",
+      "category": "mandatory",
+      "page": 57,
+      "px": [
+        1225,
+        1127,
+        1790,
+        1694
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "low_beam",
+      "name": "开启车灯",
+      "category": "mandatory",
+      "page": 58,
+      "px": [
+        1185,
+        498,
+        1751,
+        1065
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "car_front",
+      "name": "机动车正面",
+      "category": "mandatory",
+      "page": 61,
+      "px": [
+        1225,
+        734,
+        1790,
+        1301
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "bicycle",
+      "name": "非机动车",
+      "category": "mandatory",
+      "page": 64,
+      "px": [
+        1185,
+        1563,
+        1751,
+        2130
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "ebike",
+      "name": "电动自行车",
+      "category": "mandatory",
+      "page": 65,
+      "px": [
+        1225,
+        498,
+        1790,
+        1065
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "pedestrian",
+      "name": "步行",
+      "category": "mandatory",
+      "page": 65,
+      "px": [
+        1225,
+        2879,
+        1790,
+        3446
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "push_bicycle",
+      "name": "推行自行车",
+      "category": "mandatory",
+      "page": 67,
+      "px": [
+        1225,
+        498,
+        1790,
+        1065
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "truck_rear",
+      "name": "货车尾部",
+      "category": "mandatory",
+      "page": 67,
+      "px": [
+        1225,
+        1642,
+        1790,
+        2209
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "arrow_uturn",
+      "name": "掉头",
+      "category": "mandatory",
+      "page": 71,
+      "px": [
+        1225,
+        2935,
+        1790,
+        3502
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "airport",
+      "name": "飞机场",
+      "category": "service",
+      "page": 111,
+      "px": [
+        1337,
+        2454,
+        1678,
+        2738
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "ferry",
+      "name": "渡口",
+      "category": "service",
+      "page": 112,
+      "px": [
+        2069,
+        498,
+        2439,
+        807
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "wheelchair",
+      "name": "无障碍设施",
+      "category": "service",
+      "page": 114,
+      "px": [
+        1258,
+        2481,
+        1678,
+        2901
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "fuel",
+      "name": "加油站",
+      "category": "service",
+      "page": 111,
+      "px": [
+        555,
+        2888,
+        887,
+        3271
+      ],
+      "mode": "black",
+      "region": [
+        0.23,
+        0.22,
+        0.79,
+        0.81
+      ]
+    },
+    {
+      "id": "charging",
+      "name": "充电站",
+      "category": "service",
+      "page": 111,
+      "px": [
+        1342,
+        2888,
+        1672,
+        3271
+      ],
+      "mode": "black",
+      "region": [
+        0.23,
+        0.22,
+        0.79,
+        0.81
+      ]
+    },
+    {
+      "id": "railway_station",
+      "name": "火车站",
+      "category": "service",
+      "page": 111,
+      "px": [
+        2127,
+        2888,
+        2459,
+        3271
+      ],
+      "mode": "black",
+      "region": [
+        0.23,
+        0.22,
+        0.79,
+        0.81
+      ]
+    },
+    {
+      "id": "hiking",
+      "name": "徒步",
+      "category": "tourism",
+      "page": 151,
+      "px": [
+        1239,
+        1363,
+        1776,
+        1900
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "cableway",
+      "name": "索道",
+      "category": "tourism",
+      "page": 151,
+      "px": [
+        2025,
+        1363,
+        2562,
+        1900
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "camping",
+      "name": "野营地",
+      "category": "tourism",
+      "page": 151,
+      "px": [
+        452,
+        2083,
+        991,
+        2623
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "campfire",
+      "name": "营火",
+      "category": "tourism",
+      "page": 151,
+      "px": [
+        1238,
+        2083,
+        1777,
+        2623
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "caravan",
+      "name": "房车营地",
+      "category": "tourism",
+      "page": 151,
+      "px": [
+        2024,
+        2083,
+        2563,
+        2623
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "horse",
+      "name": "骑马",
+      "category": "tourism",
+      "page": 151,
+      "px": [
+        452,
+        2806,
+        991,
+        3346
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "fishing",
+      "name": "垂钓",
+      "category": "tourism",
+      "page": 151,
+      "px": [
+        1238,
+        2806,
+        1777,
+        3346
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "golf",
+      "name": "高尔夫",
+      "category": "tourism",
+      "page": 151,
+      "px": [
+        2024,
+        2806,
+        2563,
+        3346
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "diving",
+      "name": "潜水",
+      "category": "tourism",
+      "page": 152,
+      "px": [
+        388,
+        498,
+        941,
+        1050
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "swimming",
+      "name": "游泳",
+      "category": "tourism",
+      "page": 152,
+      "px": [
+        1190,
+        498,
+        1746,
+        1053
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "rowing",
+      "name": "划船",
+      "category": "tourism",
+      "page": 152,
+      "px": [
+        1996,
+        498,
+        2547,
+        1058
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "winter_sports",
+      "name": "冬季运动",
+      "category": "tourism",
+      "page": 152,
+      "px": [
+        371,
+        1205,
+        959,
+        1788
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "skiing",
+      "name": "滑雪",
+      "category": "tourism",
+      "page": 152,
+      "px": [
+        1174,
+        1205,
+        1762,
+        1792
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "skating",
+      "name": "滑冰",
+      "category": "tourism",
+      "page": 152,
+      "px": [
+        1976,
+        1205,
+        2566,
+        1792
+      ],
+      "mode": "white"
+    },
+    {
+      "id": "snow",
+      "name": "注意冰雪",
+      "category": "warning",
+      "page": 96,
+      "px": [
+        573,
+        2615,
+        1182,
+        3151
+      ],
+      "mode": "inverse_warning"
+    },
+    {
+      "id": "rain",
+      "name": "注意雨天",
+      "category": "warning",
+      "page": 96,
+      "px": [
+        1752,
+        2615,
+        2361,
+        3151
+      ],
+      "mode": "inverse_warning"
+    },
+    {
+      "id": "lightning",
+      "name": "注意雷电",
+      "category": "warning",
+      "page": 97,
+      "px": [
+        1791,
+        504,
+        2400,
+        1041
+      ],
+      "mode": "inverse_warning"
+    },
+    {
+      "id": "queue",
+      "name": "注意排队车辆",
+      "category": "warning",
+      "page": 97,
+      "px": [
+        1202,
+        1672,
+        1812,
+        2208
+      ],
+      "mode": "inverse_warning"
+    },
+    {
+      "id": "bus_side",
+      "name": "公共汽车侧面",
+      "category": "mandatory",
+      "page": 62,
+      "px": [
+        526,
+        2777,
+        1231,
+        3344
+      ],
+      "mode": "white",
+      "region": [
+        0.15,
+        0.18,
+        0.86,
+        0.51
+      ]
+    }
+  ]
+}

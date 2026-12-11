@@ -1,0 +1,28 @@
+{
+  "id": "no_bicycle",
+  "name": "禁止通行组合 / bicycle",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "prohibition_circle"
+    },
+    {
+      "type": "symbol",
+      "asset": "bicycle",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#111111"
+    },
+    {
+      "type": "board",
+      "asset": "prohibition_slash"
+    }
+  ],
+  "status": "editable_demo"
+}

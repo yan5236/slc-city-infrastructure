@@ -1,0 +1,28 @@
+{
+  "id": "no_pedestrian",
+  "name": "禁止通行组合 / pedestrian",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "prohibition_circle"
+    },
+    {
+      "type": "symbol",
+      "asset": "pedestrian",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#111111"
+    },
+    {
+      "type": "board",
+      "asset": "prohibition_slash"
+    }
+  ],
+  "status": "editable_demo"
+}

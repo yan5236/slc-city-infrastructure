@@ -55,6 +55,7 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
         ^///?}
         BlockEntityRenderers.register(TrafficEntities.SIGNAL.get(), SignalDisplayRenderer::new);
         BlockEntityRenderers.register(TrafficEntities.BARRIER.get(), top.nanhaiblog.slcatcityfacilities.client.BarrierRenderer::new);
+        BlockEntityRenderers.register(top.nanhaiblog.slcatcityfacilities.registry.SignBlocks.ENTITY.get(), top.nanhaiblog.slcatcityfacilities.client.SignRenderer::new);
         BlockEntityRenderers.register(TrafficEntities.RECOGNIZER.get(), top.nanhaiblog.slcatcityfacilities.client.RecognizerRenderer::new);
         //? if >=1.21.11 {
         SignalDigitRenderType.register(RenderPipelines::register);

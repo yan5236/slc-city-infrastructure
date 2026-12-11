@@ -1,0 +1,24 @@
+{
+  "id": "roundabout_0_90_210_270_330",
+  "name": "环岛可组合出口/5",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "blue_rectangle"
+    },
+    {
+      "type": "symbol",
+      "asset": "roundabout_0_90_210_270_330",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#ffffff"
+    }
+  ],
+  "status": "reference_composition"
+}

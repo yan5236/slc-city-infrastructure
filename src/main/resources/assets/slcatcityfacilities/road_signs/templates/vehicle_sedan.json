@@ -1,0 +1,28 @@
+{
+  "id": "vehicle_sedan",
+  "name": "小型客车侧面",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "prohibition_circle"
+    },
+    {
+      "type": "board",
+      "asset": "prohibition_slash"
+    },
+    {
+      "type": "symbol",
+      "asset": "vehicle_sedan",
+      "x": 56,
+      "y": 56,
+      "width": 400,
+      "height": 400,
+      "color": "#111111"
+    }
+  ],
+  "status": "reference_composition"
+}

@@ -8,8 +8,8 @@ import net.minecraft.network.chat.Component;
 
 /** 原生输入框的统一背景，字符输入、选择和中文输入法仍由游戏处理。 */
 public final class FlatEditBox extends EditBox {
-    /** 保留原生文字内边距，只定制控件视觉。 */
-    public FlatEditBox(Font font, int x, int y, int width) { super(font, x, y, width, 20, text("input")); }
+    /** 高度与按钮统一，保留原生文字内边距，只定制控件视觉。 */
+    public FlatEditBox(Font font, int x, int y, int width) { super(font, x, y, width, Theme.CONTROL_HEIGHT, text("input")); }
     /** 数字框只接受十进制字符，其他输入框继续使用原生中文输入流程。 */
     public void digitsOnly() {
         //? if >=26.1 && fabric {
@@ -45,12 +45,12 @@ public final class FlatEditBox extends EditBox {
         super.insertText(value);
     }
     *///?}
-    /** 背景先绘制为圆角面板，再由原生无边框输入渲染选择与光标。 */
+    /** 背景先绘制为凹陷圆角输入槽，聚焦时主色描边，再由原生无边框输入渲染选择与光标。 */
     @Override public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        Theme.panel(g, getX(), getY(), getWidth(), getHeight(), Theme.PANEL);
-        if (isFocused()) g.fill(getX() + 4, getY() + getHeight() - 1, getX() + getWidth() - 4, getY() + getHeight(), Theme.ACCENT);
+        Theme.soft(g, getX(), getY(), getWidth(), getHeight(), isFocused() ? Theme.CANVAS : 0xFF151A21);
+        Theme.outline(g, getX(), getY(), getWidth(), getHeight(), isFocused() ? Theme.ACCENT : isHovered() ? Theme.CONTROL_HOVER : Theme.BORDER);
         int x = getX(), y = getY(), width = getWidth();
-        setBordered(false); setX(x + 4); setY(y + 6); setWidth(width - 8);
+        setBordered(false); setX(x + 5); setY(y + (getHeight() - 8) / 2); setWidth(width - 10);
         super.renderWidget(g, mouseX, mouseY, partialTick);
         setX(x); setY(y); setWidth(width); setBordered(true);
     }

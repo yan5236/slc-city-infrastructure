@@ -1,0 +1,24 @@
+{
+  "id": "winter_sports",
+  "name": "冬季运动",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "brown_rectangle"
+    },
+    {
+      "type": "symbol",
+      "asset": "winter_sports",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#ffffff"
+    }
+  ],
+  "status": "reference_composition"
+}

@@ -1,5 +1,23 @@
 # 架构
 
+## 道路标志
+
+`roadsign` 独立负责结构化版面、草稿变换、实体存档与拼装，`SignNetworking` 复用配置会话、去重及修订校验。`SignBlocks` 从随包目录注册实体部件；三个加载器客户端入口装配同一 `SignRenderer`。`SignScreen`、模板库复用原有 UI 控件，`SignRaster` 是编辑器与世界的共同合成路径。制作源由工具导出到 `src/main/resources`，普通构建无需本地模型工程。操作与验证边界见 [道路标志实施记录](road-signs/IMPLEMENTATION.md)。
+
+`SignHierarchy` 负责可选稳定身份、父关系校验和后代查询，`SignLayout` 负责旋转边界、局部对齐和等空隙分布；两者是无客户端依赖的纯数据逻辑。几何继续保存绝对坐标，渲染与网络沿用同一份分层文档；父变换在草稿中一次性更新后代，复制、模板插入及删除由 `SignDraft` 维护关系完整性。
+
+杆架由 `SignSupports` 维护真实端口与连接图，竖杆、悬臂连接件、横杆与桁架共用 `SignSupportItem`，在原生放置前按兼容端口及新部件自身端口反推独立空格，不用悬臂归属格代替实际架顶。`SignCantilever` 负责可调连接件的局部几何形变、端口高度与分段碰撞盒；架高保存仍由 `SignAssembly` 原子校验、更新整组。`SignUseItemMixin` 通过 `SignInteractions` 的服务端实际射线校验接入原生使用物品包，保留真实点击点供上下接口选择；不新增独立放置协议或绕开原生物品消耗。渲染器按型号与架高缓存最多 128 份网格，立柱和斜撑伸长但不整体拉粗管件。
+
+`SignBoardItem` 从实际牌面四边推导同平面扩展格，斜放时将 AABB 命中沿视线投影回真实牌面；`SignAssembly` 为预检和正式拼接共用画布扩展预算。`SignBlock` 贴架时取同高度杆件的最外侧表面，避免粗立柱穿过装在细横杆上的牌。整牌横移沿基础横轴更新已有安装坐标，编辑器不改图层坐标或新增存档位置模型。
+
+杆架顶面或底面装牌选择玩家面对的水平安装面，拼板按命中高度取最近的整数格，侧面和跨格安装共用原生预检。贴架首板保持独立牌组；边缘续板通过 `SignAssembly.extend` 只扩展实际点击的牌组，允许与另一张独立牌相邻，不自动合并其画布。悬臂的原生选区、跨格拾取和跨格碰撞共用 `SignEntity.shape`，立柱、抱箍和上下横杆分别成盒，斜撑采用十六段近似；权限与视锥继续用整件外包围盒。实体只缓存当前架高和姿态的一份形状，不持久化缓存。
+
+两米桁架同样走 `SignSupportItem` 端口续接，归属格按目录中的真实节长前进，已连接端口拒绝重复使用。`SignBoardItem` 点击桁架时以实际命中格定位首板，并保留真实支架身份；在原生 `setPlacedBy` 合并画布之前调用 `SignBlock.mount` 计算贴合，不要求每一格后方都有支架方块实体。所有牌板物品共用这一入口，板块与桁架的原注册 ID、米制模型和旧存档保持兼容。
+
+`SignCollisionMixin` 在双端原生碰撞形状收集完成后，通过 `SignCollisions` 追加与查询区域实际相交的部件形状，覆盖归属格以外的实体阻挡；不依赖仅搜索身体附近方块的原生遍历。与 `SignPicking` 一样只读取原点在查询范围外扩 36 格内的已加载区块；直接使用当前安装变换，不新增占位块或持久化字段。
+
+## 通用边界
+
 - targets.json 是八目标的唯一清单，Stonecutter 按目标重新编译共享源码，平台源码互不引用。
 - src/main/java 保留原业务模块：block、control、group、item、network、client。阶段方案游戏序列化由 TimingPlanCodec 承担；CompiledTiming 使用 Java 17 集合操作。
 - registry 中的设施定义只有一份，使用 Supplier 与 EntityFactory 契约。平台 ContentRegistration 仅适配注册，不持有设备或玩家运行状态。
@@ -23,6 +41,8 @@ CI 从同一目标清单生成独立工作目录中的构建任务，安装三�
 平台 Java 源码也位于共享预处理源集 `src/main/java`，在 `platform/fabric`、`platform/neoforge` 包内通过加载器条件隔离。这样版本条件同时覆盖注册、传输、入口与 Mixin，避免外部源集跳过 Stonecutter；`platform/<loader>/src/main/resources` 只保存加载器元数据。
 
 ## 界面语言边界
+
+`ModernScreen` 统一窗口、底栏和滚动表单；绘制顺序为 `drawFrame` 的背景与内容、原生控件、状态提示，列表行背景不得在控件之后覆盖。`ui/ScrollView` 复用滚动、裁剪和命中，搜索替换结果时通过 `resetView` 同步视口与键盘光标，不重建搜索框。标牌的 `SignInspector`、`SignLayerPanel` 分别组织属性和图层操作，仍编辑同一 `SignDraft`；图层列表跨工具刷新复用，以保留范围选择锚点与键盘焦点。素材库切换视图或缩放后保留有效预览，提交继续走已有 `EditorSession`。
 
 配置页和控件保留 `Component`，`client/UiText` 负责系统文案、带参数标签和目录名称展示。`zh_cn` 与 `en_us` 同步维护；已删除的旧预设、编号、提示横幅等界面键不再保留。
 

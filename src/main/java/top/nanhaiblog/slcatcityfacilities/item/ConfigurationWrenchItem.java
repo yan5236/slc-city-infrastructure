@@ -20,7 +20,7 @@ public final class ConfigurationWrenchItem extends Item {
         var selection=ParkingSelection.use(context);if(selection!=InteractionResult.PASS)return selection;
         var pos = ControlAccess.base(context.getLevel(), context.getClickedPos());
         var entity = context.getLevel().getBlockEntity(pos);
-        if (!(entity instanceof SignalEntity) && !(entity instanceof ControllerEntity) && !(entity instanceof top.nanhaiblog.slcatcityfacilities.recognizer.RecognizerEntity) && !(entity instanceof top.nanhaiblog.slcatcityfacilities.parking.ParkingServerEntity)) return InteractionResult.PASS;
+        if (!(entity instanceof top.nanhaiblog.slcatcityfacilities.roadsign.SignEntity) && !(entity instanceof SignalEntity) && !(entity instanceof ControllerEntity) && !(entity instanceof top.nanhaiblog.slcatcityfacilities.recognizer.RecognizerEntity) && !(entity instanceof top.nanhaiblog.slcatcityfacilities.parking.ParkingServerEntity)) return InteractionResult.PASS;
         if (context.getPlayer() instanceof ServerPlayer player) {
             if (entity instanceof SignalEntity) SignalNetworking.open(player, pos);
             else top.nanhaiblog.slcatcityfacilities.network.ConfigNetworking.open(player,pos);

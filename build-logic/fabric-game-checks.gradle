@@ -4,7 +4,7 @@ def sourceRoot = rootProject.projectDir
 // Fabric 游戏测试复用原断言，仅转换加载器注册方式，正常构建没有这些源码和入口。
 if (target.id in ['1.21.11-fabric', '26.1-fabric'] && providers.gradleProperty('signalGameTests').isPresent()) {
     def generatedChecks = layout.buildDirectory.dir('generated/gameChecks')
-    def checkNames = ['RoadGameTests', 'ParkingGameTests', 'RecognizerGameTests', 'BarrierGameTests', 'ControlGameTests', 'DoublePoleGameTests', 'ModernConfigGameTests', 'PlacementGameTests', 'SignalGameTests', 'YellowFlashGameTests']
+    def checkNames = ['SignGameTests', 'RoadGameTests', 'ParkingGameTests', 'RecognizerGameTests', 'BarrierGameTests', 'ControlGameTests', 'DoublePoleGameTests', 'ModernConfigGameTests', 'PlacementGameTests', 'SignalGameTests', 'YellowFlashGameTests']
     def generatedFiles = fileTree(generatedChecks).matching { include '**/*.java' }
     def prepareChecks = tasks.register('prepareGameChecks', Sync) {
         inputs.dir(new File(sourceRoot, 'src/gameTest/java'))

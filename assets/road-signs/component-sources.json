@@ -1,0 +1,1990 @@
+{
+  "scale": 5,
+  "symbols": [
+    {
+      "id": "vehicle_car",
+      "name": "小汽车正面",
+      "page": 31,
+      "source_crop": "p031_c01",
+      "px": [
+        1305,
+        734,
+        1710,
+        1140
+      ],
+      "mode": "black",
+      "category": "vehicle",
+      "context_px": [
+        1226,
+        655,
+        1789,
+        1219
+      ]
+    },
+    {
+      "id": "vehicle_coach",
+      "name": "大型客车",
+      "page": 32,
+      "source_crop": "p032_c00",
+      "px": [
+        673,
+        892,
+        1083,
+        1302
+      ],
+      "mode": "black",
+      "category": "vehicle",
+      "context_px": [
+        593,
+        812,
+        1163,
+        1382
+      ]
+    },
+    {
+      "id": "vehicle_sedan",
+      "name": "小型客车侧面",
+      "page": 32,
+      "source_crop": "p032_c01",
+      "px": [
+        1852,
+        892,
+        2262,
+        1303
+      ],
+      "mode": "black",
+      "category": "vehicle",
+      "context_px": [
+        1772,
+        812,
+        2342,
+        1383
+      ]
+    },
+    {
+      "id": "vehicle_truck",
+      "name": "载货汽车",
+      "page": 32,
+      "source_crop": "p032_c02",
+      "px": [
+        1284,
+        2110,
+        1652,
+        2478
+      ],
+      "mode": "black",
+      "category": "vehicle",
+      "context_px": [
+        1212,
+        2038,
+        1724,
+        2550
+      ]
+    },
+    {
+      "id": "vehicle_trailer",
+      "name": "挂车与半挂车",
+      "page": 33,
+      "source_crop": "p033_c00",
+      "px": [
+        1304,
+        962,
+        1711,
+        1371
+      ],
+      "mode": "black",
+      "category": "vehicle",
+      "context_px": [
+        1225,
+        883,
+        1790,
+        1450
+      ]
+    },
+    {
+      "id": "vehicle_tractor",
+      "name": "拖拉机",
+      "page": 33,
+      "source_crop": "p033_c01",
+      "px": [
+        1303,
+        2970,
+        1712,
+        3379
+      ],
+      "mode": "black",
+      "category": "vehicle",
+      "context_px": [
+        1224,
+        2891,
+        1791,
+        3458
+      ]
+    },
+    {
+      "id": "vehicle_motorcycle",
+      "name": "摩托车及骑手",
+      "page": 34,
+      "source_crop": "p034_c00",
+      "px": [
+        1266,
+        1733,
+        1670,
+        2136
+      ],
+      "mode": "black",
+      "category": "vehicle",
+      "context_px": [
+        1188,
+        1654,
+        1748,
+        2215
+      ]
+    },
+    {
+      "id": "vehicle_bicycle",
+      "name": "非机动车",
+      "page": 34,
+      "source_crop": "p034_c01",
+      "px": [
+        1262,
+        2881,
+        1673,
+        3292
+      ],
+      "mode": "black",
+      "category": "vehicle",
+      "context_px": [
+        1182,
+        2801,
+        1753,
+        3372
+      ]
+    },
+    {
+      "id": "vehicle_farm",
+      "name": "三轮汽车",
+      "page": 34,
+      "source_crop": "p034_c02",
+      "px": [
+        1263,
+        658,
+        1673,
+        1067
+      ],
+      "mode": "black",
+      "category": "vehicle",
+      "context_px": [
+        1183,
+        578,
+        1753,
+        1147
+      ]
+    },
+    {
+      "id": "vehicle_cart",
+      "name": "畜力车",
+      "page": 35,
+      "source_crop": "p035_c00",
+      "px": [
+        1302,
+        1646,
+        1713,
+        2057
+      ],
+      "mode": "black",
+      "category": "vehicle",
+      "context_px": [
+        1222,
+        1566,
+        1793,
+        2137
+      ]
+    },
+    {
+      "id": "vehicle_ebike",
+      "name": "电动自行车",
+      "page": 35,
+      "source_crop": "p035_c01",
+      "px": [
+        1301,
+        578,
+        1713,
+        988
+      ],
+      "mode": "black",
+      "category": "vehicle",
+      "context_px": [
+        1221,
+        498,
+        1793,
+        1068
+      ]
+    },
+    {
+      "id": "vehicle_rickshaw_motor",
+      "name": "机动三轮车",
+      "page": 35,
+      "source_crop": "p035_c02",
+      "px": [
+        1303,
+        2715,
+        1712,
+        3124
+      ],
+      "mode": "black",
+      "category": "vehicle",
+      "context_px": [
+        1223,
+        2635,
+        1792,
+        3204
+      ]
+    },
+    {
+      "id": "vehicle_rickshaw",
+      "name": "客运三轮车",
+      "page": 36,
+      "source_crop": "p036_c00",
+      "px": [
+        674,
+        578,
+        1083,
+        988
+      ],
+      "mode": "black",
+      "category": "vehicle",
+      "context_px": [
+        594,
+        498,
+        1163,
+        1068
+      ]
+    },
+    {
+      "id": "vehicle_cargo_tricycle",
+      "name": "货运三轮车",
+      "page": 36,
+      "source_crop": "p036_c01",
+      "px": [
+        1853,
+        578,
+        2261,
+        988
+      ],
+      "mode": "black",
+      "category": "vehicle",
+      "context_px": [
+        1773,
+        498,
+        2341,
+        1068
+      ]
+    },
+    {
+      "id": "vehicle_handcart",
+      "name": "人力车",
+      "page": 36,
+      "source_crop": "p036_c03",
+      "px": [
+        1264,
+        1645,
+        1672,
+        2054
+      ],
+      "mode": "black",
+      "category": "vehicle",
+      "context_px": [
+        1184,
+        1566,
+        1752,
+        2133
+      ]
+    },
+    {
+      "id": "walking_black",
+      "name": "行人黑色轮廓",
+      "page": 36,
+      "source_crop": "p036_c02",
+      "px": [
+        1264,
+        2711,
+        1672,
+        3120
+      ],
+      "mode": "black",
+      "category": "vehicle",
+      "context_px": [
+        1184,
+        2632,
+        1752,
+        3199
+      ]
+    },
+    {
+      "id": "priority_down",
+      "name": "会车让行主箭头",
+      "page": 29,
+      "source_crop": "p029_c02",
+      "px": [
+        1382,
+        717,
+        1513,
+        1003
+      ],
+      "mode": "black",
+      "category": "mandatory",
+      "context_px": [
+        1222,
+        574,
+        1792,
+        1146
+      ],
+      "crop_review_fix": "expanded_source_bounds_2026-10-23"
+    },
+    {
+      "id": "overtake",
+      "name": "超车路线",
+      "page": 41,
+      "source_crop": "p041_c01",
+      "px": [
+        1344,
+        584,
+        1655,
+        988
+      ],
+      "mode": "black",
+      "category": "mandatory",
+      "context_px": [
+        1225,
+        498,
+        1791,
+        1068
+      ],
+      "crop_review_fix": "expanded_source_bounds_2026-10-23"
+    },
+    {
+      "id": "axle",
+      "name": "车轴",
+      "page": 47,
+      "source_crop": "p047_c01",
+      "px": [
+        1338,
+        1669,
+        1677,
+        1817
+      ],
+      "mode": "black",
+      "category": "mandatory",
+      "context_px": [
+        1225,
+        1363,
+        1790,
+        1930
+      ],
+      "crop_review_fix": "expanded_source_bounds_2026-10-23",
+      "largest": true
+    },
+    {
+      "id": "tram",
+      "name": "有轨电车",
+      "page": 63,
+      "source_crop": "p063_c02",
+      "px": [
+        1289,
+        2122,
+        1726,
+        2436
+      ],
+      "mode": "white",
+      "category": "mandatory",
+      "crop_review_fix": "expanded_source_bounds_2026-10-23",
+      "context_px": [
+        1155,
+        2096,
+        1860,
+        2663
+      ]
+    },
+    {
+      "id": "carpool",
+      "name": "多人乘坐车辆",
+      "page": 64,
+      "source_crop": "p064_c02",
+      "px": [
+        1278,
+        730,
+        1658,
+        1037
+      ],
+      "mode": "white",
+      "category": "mandatory",
+      "crop_review_fix": "expanded_source_bounds_2026-10-23",
+      "context_px": [
+        1116,
+        498,
+        1820,
+        1065
+      ]
+    },
+    {
+      "id": "uturn_left",
+      "name": "掉头和左转",
+      "page": 60,
+      "source_crop": "p060_c08",
+      "px": [
+        1872,
+        2039,
+        2426,
+        2526
+      ],
+      "mode": "white",
+      "category": "mandatory",
+      "context_px": [
+        1785,
+        1999,
+        2513,
+        2566
+      ]
+    },
+    {
+      "id": "truck_rear",
+      "name": "货车靠右",
+      "page": 67,
+      "source_crop": "p067_c00",
+      "px": [
+        1304,
+        1789,
+        1705,
+        2050
+      ],
+      "mode": "white",
+      "category": "mandatory",
+      "context_px": [
+        1225,
+        1642,
+        1790,
+        2209
+      ],
+      "crop_review_fix": "expanded_source_bounds_2026-10-23"
+    },
+    {
+      "id": "bicycle_push",
+      "name": "非机动车推行",
+      "page": 67,
+      "source_crop": "p067_c01",
+      "px": [
+        1304,
+        555,
+        1711,
+        997
+      ],
+      "mode": "white",
+      "category": "mandatory",
+      "polygon": [
+        [
+          0.22,
+          0
+        ],
+        [
+          0.78,
+          0
+        ],
+        [
+          1,
+          0.24
+        ],
+        [
+          1,
+          0.76
+        ],
+        [
+          0.78,
+          1
+        ],
+        [
+          0.22,
+          1
+        ],
+        [
+          0,
+          0.76
+        ],
+        [
+          0,
+          0.24
+        ]
+      ],
+      "context_px": [
+        1225,
+        498,
+        1790,
+        1065
+      ]
+    },
+    {
+      "id": "priority_up_red",
+      "name": "会车让行次箭头",
+      "page": 29,
+      "source_crop": "p029_c02",
+      "px": [
+        1541,
+        711,
+        1632,
+        1009
+      ],
+      "mode": "red",
+      "category": "mandatory",
+      "context_px": [
+        1222,
+        574,
+        1792,
+        1146
+      ]
+    },
+    {
+      "id": "lane_merge_3",
+      "name": "三车道减少",
+      "page": 95,
+      "source_crop": "p095_c02",
+      "px": [
+        1852,
+        560,
+        2341,
+        1020
+      ],
+      "mode": "black",
+      "category": "guide",
+      "context_px": [
+        1806,
+        504,
+        2387,
+        1065
+      ]
+    },
+    {
+      "id": "lane_merge_2",
+      "name": "两车道减少",
+      "page": 95,
+      "source_crop": "p095_c04",
+      "px": [
+        733,
+        546,
+        1102,
+        1019
+      ],
+      "mode": "black",
+      "category": "guide",
+      "crop_review_fix": "expanded_source_bounds_2026-10-23",
+      "context_px": [
+        687,
+        501,
+        1148,
+        1064
+      ]
+    },
+    {
+      "id": "escape_road",
+      "name": "避险车道路线",
+      "page": 95,
+      "source_crop": "p095_c00",
+      "px": [
+        1733,
+        2961,
+        2014,
+        3399
+      ],
+      "mode": "black",
+      "category": "guide",
+      "context_px": [
+        1683,
+        2919,
+        2510,
+        3441
+      ],
+      "crop_review_fix": "expanded_source_bounds_2026-10-23"
+    },
+    {
+      "id": "guide_cross",
+      "name": "交叉路口路线",
+      "page": 104,
+      "source_crop": "p104_c01",
+      "px": [
+        1363,
+        634,
+        1572,
+        799
+      ],
+      "mode": "white",
+      "category": "guide",
+      "context_px": [
+        1118,
+        498,
+        1817,
+        848
+      ]
+    },
+    {
+      "id": "guide_t_right",
+      "name": "丁字路口右支",
+      "page": 107,
+      "source_crop": "p107_c02",
+      "px": [
+        1918,
+        2454,
+        2096,
+        2679
+      ],
+      "mode": "white",
+      "category": "guide",
+      "largest": true,
+      "context_px": [
+        1884,
+        2342,
+        2309,
+        2716
+      ]
+    },
+    {
+      "id": "guide_t_right_thin",
+      "name": "丁字路口细线",
+      "page": 107,
+      "source_crop": "p107_c03",
+      "px": [
+        805,
+        2422,
+        1039,
+        2678
+      ],
+      "mode": "white",
+      "category": "guide",
+      "largest": true,
+      "context_px": [
+        769,
+        2303,
+        1066,
+        2715
+      ]
+    },
+    {
+      "id": "guide_roundabout_5",
+      "name": "五出口环岛路线",
+      "page": 108,
+      "source_crop": "p108_c00",
+      "px": [
+        1238,
+        655,
+        1707,
+        987
+      ],
+      "mode": "white",
+      "category": "guide",
+      "largest": true,
+      "crop_review_fix": "expanded_source_bounds_2026-10-23",
+      "context_px": [
+        1162,
+        498,
+        1774,
+        1060
+      ]
+    },
+    {
+      "id": "guide_branch_right",
+      "name": "高速右侧分流",
+      "page": 133,
+      "source_crop": "p133_c00",
+      "px": [
+        1417,
+        2429,
+        1689,
+        2728
+      ],
+      "mode": "white",
+      "category": "guide",
+      "largest": true,
+      "context_px": [
+        861,
+        2148,
+        2154,
+        2759
+      ],
+      "crop_review_fix": "expanded_source_bounds_2026-10-23"
+    },
+    {
+      "id": "guide_fork",
+      "name": "高速双向分叉",
+      "page": 133,
+      "source_crop": "p133_c01",
+      "px": [
+        1421,
+        962,
+        1693,
+        1276
+      ],
+      "mode": "white",
+      "category": "guide",
+      "largest": true,
+      "context_px": [
+        888,
+        734,
+        2127,
+        1304
+      ],
+      "crop_review_fix": "expanded_source_bounds_2026-10-23"
+    },
+    {
+      "id": "guide_two_exits",
+      "name": "连续两个出口",
+      "page": 133,
+      "source_crop": "p133_c02",
+      "px": [
+        1216,
+        1583,
+        1408,
+        2012
+      ],
+      "mode": "white",
+      "category": "guide",
+      "largest": true,
+      "context_px": [
+        1176,
+        1401,
+        1839,
+        2051
+      ]
+    },
+    {
+      "id": "climbing_lane",
+      "name": "爬坡车道路线",
+      "page": 149,
+      "source_crop": "p149_c01",
+      "px": [
+        1739,
+        1682,
+        1957,
+        1992
+      ],
+      "mode": "white",
+      "category": "guide",
+      "context_px": [
+        1704,
+        1643,
+        2575,
+        2035
+      ]
+    },
+    {
+      "id": "climbing_lane_end",
+      "name": "硬路肩汇入",
+      "page": 72,
+      "source_crop": "p072_c01",
+      "px": [
+        1219,
+        1838,
+        1717,
+        2327
+      ],
+      "mode": "white",
+      "category": "guide",
+      "context_px": [
+        1178,
+        1792,
+        1758,
+        2373
+      ]
+    },
+    {
+      "id": "climbing_lane_open",
+      "name": "硬路肩开放",
+      "page": 72,
+      "source_crop": "p072_c02",
+      "px": [
+        433,
+        1838,
+        931,
+        2327
+      ],
+      "mode": "white",
+      "category": "guide",
+      "context_px": [
+        392,
+        1792,
+        972,
+        2373
+      ]
+    },
+    {
+      "id": "layby_line",
+      "name": "错车道线条",
+      "page": 113,
+      "source_crop": "p113_c00",
+      "px": [
+        1398,
+        548,
+        1612,
+        865
+      ],
+      "mode": "white",
+      "category": "guide",
+      "context_px": [
+        1298,
+        498,
+        1716,
+        915
+      ]
+    },
+    {
+      "id": "layby_solid",
+      "name": "错车道块面",
+      "page": 113,
+      "source_crop": "p113_c01",
+      "px": [
+        1442,
+        2306,
+        1573,
+        2597
+      ],
+      "mode": "black",
+      "category": "guide",
+      "context_px": [
+        1288,
+        2189,
+        1727,
+        2699
+      ]
+    },
+    {
+      "id": "medical_hand",
+      "name": "急救包扎手",
+      "page": 111,
+      "source_crop": "p111_c01",
+      "px": [
+        616,
+        2582,
+        827,
+        2707
+      ],
+      "mode": "white",
+      "category": "service",
+      "context_px": [
+        551,
+        2454,
+        892,
+        2738
+      ],
+      "crop_review_fix": "expanded_source_bounds_2026-10-23"
+    },
+    {
+      "id": "medical_cross",
+      "name": "医疗红十字",
+      "page": 111,
+      "source_crop": "p111_c01",
+      "px": [
+        653,
+        2477,
+        793,
+        2579
+      ],
+      "mode": "red",
+      "category": "service",
+      "context_px": [
+        551,
+        2454,
+        892,
+        2738
+      ]
+    },
+    {
+      "id": "car_wash",
+      "name": "洗车",
+      "page": 111,
+      "source_crop": "p111_c00",
+      "px": [
+        2120,
+        2497,
+        2279,
+        2704
+      ],
+      "mode": "white",
+      "category": "service",
+      "context_px": [
+        2066,
+        2454,
+        2520,
+        2738
+      ]
+    },
+    {
+      "id": "pedestrian_overpass",
+      "name": "人行天桥",
+      "page": 114,
+      "source_crop": "p114_c01",
+      "px": [
+        710,
+        527,
+        1047,
+        876
+      ],
+      "mode": "white",
+      "category": "service",
+      "context_px": [
+        668,
+        498,
+        1089,
+        918
+      ]
+    },
+    {
+      "id": "pedestrian_underpass",
+      "name": "人行地下通道",
+      "page": 114,
+      "source_crop": "p114_c03",
+      "px": [
+        1908,
+        1238,
+        2246,
+        1549
+      ],
+      "mode": "blue",
+      "category": "service",
+      "polygon": [
+        [
+          0.3,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0.22
+        ]
+      ],
+      "context_px": [
+        1850,
+        1154,
+        2267,
+        1572
+      ],
+      "crop_review_fix": "expanded_source_bounds_2026-10-23"
+    },
+    {
+      "id": "toilet_male",
+      "name": "男厕",
+      "page": 115,
+      "source_crop": "p115_c00",
+      "px": [
+        1350,
+        543,
+        1417,
+        714
+      ],
+      "mode": "white",
+      "category": "service",
+      "crop_review_fix": "expanded_source_bounds_2026-10-23",
+      "context_px": [
+        1297,
+        498,
+        1717,
+        1099
+      ]
+    },
+    {
+      "id": "toilet_female",
+      "name": "女厕",
+      "page": 115,
+      "source_crop": "p115_c00",
+      "px": [
+        1431,
+        543,
+        1503,
+        714
+      ],
+      "mode": "white",
+      "category": "service",
+      "crop_review_fix": "expanded_source_bounds_2026-10-23",
+      "context_px": [
+        1297,
+        498,
+        1717,
+        1099
+      ]
+    },
+    {
+      "id": "hot_water",
+      "name": "热水",
+      "page": 115,
+      "source_crop": "p115_c00",
+      "px": [
+        1566,
+        543,
+        1662,
+        714
+      ],
+      "mode": "white",
+      "category": "service",
+      "crop_review_fix": "expanded_source_bounds_2026-10-23",
+      "context_px": [
+        1297,
+        498,
+        1717,
+        1099
+      ]
+    },
+    {
+      "id": "viewpoint",
+      "name": "观景台",
+      "page": 116,
+      "source_crop": "p116_c00",
+      "px": [
+        1296,
+        2607,
+        1640,
+        2824
+      ],
+      "mode": "white",
+      "category": "service",
+      "context_px": [
+        1235,
+        2566,
+        1701,
+        3244
+      ],
+      "crop_review_fix": "expanded_source_bounds_2026-10-23"
+    },
+    {
+      "id": "overload_check",
+      "name": "超限检测",
+      "page": 117,
+      "source_crop": "p117_c00",
+      "px": [
+        1940,
+        2331,
+        2188,
+        2562
+      ],
+      "mode": "black",
+      "category": "service",
+      "context_px": [
+        1808,
+        2278,
+        2359,
+        2869
+      ]
+    },
+    {
+      "id": "escape_walk",
+      "name": "紧急逃生",
+      "page": 117,
+      "source_crop": "p117_c01",
+      "px": [
+        1347,
+        523,
+        1647,
+        862
+      ],
+      "mode": "white",
+      "category": "service",
+      "polygon": [
+        [
+          0,
+          0.07
+        ],
+        [
+          1,
+          0.07
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "context_px": [
+        1296,
+        498,
+        1719,
+        921
+      ]
+    },
+    {
+      "id": "tunnel_straight",
+      "name": "隧道直行",
+      "page": 119,
+      "source_crop": "p119_c01",
+      "px": [
+        471,
+        524,
+        718,
+        678
+      ],
+      "mode": "white",
+      "category": "service",
+      "crop_review_fix": "expanded_source_bounds_2026-10-23",
+      "context_px": [
+        432,
+        498,
+        1010,
+        710
+      ],
+      "polygon": [
+        [
+          0.15,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0.22
+        ]
+      ]
+    },
+    {
+      "id": "tunnel_left",
+      "name": "隧道左弯",
+      "page": 119,
+      "source_crop": "p119_c02",
+      "px": [
+        2043,
+        524,
+        2290,
+        678
+      ],
+      "mode": "white",
+      "category": "service",
+      "crop_review_fix": "expanded_source_bounds_2026-10-23",
+      "context_px": [
+        2004,
+        498,
+        2582,
+        710
+      ],
+      "polygon": [
+        [
+          0.15,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0.22
+        ]
+      ]
+    },
+    {
+      "id": "tunnel_right",
+      "name": "隧道右弯",
+      "page": 119,
+      "source_crop": "p119_c03",
+      "px": [
+        1257,
+        524,
+        1504,
+        678
+      ],
+      "mode": "white",
+      "category": "service",
+      "crop_review_fix": "expanded_source_bounds_2026-10-23",
+      "context_px": [
+        1218,
+        498,
+        1796,
+        710
+      ],
+      "polygon": [
+        [
+          0.15,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0.22
+        ]
+      ]
+    },
+    {
+      "id": "motorway",
+      "name": "高速公路",
+      "page": 140,
+      "source_crop": "p140_c03",
+      "px": [
+        776,
+        1152,
+        1003,
+        1450
+      ],
+      "mode": "white",
+      "category": "service",
+      "context_px": [
+        632,
+        932,
+        1147,
+        1483
+      ],
+      "crop_review_fix": "expanded_source_bounds_2026-10-23"
+    },
+    {
+      "id": "radio",
+      "name": "交通广播波形",
+      "page": 142,
+      "source_crop": "p142_c00",
+      "px": [
+        1248,
+        916,
+        1681,
+        1149
+      ],
+      "mode": "green",
+      "category": "service",
+      "context_px": [
+        1124,
+        891,
+        1812,
+        1505
+      ],
+      "crop_review_fix": "expanded_source_bounds_2026-10-23",
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0.6,
+          1
+        ],
+        [
+          0.6,
+          0.9
+        ],
+        [
+          0,
+          0.9
+        ]
+      ]
+    },
+    {
+      "id": "telephone",
+      "name": "电话",
+      "page": 146,
+      "source_crop": "p146_c04",
+      "px": [
+        1391,
+        659,
+        1558,
+        897
+      ],
+      "mode": "black",
+      "category": "service",
+      "crop_review_fix": "expanded_source_bounds_2026-10-23",
+      "context_px": [
+        1301,
+        498,
+        1635,
+        1034
+      ]
+    },
+    {
+      "id": "toll_booth",
+      "name": "人工收费",
+      "page": 147,
+      "source_crop": "p147_c02",
+      "px": [
+        1483,
+        2164,
+        1735,
+        2393
+      ],
+      "mode": "black",
+      "category": "service",
+      "context_px": [
+        1257,
+        2117,
+        1921,
+        2450
+      ]
+    },
+    {
+      "id": "repair",
+      "name": "维修扳手",
+      "page": 148,
+      "source_crop": "p148_c02",
+      "px": [
+        1474,
+        1797,
+        1544,
+        1968
+      ],
+      "mode": "green",
+      "category": "service",
+      "context_px": [
+        1153,
+        1752,
+        1783,
+        2203
+      ],
+      "crop_review_fix": "expanded_source_bounds_2026-10-23"
+    },
+    {
+      "id": "lodging",
+      "name": "住宿",
+      "page": 148,
+      "source_crop": "p148_c02",
+      "px": [
+        1550,
+        1860,
+        1745,
+        1968
+      ],
+      "mode": "green",
+      "category": "service",
+      "context_px": [
+        1153,
+        1752,
+        1783,
+        2203
+      ],
+      "crop_review_fix": "expanded_source_bounds_2026-10-23"
+    },
+    {
+      "id": "restaurant",
+      "name": "餐饮",
+      "page": 148,
+      "source_crop": "p148_c05",
+      "px": [
+        1587,
+        1250,
+        1744,
+        1421
+      ],
+      "mode": "green",
+      "category": "service",
+      "context_px": [
+        1154,
+        1205,
+        1782,
+        1655
+      ],
+      "crop_review_fix": "expanded_source_bounds_2026-10-23"
+    },
+    {
+      "id": "rest_area",
+      "name": "停车休息杯",
+      "page": 149,
+      "source_crop": "p149_c06",
+      "px": [
+        722,
+        591,
+        966,
+        735
+      ],
+      "mode": "green",
+      "category": "service",
+      "context_px": [
+        434,
+        500,
+        1075,
+        1035
+      ],
+      "crop_review_fix": "expanded_source_bounds_2026-10-23"
+    },
+    {
+      "id": "tourism_pagoda",
+      "name": "旅游景区塔山",
+      "page": 150,
+      "source_crop": "p150_c00",
+      "px": [
+        1773,
+        2828,
+        2147,
+        3187
+      ],
+      "mode": "white",
+      "category": "tourism",
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          0.65,
+          0
+        ],
+        [
+          0.65,
+          0.45
+        ],
+        [
+          1,
+          0.65
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "crop_review_fix": "expanded_source_bounds_2026-10-23",
+      "context_px": [
+        1737,
+        2798,
+        2457,
+        3221
+      ]
+    },
+    {
+      "id": "tourism_sunrise",
+      "name": "旅游景区日出",
+      "page": 150,
+      "source_crop": "p150_c02",
+      "px": [
+        1213,
+        2016,
+        1730,
+        2272
+      ],
+      "mode": "white",
+      "category": "tourism",
+      "context_px": [
+        1141,
+        1870,
+        1795,
+        2293
+      ],
+      "crop_review_fix": "expanded_source_bounds_2026-10-23"
+    },
+    {
+      "id": "camera",
+      "name": "交通监控摄像头",
+      "page": 153,
+      "source_crop": "p153_c00",
+      "px": [
+        1194,
+        632,
+        1379,
+        793
+      ],
+      "mode": "blue",
+      "category": "service",
+      "context_px": [
+        1066,
+        500,
+        1949,
+        1052
+      ]
+    },
+    {
+      "id": "seatbelt",
+      "name": "安全带",
+      "page": 154,
+      "source_crop": "p154_c02",
+      "px": [
+        1273,
+        1320,
+        1668,
+        1695
+      ],
+      "mode": "black",
+      "category": "service",
+      "crop_review_fix": "expanded_source_bounds_2026-10-23",
+      "context_px": [
+        1205,
+        1247,
+        1731,
+        1915
+      ]
+    },
+    {
+      "id": "control_open",
+      "name": "车道开放箭头",
+      "page": 154,
+      "source_crop": "p154_c00",
+      "px": [
+        1177,
+        3159,
+        1319,
+        3313
+      ],
+      "mode": "green",
+      "category": "service",
+      "crop_review_fix": "expanded_source_bounds_2026-10-23",
+      "context_px": [
+        1113,
+        2944,
+        1822,
+        3698
+      ]
+    },
+    {
+      "id": "control_closed",
+      "name": "车道关闭叉",
+      "page": 154,
+      "source_crop": "p154_c00",
+      "px": [
+        1177,
+        3329,
+        1319,
+        3472
+      ],
+      "mode": "red",
+      "category": "service",
+      "context_px": [
+        1113,
+        2944,
+        1822,
+        3698
+      ]
+    },
+    {
+      "id": "control_change",
+      "name": "车道换道箭头",
+      "page": 154,
+      "source_crop": "p154_c00",
+      "px": [
+        1177,
+        3494,
+        1319,
+        3638
+      ],
+      "mode": "white",
+      "category": "service",
+      "largest": true,
+      "context_px": [
+        1113,
+        2944,
+        1822,
+        3698
+      ]
+    },
+    {
+      "id": "hazardous_vehicle",
+      "name": "危险物品运输车辆",
+      "page": 49,
+      "source_crop": "p049_c01",
+      "context_px": [
+        1226,
+        1598,
+        1789,
+        2168
+      ],
+      "px": [
+        1344,
+        1695,
+        1665,
+        2054
+      ],
+      "mode": "black",
+      "category": "vehicle",
+      "require_clear_edges": true,
+      "batch": "gap_fill_2026-10-23"
+    },
+    {
+      "id": "explosion_cloud",
+      "name": "危险物品爆炸底形",
+      "page": 49,
+      "source_crop": "p049_c01",
+      "context_px": [
+        1226,
+        1598,
+        1789,
+        2168
+      ],
+      "px": [
+        1344,
+        1695,
+        1665,
+        1894
+      ],
+      "mode": "yellow",
+      "category": "guide",
+      "require_clear_edges": true,
+      "batch": "gap_fill_2026-10-23"
+    },
+    {
+      "id": "parking_curb",
+      "name": "骑跨路缘停车",
+      "page": 68,
+      "source_crop": "p068_c05",
+      "context_px": [
+        2068,
+        569,
+        2440,
+        1122
+      ],
+      "px": [
+        2113,
+        862,
+        2403,
+        1089
+      ],
+      "mode": "white",
+      "category": "service",
+      "require_clear_edges": true,
+      "batch": "gap_fill_2026-10-23"
+    },
+    {
+      "id": "school_bus",
+      "name": "校车侧面",
+      "page": 69,
+      "source_crop": "p069_c00",
+      "context_px": [
+        384,
+        1834,
+        1007,
+        2458
+      ],
+      "px": [
+        696,
+        2227,
+        907,
+        2314
+      ],
+      "mode": "white",
+      "category": "service",
+      "require_clear_edges": true,
+      "batch": "gap_fill_2026-10-23"
+    },
+    {
+      "id": "parking_roof",
+      "name": "室内停车屋顶",
+      "page": 112,
+      "source_crop": "p112_c00",
+      "context_px": [
+        1882,
+        1732,
+        2233,
+        2170
+      ],
+      "px": [
+        1928,
+        1802,
+        2187,
+        1920
+      ],
+      "mode": "white",
+      "category": "service",
+      "require_clear_edges": true,
+      "batch": "gap_fill_2026-10-23"
+    },
+    {
+      "id": "railway_multiple_tracks",
+      "name": "多股铁路道口轮廓",
+      "page": 90,
+      "source_crop": "p090_c07",
+      "context_px": [
+        377,
+        2642,
+        911,
+        2973
+      ],
+      "px": [
+        377,
+        2642,
+        911,
+        2973
+      ],
+      "mode": "red",
+      "category": "guide",
+      "require_clear_edges": true,
+      "batch": "gap_fill_2026-10-23"
+    },
+    {
+      "id": "aux_range",
+      "name": "两侧范围与分界线",
+      "page": 156,
+      "source_crop": "p156_c02",
+      "context_px": [
+        1310,
+        3258,
+        2102,
+        3537
+      ],
+      "px": [
+        1342,
+        3280,
+        2066,
+        3504
+      ],
+      "mode": "black",
+      "category": "auxiliary",
+      "require_clear_edges": true,
+      "batch": "gap_fill_2026-10-23",
+      "exclude": [
+        [
+          0.1639344262295082,
+          0.2019950124688279,
+          0.459016393442623,
+          0.5885286783042394
+        ],
+        [
+          0.5573770491803279,
+          0.2019950124688279,
+          0.8415300546448088,
+          0.5885286783042394
+        ]
+      ]
+    },
+    {
+      "id": "aux_both_directions",
+      "name": "辅助牌双向箭头",
+      "page": 156,
+      "source_crop": "p156_c05",
+      "context_px": [
+        834,
+        3325,
+        1278,
+        3541
+      ],
+      "px": [
+        923,
+        3388,
+        1189,
+        3470
+      ],
+      "mode": "black",
+      "category": "auxiliary",
+      "require_clear_edges": true,
+      "batch": "gap_fill_2026-10-23"
+    },
+    {
+      "id": "aux_diag_left",
+      "name": "辅助牌左上箭头",
+      "page": 156,
+      "source_crop": "p156_c08",
+      "context_px": [
+        587,
+        1714,
+        2291,
+        1919
+      ],
+      "px": [
+        655,
+        1741,
+        945,
+        1894
+      ],
+      "mode": "black",
+      "category": "auxiliary",
+      "require_clear_edges": true,
+      "batch": "gap_fill_2026-10-23"
+    },
+    {
+      "id": "aux_diag_right",
+      "name": "辅助牌右上箭头",
+      "page": 156,
+      "source_crop": "p156_c08",
+      "context_px": [
+        587,
+        1714,
+        2291,
+        1919
+      ],
+      "px": [
+        1081,
+        1741,
+        1371,
+        1894
+      ],
+      "mode": "black",
+      "category": "auxiliary",
+      "require_clear_edges": true,
+      "batch": "gap_fill_2026-10-23"
+    },
+    {
+      "id": "aux_bend_right",
+      "name": "辅助牌向右转弯箭头",
+      "page": 156,
+      "source_crop": "p156_c08",
+      "context_px": [
+        587,
+        1714,
+        2291,
+        1919
+      ],
+      "px": [
+        1507,
+        1741,
+        1797,
+        1894
+      ],
+      "mode": "black",
+      "category": "auxiliary",
+      "require_clear_edges": true,
+      "batch": "gap_fill_2026-10-23"
+    },
+    {
+      "id": "aux_bend_left",
+      "name": "辅助牌向左转弯箭头",
+      "page": 156,
+      "source_crop": "p156_c08",
+      "context_px": [
+        587,
+        1714,
+        2291,
+        1919
+      ],
+      "px": [
+        1933,
+        1741,
+        2223,
+        1894
+      ],
+      "mode": "black",
+      "category": "auxiliary",
+      "require_clear_edges": true,
+      "batch": "gap_fill_2026-10-23"
+    },
+    {
+      "id": "guide_interchange",
+      "name": "城市道路立交路线",
+      "page": 107,
+      "source_crop": "p107_c00",
+      "context_px": [
+        1571,
+        2858,
+        2619,
+        3317
+      ],
+      "px": [
+        1843,
+        2996,
+        2347,
+        3280
+      ],
+      "mode": "white",
+      "category": "guide",
+      "require_clear_edges": true,
+      "batch": "gap_fill_2026-10-23",
+      "exclude": [
+        [
+          0.32291666666666663,
+          0.5483870967741935,
+          0.6874999999999999,
+          0.7741935483870968
+        ]
+      ]
+    },
+    {
+      "id": "guide_sharp_right",
+      "name": "指路牌右转箭头",
+      "page": 108,
+      "source_crop": "p108_c01",
+      "context_px": [
+        1220,
+        2268,
+        1716,
+        2570
+      ],
+      "px": [
+        1518,
+        2404,
+        1656,
+        2543
+      ],
+      "mode": "white",
+      "category": "guide",
+      "require_clear_edges": true,
+      "batch": "gap_fill_2026-10-23"
+    },
+    {
+      "id": "etc_lane_arrows",
+      "name": "ETC 三车道箭头",
+      "page": 147,
+      "source_crop": "p147_c00",
+      "context_px": [
+        1214,
+        655,
+        1800,
+        1501
+      ],
+      "px": [
+        1284,
+        723,
+        1624,
+        1180
+      ],
+      "mode": "yellow",
+      "category": "guide",
+      "require_clear_edges": true,
+      "batch": "gap_fill_2026-10-23"
+    },
+    {
+      "id": "etc_lane_boundary",
+      "name": "ETC 车道边线",
+      "page": 147,
+      "source_crop": "p147_c00",
+      "context_px": [
+        1214,
+        655,
+        1800,
+        1501
+      ],
+      "px": [
+        1255,
+        723,
+        1765,
+        1273
+      ],
+      "mode": "white",
+      "category": "guide",
+      "require_clear_edges": true,
+      "batch": "gap_fill_2026-10-23"
+    }
+  ]
+}

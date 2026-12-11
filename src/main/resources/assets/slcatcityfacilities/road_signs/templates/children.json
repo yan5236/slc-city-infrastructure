@@ -1,0 +1,24 @@
+{
+  "id": "children",
+  "name": "注意儿童",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "warning_triangle"
+    },
+    {
+      "type": "symbol",
+      "asset": "children",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "color": "#111111"
+    }
+  ],
+  "status": "reference_composition"
+}

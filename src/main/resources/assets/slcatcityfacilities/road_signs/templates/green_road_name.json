@@ -1,0 +1,1 @@
+{"id":"green_road_name","name":"绿底道路名称小牌","canvas":[512,256],"layers":[{"type":"board","asset":"green_rectangle","width":512,"height":256},{"type":"text","text":"示例路名","x":256,"y":98,"size":68,"color":"#ffffff"},{"type":"text","text":"EXAMPLE ROAD","x":256,"y":185,"size":24,"color":"#ffffff"}]}

@@ -1,0 +1,26 @@
+{
+  "id": "hours",
+  "name": "7:00—9:00",
+  "canvas": [
+    512,
+    512
+  ],
+  "layers": [
+    {
+      "type": "board",
+      "asset": "auxiliary_rectangle"
+    },
+    {
+      "type": "text",
+      "text": "7:00—9:00",
+      "x": 256,
+      "y": 256,
+      "anchor": "mm",
+      "size": 78,
+      "font": "SLCat Road Sans SC",
+      "color": "#111111",
+      "stroke_width": 2
+    }
+  ],
+  "status": "editable_demo"
+}

@@ -104,5 +104,6 @@ public final class TrafficBlocks {
                 .build());
         TrafficItems.register();
         RoadItems.register();
+        SignBlocks.register();
     }
 }
