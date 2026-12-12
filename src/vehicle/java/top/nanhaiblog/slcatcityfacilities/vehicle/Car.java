@@ -21,6 +21,7 @@ public final class Car extends Entity {
     private final InterpolationHandler interpolation=new InterpolationHandler(this,3);
     public final float[] opening=new float[4];
     final CarPose pose=new CarPose();
+    final Cabin cabin=new Cabin();
     String owner="";
     private int exited=-1;
     private final CarMotion motion=new CarMotion();
@@ -61,12 +62,13 @@ public final class Car extends Entity {
     }
     /** 乘坐请求需有本车服务端预留的座位。 */
     protected boolean canAddPassenger(Entity e){return seat(0)==e.getId()||seat(1)==e.getId();}
-    /** 离座只清理对应一侧，保留另一人的位置与驾驶权限。 */
+    /** 离座清理对应座位与本人的音源，保留另一人的驾驶权限。 */
     protected void removePassenger(Entity e){
         super.removePassenger(e);
         if(!level().isClientSide()){
             exited=seat(0)==e.getId()?0:1;
             entityData.set(exited==0?DRIVER:RIGHT,-1);
+            cabin.depart(this,e.getId());
         }
     }
     /** 把模型局部坐标转到世界方向，模型的负 Z 为前进方向。 */
@@ -99,12 +101,13 @@ public final class Car extends Entity {
     public boolean hurtServer(ServerLevel l,DamageSource source,float amount){return false;}
     /** 客户端平滑过渡服务端发送的位置与角度。 */
     public InterpolationHandler getInterpolation(){return interpolation;}
-    /** 服务端处理驾驶输入，客户端先插值车身再按实际位移更新本车独立的车轮和座舱姿态。 */
+    /** 服务端在静止早退前推进车机与驾驶输入，客户端插值车身和座舱姿态。 */
     public void tick(){
         super.tick();
         if(level().isClientSide())pose.remember(opening);
         for(int i=0;i<4;i++)opening[i]=Mth.clamp(opening[i]+(open(i)?.085f:-.085f),0,1);
         if(level().isClientSide()){interpolation.interpolate();pose.update(this);return;}
+        cabin.tick(this);
         var driver=level().getEntity(seat(0));
         var input=driver instanceof ServerPlayer p && p.getVehicle()==this?p.getLastClientInput():net.minecraft.world.entity.player.Input.EMPTY;
         float v=speed();

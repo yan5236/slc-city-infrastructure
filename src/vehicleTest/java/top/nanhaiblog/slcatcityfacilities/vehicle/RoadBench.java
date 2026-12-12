@@ -19,8 +19,9 @@ public final class RoadBench {
     private static int stage,ticks;
     private static long last;
     private static final List<Long> samples=new ArrayList<>();
-    /** 等待标题画面，关闭垂直同步，性能模式先预热三十秒，再分三段各测二十秒，录制模式交给操作回放。 */
+    /** 双端车机录制跳过单机建档，否则等待标题画面，按选项进入性能或驾驶回放。 */
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
+        if(Boolean.getBoolean("s7.console"))return;
         var mc=Minecraft.getInstance();
         if(stage==0 && mc.getOverlay()==null && mc.screen!=null){
             mc.options.pauseOnLostFocus=false;mc.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);

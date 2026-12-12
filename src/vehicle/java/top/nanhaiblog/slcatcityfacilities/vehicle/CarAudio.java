@@ -9,7 +9,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class CarAudio {
     static final DeferredRegister<SoundEvent> SOUNDS=DeferredRegister.create(Registries.SOUND_EVENT,Vehicles.ID);
     static {
-        for(String key:new String[]{"open","close","start","motor","brake","crash"})SOUNDS.register("s7_"+key,()->sound(key));
+        for(String key:new String[]{"open","close","start","motor","brake","crash","music"})SOUNDS.register("s7_"+key,()->sound(key));
     }
     /** 根据短名称生成与资源清单一致的衰减音源。 */
     public static SoundEvent sound(String key){

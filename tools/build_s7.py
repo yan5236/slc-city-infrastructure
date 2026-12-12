@@ -219,4 +219,5 @@ for key,length in [('motor',2),('start',1.18),('open',.47),('close',.55),('brake
     y*=np.minimum(1,(length-t)*120)*np.minimum(1,t*160)
     subprocess.run(['ffmpeg','-loglevel','error','-y','-f','f32le','-ar','44100','-ac','1','-i','-','-c:a','libvorbis','-q:a','6',str(out/f'sounds/s7_{key}.ogg')],input=(y*.87/np.max(abs(y))).astype('<f4').tobytes(),check=True)
     events['s7_'+key]={'sounds':['slcatcityfacilities:s7_'+key]}
+events['s7_music']={'sounds':[{'name':'slcatcityfacilities:s7_motor','stream':True}]}
 (out/'sounds.json').write_text(json.dumps(events,indent=2))

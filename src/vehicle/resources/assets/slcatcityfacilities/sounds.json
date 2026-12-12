@@ -1,4 +1,9 @@
 {
+  "s7_music": {
+    "sounds": [
+      { "name": "slcatcityfacilities:s7_motor", "stream": true }
+    ]
+  },
   "s7_motor": {
     "sounds": [
       "slcatcityfacilities:s7_motor"

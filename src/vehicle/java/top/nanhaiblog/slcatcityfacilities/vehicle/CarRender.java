@@ -60,6 +60,7 @@ public final class CarRender extends EntityRenderer<Car,CarRender.State> {
     }
     /** 客户端退出时，在渲染设备销毁前释放共享顶点和索引缓冲。 */
     @SubscribeEvent public static void release(net.neoforged.neoforge.client.event.lifecycle.ClientStoppingEvent event){
+        DeckTexture.release();
         for(Node node:nodes)if(node!=null)for(GpuBuffer buffer:node.buffers)if(buffer!=null)buffer.close();
         Arrays.fill(nodes,null);
     }
@@ -175,7 +176,7 @@ public final class CarRender extends EntityRenderer<Car,CarRender.State> {
         }
     }
 
-    /** 先画实体，再将高速轮辐与旋转平均层混合，最后画玻璃。制动钳和轮圈始终按实体绘制。 */
+    /** 先画实体、轮辐和玻璃，再把座舱屏贴到本车中控，描边和预览不显示中控内容。 */
     private static void draw(Matrix4f view,Vec3 pos,float yaw,Car car,int paint,boolean outline,float t){
         if(nodes[0]==null)load();
         var root=new Matrix4f(view).translate((float)pos.x,(float)pos.y,(float)pos.z).rotateY((180-yaw)*Mth.DEG_TO_RAD).scale(Car.SCALE);
@@ -222,5 +223,6 @@ public final class CarRender extends EntityRenderer<Car,CarRender.State> {
                 }
             }
         }
+        if(!outline)DeckTexture.draw(root,car);
     }
 }

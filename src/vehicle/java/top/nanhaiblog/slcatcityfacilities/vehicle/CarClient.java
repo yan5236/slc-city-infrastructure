@@ -117,10 +117,10 @@ public final class CarClient {
     }
     /** 乘车时不绘制持有的工具，防止遮挡仪表和风挡。 */
     @SubscribeEvent public static void hand(RenderHandEvent e){if(seated())e.setCanceled(true);}
-    /** 仪表只为本机驾驶员绘制。 */
+    /** 仅在驾驶员未展开中控时绘制仪表，避免遮挡底栏。 */
     @SubscribeEvent public static void hud(RenderGuiEvent.Post e){
         var p=Minecraft.getInstance().player;
-        if(p!=null&&p.getVehicle() instanceof Car c&&c.seat(0)==p.getId())Garage.dial(e.getGuiGraphics(),c);
+        if(p!=null&&p.getVehicle() instanceof Car c&&c.seat(0)==p.getId()&&!(Minecraft.getInstance().screen instanceof DeckScreen))Garage.dial(e.getGuiGraphics(),c);
     }
     /** 循环声跟随车辆世界位置，模拟换挡后回落的转速。 */
     private static final class Motor extends AbstractTickableSoundInstance {

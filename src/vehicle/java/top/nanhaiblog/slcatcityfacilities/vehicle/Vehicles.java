@@ -41,8 +41,9 @@ public final class Vehicles {
         /** 返回固定的协议标识，供连接双方选择解码器。 */
         public Type<Action> type(){return TYPE;}
     }
-    /** 注册单字节请求，负一表示交互，零至五表示对应车漆的部署。 */
+    /** 注册车机独立通道和原有单字节请求，负一表示交互，零至五表示部署。 */
     @SubscribeEvent public static void network(RegisterPayloadHandlersEvent event){
+        Cabin.register(event.registrar("1"));
         event.registrar("1").playToServer(Action.TYPE,StreamCodec.of((buf,msg)->buf.writeByte(msg.action()),buf->new Action(buf.readByte())),
             (msg,ctx)->{if(ctx.player() instanceof ServerPlayer p) CarUse.act(p,msg.action());});
     }
