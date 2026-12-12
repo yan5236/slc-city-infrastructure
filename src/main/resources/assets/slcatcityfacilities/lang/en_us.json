@@ -1,4 +1,8 @@
 {
+  "item.slcatcityfacilities.vehicle_summoner": "Vehicle Summoner",
+  "item.slcatcityfacilities.vehicle_recycler": "Vehicle Recycler",
+  "tab.slcatcityfacilities.vehicles": "Vehicles",
+  "entity.slcatcityfacilities.yaosun_s7_r": "Yaosun S7 R",
   "itemGroup.slcatcityfacilities": "SLCat City Facilities",
   "block.slcatcityfacilities.pole_base": "Pole Base",
   "block.slcatcityfacilities.pole_segment": "Pole Segment",

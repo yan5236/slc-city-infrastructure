@@ -1,4 +1,8 @@
 {
+  "item.slcatcityfacilities.vehicle_summoner": "车辆召唤器",
+  "item.slcatcityfacilities.vehicle_recycler": "车辆回收器",
+  "tab.slcatcityfacilities.vehicles": "车辆",
+  "entity.slcatcityfacilities.yaosun_s7_r": "曜隼 S7 R",
   "itemGroup.slcatcityfacilities": "slcat的城市设施",
   "block.slcatcityfacilities.pole_base": "立柱底座",
   "block.slcatcityfacilities.pole_segment": "立柱节段",

@@ -2,6 +2,18 @@ plugins {
     id 'net.neoforged.moddev'
 }
 apply from: rootProject.file('build-logic/target.gradle')
+if (target.id == '1.21.11-neoforge') {
+    sourceSets.main.java.srcDir(rootProject.file('src/vehicle/java'))
+    sourceSets.main.resources.srcDir(rootProject.file('src/vehicle/resources'))
+    tasks.named('processResources', ProcessResources) {
+        filesMatching('META-INF/neoforge.mods.toml') {
+            filter { line -> line == '[[mods]]' ? '[[mixins]]\nconfig="slcatcityfacilities.vehicle.mixins.json"\n[[mods]]' : line }
+        }
+    }
+    if (providers.gradleProperty('vehicleTest').isPresent()) {
+        sourceSets.main.java.srcDir(rootProject.file('src/vehicleTest/java'))
+    }
+}
 neoForge {
     version = target.loaderVersion
     runs {
@@ -12,6 +24,9 @@ neoForge {
         }
         configureEach {
             gameDirectory = project.file("run/${name}")
+            if (name == 'client' && providers.gradleProperty('vehicleTest').isPresent()) {
+                gameDirectory = project.file('build/vehicle-test')
+            }
             // IDEA 原生 Application 配置缺少运行类路径；此处统一设置，避免覆盖 disableIdeRun() 的空名称。
             if (name in ['client', 'server']) disableIdeRun()
             else ideName = "${project.name} ${name}"

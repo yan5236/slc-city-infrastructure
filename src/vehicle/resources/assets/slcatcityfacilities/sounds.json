@@ -1,0 +1,32 @@
+{
+  "s7_motor": {
+    "sounds": [
+      "slcatcityfacilities:s7_motor"
+    ]
+  },
+  "s7_start": {
+    "sounds": [
+      "slcatcityfacilities:s7_start"
+    ]
+  },
+  "s7_open": {
+    "sounds": [
+      "slcatcityfacilities:s7_open"
+    ]
+  },
+  "s7_close": {
+    "sounds": [
+      "slcatcityfacilities:s7_close"
+    ]
+  },
+  "s7_brake": {
+    "sounds": [
+      "slcatcityfacilities:s7_brake"
+    ]
+  },
+  "s7_crash": {
+    "sounds": [
+      "slcatcityfacilities:s7_crash"
+    ]
+  }
+}
