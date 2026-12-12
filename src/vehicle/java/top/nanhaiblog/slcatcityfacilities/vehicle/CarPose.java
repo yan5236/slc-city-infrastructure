@@ -1,6 +1,6 @@
 package top.nanhaiblog.slcatcityfacilities.vehicle;
 
-/** 单车客户端的机械姿态。角度一律为弧度，网络仍只同步原有的车身位置、车速与转向。 */
+/** 单车客户端的机械姿态。角度一律为弧度，车轮和挡位跟随实际位移和当前变速箱。 */
 final class CarPose {
     private static final float TAU=(float)(2*Math.PI);
     private final float[] phase=new float[4],step=new float[4],lastOpening=new float[4];
@@ -13,15 +13,13 @@ final class CarPose {
 
     /** 返回有符号挡位，-1 为倒挡，0 为空挡，六个前进挡以 21 km/h 为升挡间隔。 */
     static int gear(float speed){
-        return speed<0?-1:speed==0?0:Math.min(6,1+kmh(speed)/21);
+        return Tune.STOCK.gear(speed);
     }
 
     /** 按挡位计算转速比例；逆行只使用一个倒挡，换挡回落与仪表和音效共用同一分界。 */
     static float rpm(Car c){
         if(c.seat(0)<0)return 0;
-        float v=Math.abs(c.speed())*72;
-        float inGear=Math.max(0,v-21*Math.max(0,gear(c.speed())-1));
-        return Math.min(.99f,.12f+v*.005f+inGear*.016f);
+        return Math.min(.99f,c.tune().rpm(c.speed())+Math.abs(c.slip())*.004f);
     }
 
     /** 保存动画步进前的开度；下一次渲染在两次仿真采样之间插值。 */
@@ -33,7 +31,7 @@ final class CarPose {
         float turn=(float)Math.toRadians(net.minecraft.util.Mth.wrapDegrees(car.getYRot()-car.yRotO));
         double heading=yaw-turn*.5;
         double distance=(car.getZ()-car.zo)*Math.cos(heading)-(car.getX()-car.xo)*Math.sin(heading);
-        advance(Math.abs(distance)>3?0:(float)distance/Car.SCALE,turn,car.steer(),gear(car.speed()));
+        advance(Math.abs(distance)>7?0:(float)distance/Car.SCALE,turn,car.steer(),car.tune().gear(car.speed()));
     }
 
     /** 以模型米数和车身偏航增量求四轮行程；左右轮走不同弧长，先保存步长再回绕，跨周与倒车都连续。 */

@@ -155,7 +155,7 @@ def build_mesh(path):
 build_mesh(out/'vehicle/s7.bin')
 (out/'textures/gui/s7_showroom.png').write_bytes((root.parent/'sports_car/S7_R/check.png').read_bytes())
 if '--mesh-only' in sys.argv:sys.exit(0)
-for name,col in [('vehicle_summoner','#45e0ff'),('vehicle_recycler','#ff5360')]:
+for name,col in [('vehicle_summoner','#45e0ff'),('vehicle_recycler','#ff5360'),('vehicle_tuner','#cdff36')]:
     (out/f'items/{name}.json').write_text(json.dumps(dict(model=dict(type='minecraft:model',model='slcatcityfacilities:item/'+name))))
     (out/f'models/item/{name}.json').write_text(json.dumps(dict(parent='minecraft:item/generated',textures=dict(layer0='slcatcityfacilities:item/'+name))))
     im=Image.new('RGBA',(32,32))
@@ -167,6 +167,9 @@ for name,col in [('vehicle_summoner','#45e0ff'),('vehicle_recycler','#ff5360')]:
     d.rectangle((14,9,17,10),'#17212e')
     d.line((12,20,19,20),col,2)
     if 'summoner' in name:d.line((15,17,15,24),col,2)
+    if 'tuner' in name:
+        d.line((12,17,19,17),col);d.line((12,23,19,23),col)
+        for x,y in [(14,17),(18,20),(15,23)]:d.rectangle((x-1,y-1,x+1,y+1),col)
     d.rectangle((14,27,17,28),'#8791a0')
     im.rotate(-32,resample=Image.Resampling.NEAREST).save(out/f'textures/item/{name}.png')
 im=Image.new('RGBA',(512,512))

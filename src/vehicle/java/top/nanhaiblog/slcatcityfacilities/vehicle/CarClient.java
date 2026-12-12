@@ -17,7 +17,24 @@ import net.neoforged.neoforge.event.entity.*;
 
 @EventBusSubscriber(modid=Vehicles.ID,value=Dist.CLIENT)
 public final class CarClient {
+    static final net.minecraft.client.KeyMapping RACE=new net.minecraft.client.KeyMapping("key.slcatcityfacilities.race",
+        org.lwjgl.glfw.GLFW.GLFW_KEY_G,net.minecraft.client.KeyMapping.Category.GAMEPLAY);
+    /** 将可改绑的计时赛按键注册在原版游戏控制分类下。 */
+    @SubscribeEvent public static void controls(RegisterKeyMappingsEvent event){event.register(RACE);}
     static int paint=-1,slot=-1;
+    static MotorPool.Entry selected;
+    /** 仅向当前打开的部署器投递本人车库列表，关屏后不缓存其他世界的车单。 */
+    @SubscribeEvent public static void garage(net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent event){
+        event.register(Workshop.Roster.TYPE,(packet,ctx)->{
+            if(Minecraft.getInstance().screen instanceof Garage g)g.receive(packet.rows());
+        });
+    }
+    /** 从选色或车库进入同一部署预览，记住发起操作的快捷栏位置。 */
+    static void preview(int color,MotorPool.Entry entry){
+        selected=entry;paint=color;slot=Minecraft.getInstance().player.getInventory().getSelectedSlot();
+    }
+    /** 取消预览时一并清空回收凭据。 */
+    private static void cancel(){paint=-1;selected=null;}
     static final Set<Car> cars=new HashSet<>();
     private static final Map<Car,Motor> motors=new HashMap<>();
     private static boolean pressed;
@@ -25,7 +42,7 @@ public final class CarClient {
     private static float previousYaw;
     /** 拉远第三人称相机，避免正常追尾视角落在后备箱内，墙前仍使用原生防穿透。 */
     @SubscribeEvent public static void distance(CalculateDetachedCameraDistanceEvent e){
-        if(seated())e.setDistance(8.7f);
+        if(seated())e.setDistance(8.7f+Math.min(3,Math.abs(((Car)Minecraft.getInstance().player.getVehicle()).speed())*.74f));
     }
     /** 第三人称略微俯视以便同时看见道路和车尾。 */
     @SubscribeEvent public static void angle(ViewportEvent.ComputeCameraAngles e){
@@ -63,24 +80,33 @@ public final class CarClient {
         var p=Minecraft.getInstance().player;
         return p!=null&&p.getVehicle() instanceof Car;
     }
-    /** 每次按下只处理一个动作，拦截副手和长按造成的重复。 */
+    /** 按手持工具打开改装或部署界面，每次按下只处理一个动作，拦截副手和长按造成的重复。 */
     @SubscribeEvent public static void use(InputEvent.InteractionKeyMappingTriggered e){
         var mc=Minecraft.getInstance();
         if(seated()){e.setCanceled(true);e.setSwingHand(false);return;}
         if(!e.isUseItem()||mc.player==null)return;
         var held=mc.player.getMainHandItem();
         boolean summon=held.is(Vehicles.SPAWN.get());
-        if(!summon&&!held.is(Vehicles.REMOVE.get())&&CarUse.target(mc.player)==null)return;
+        boolean tuner=held.is(Vehicles.TUNER.get());
+        if(!summon&&!tuner&&!held.is(Vehicles.REMOVE.get())&&CarUse.target(mc.player)==null)return;
         e.setCanceled(true);e.setSwingHand(false);
         if(e.getHand()!=InteractionHand.MAIN_HAND||pressed)return;
         pressed=true;
-        if(summon&&paint<0){mc.setScreen(new Garage());return;}
-        ClientPacketDistributor.sendToServer(new Vehicles.Action(summon?paint:-1));
-        paint=-1;
+        if(tuner){
+            var hit=CarUse.target(mc.player);
+            mc.setScreen(new TuningScreen(hit==null?null:hit.car()));return;
+        }
+        if(summon&&paint<0){
+            mc.setScreen(new Garage());
+            ClientPacketDistributor.sendToServer(new Workshop.Request(Workshop.LIST,0,0,0));return;
+        }
+        if(summon&&selected!=null)ClientPacketDistributor.sendToServer(new Workshop.Request(Workshop.DEPLOY,selected.key(),0,0));
+        else ClientPacketDistributor.sendToServer(new Vehicles.Action(summon?paint:-1));
+        cancel();
     }
     /** 拦截预览时的暂停界面与乘车时的背包，聊天和正常暂停依然可用。 */
     @SubscribeEvent public static void screen(ScreenEvent.Opening e){
-        if(paint>=0&&e.getNewScreen() instanceof PauseScreen){paint=-1;e.setCanceled(true);}
+        if(paint>=0&&e.getNewScreen() instanceof PauseScreen){cancel();e.setCanceled(true);}
         if(seated()&&e.getNewScreen() instanceof AbstractContainerScreen<?>)e.setCanceled(true);
     }
     /** 乘车期间禁用鼠标滚轮选格。 */
@@ -97,18 +123,30 @@ public final class CarClient {
         while(o.keyInventory.consumeClick()){}
         while(o.keyPickItem.consumeClick()){}
     }
-    /** 切槽、换物品或离开世界时取消部署；驾驶员入座时启动跟车引擎。 */
+    /** 切槽、换物品或离开世界时取消部署；处理计时赛报名，驾驶员入座时启动跟车引擎。 */
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
         var mc=Minecraft.getInstance();
         align(mc);
-        if(mc.player==null||mc.player.getInventory().getSelectedSlot()!=slot||!mc.player.getMainHandItem().is(Vehicles.SPAWN.get()))paint=-1;
+        while(RACE.consumeClick())if(seated()&&mc.screen==null)ClientPacketDistributor.sendToServer(new Vehicles.Action(-2));
+        if(mc.player==null||mc.player.getInventory().getSelectedSlot()!=slot||!mc.player.getMainHandItem().is(Vehicles.SPAWN.get()))cancel();
         for(Car c:cars){
+            if(Math.abs(c.slip())>4&&c.speed()>.38f&&mc.player!=null&&c.distanceToSqr(mc.player)<4096)smoke(c);
             if(c.seat(0)<0){motors.remove(c);continue;}
             if(!motors.containsKey(c)){
                 Motor motor=new Motor(c);
                 motors.put(c,motor);
                 mc.getSoundManager().play(motor);
             }
+        }
+    }
+    /** 沿两只后轮接地位置补点，快车在相邻刻之间连续冒烟，所有旁观客户端各自生成。 */
+    private static void smoke(Car car){
+        var rng=car.getRandom();
+        for(int side:new int[]{-1,1})for(int i=0;i<3;i++){
+            float t=(i+rng.nextFloat())/3;
+            var pos=car.getPosition(t).add(Car.offset(side*.867,.09,1.39f,car.getViewYRot(t)));
+            car.level().addParticle(i==0?net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE:net.minecraft.core.particles.ParticleTypes.CLOUD,
+                pos.x,pos.y,pos.z,(rng.nextDouble()-.5)*.085,.03+rng.nextDouble()*.056,(rng.nextDouble()-.5)*.085);
         }
     }
     /** 隐藏两人的原版底部快捷栏。 */
@@ -134,7 +172,7 @@ public final class CarClient {
         public void tick(){
             if(car.isRemoved()||car.seat(0)<0||!cars.contains(car)){stop();return;}
             x=car.getX();y=car.getY();z=car.getZ();
-            volume=.22f+Math.abs(car.speed())*.25f;
+            volume=Math.min(.93f,.22f+Math.abs(car.speed())*.22f);
             pitch=.66f+CarPose.rpm(car)*1.3f;
         }
     }

@@ -18,10 +18,14 @@ public final class Car extends Entity {
     private static final EntityDataAccessor<Integer> COLOR=SynchedEntityData.defineId(Car.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> SPEED=SynchedEntityData.defineId(Car.class,EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> STEER=SynchedEntityData.defineId(Car.class,EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> KIT=SynchedEntityData.defineId(Car.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> SLIP=SynchedEntityData.defineId(Car.class,EntityDataSerializers.FLOAT);
+    private final Powertrain drive=new Powertrain();
     private final InterpolationHandler interpolation=new InterpolationHandler(this,3);
     public final float[] opening=new float[4];
     final CarPose pose=new CarPose();
     final Cabin cabin=new Cabin();
+    CircuitHeat.Run run;
     String owner="";
     private int exited=-1;
     private final CarMotion motion=new CarMotion();
@@ -29,8 +33,14 @@ public final class Car extends Entity {
     public Car(EntityType<? extends Car> type,Level level){super(type,level);}
     /** 初始化两侧空座、关闭的盖板及静止状态。 */
     protected void defineSynchedData(SynchedEntityData.Builder b){
-        b.define(DRIVER,-1).define(RIGHT,-1).define(PARTS,0).define(COLOR,0).define(SPEED,0f).define(STEER,0f);
+        b.define(DRIVER,-1).define(RIGHT,-1).define(PARTS,0).define(COLOR,0).define(SPEED,0f).define(STEER,0f).define(KIT,0).define(SLIP,0f);
     }
+    /** 读取服务端批准的配件组合，供物理、仪表和三维模型使用。 */
+    Tune tune(){return Tune.load(entityData.get(KIT));}
+    /** 仅由服务端在部署、读档和停车改装时调用。 */
+    void tune(Tune kit){entityData.set(KIT,kit.bits());}
+    /** 返回车头与实际行驶方向的有符号夹角，单位为度。 */
+    float slip(){return entityData.get(SLIP);}
     /** 读取车身颜色索引，供模型批次选择车漆。 */
     public int paint(){return entityData.get(COLOR);}
     /** 限制存档或网络输入的车漆编号到模型提供的六种颜色。 */
@@ -62,12 +72,13 @@ public final class Car extends Entity {
     }
     /** 乘坐请求需有本车服务端预留的座位。 */
     protected boolean canAddPassenger(Entity e){return seat(0)==e.getId()||seat(1)==e.getId();}
-    /** 离座清理对应座位与本人的音源，保留另一人的驾驶权限。 */
+    /** 离座清理对应座位、驾驶计时与本人的音源，保留另一人的驾驶权限。 */
     protected void removePassenger(Entity e){
         super.removePassenger(e);
         if(!level().isClientSide()){
             exited=seat(0)==e.getId()?0:1;
             entityData.set(exited==0?DRIVER:RIGHT,-1);
+            if(exited==0&&run!=null){run.leave();run=null;}
             cabin.depart(this,e.getId());
         }
     }
@@ -101,38 +112,38 @@ public final class Car extends Entity {
     public boolean hurtServer(ServerLevel l,DamageSource source,float amount){return false;}
     /** 客户端平滑过渡服务端发送的位置与角度。 */
     public InterpolationHandler getInterpolation(){return interpolation;}
-    /** 服务端在静止早退前推进车机与驾驶输入，客户端插值车身和座舱姿态。 */
+    /** 服务端在静止早退前推进车机、计时赛和驾驶输入，客户端插值车身和座舱姿态。 */
     public void tick(){
         super.tick();
         if(level().isClientSide())pose.remember(opening);
         for(int i=0;i<4;i++)opening[i]=Mth.clamp(opening[i]+(open(i)?.085f:-.085f),0,1);
         if(level().isClientSide()){interpolation.interpolate();pose.update(this);return;}
         cabin.tick(this);
-        var driver=level().getEntity(seat(0));
-        var input=driver instanceof ServerPlayer p && p.getVehicle()==this?p.getLastClientInput():net.minecraft.world.entity.player.Input.EMPTY;
-        float v=speed();
-        if(input.jump() && Math.abs(v)>.65f && tickCount%12==0)CarAudio.play(this,"brake",1f);
+        ServerPlayer driver=level().getEntity(seat(0)) instanceof ServerPlayer p&&p.getVehicle()==this?p:null;
+        boolean waiting=run!=null&&run.update(this,driver);
+        var input=driver!=null?driver.getLastClientInput():net.minecraft.world.entity.player.Input.EMPTY;
         int throttle=(input.forward()?1:0)-(input.backward()?1:0);
-        if(driver==null||input.jump()||entityData.get(PARTS)!=0)v=Mth.approach(v,0,.095f);
-        else if(throttle==0)v=Mth.approach(v,0,.012f);
-        else v=Mth.approach(v,throttle>0?120f/72:-.31f,throttle*v<0?.052f:.021f);
-        float turn=Mth.approach(steer(),(input.right()?1:0)-(input.left()?1:0),.15f);
-        entityData.set(STEER,turn);
+        int wheel=(input.right()?1:0)-(input.left()?1:0);
+        drive.step(tune(),speed(),throttle,wheel,input.jump(),onGround(),waiting||driver==null||entityData.get(PARTS)!=0);
+        if((input.jump()||Math.abs(drive.slip)>6)&&Math.abs(speed())>.52f&&tickCount%12==0)CarAudio.play(this,"brake",1f);
+        entityData.set(STEER,drive.steer);
         float old=getYRot();
-        if(v==0&&speed()==0&&onGround()&&tickCount%5!=0)return;
-        v=motion.advance(this,v,turn,driver instanceof ServerPlayer p&&p.getVehicle()==this?p:null);
+        if(drive.speed==0&&speed()==0&&onGround()&&tickCount%5!=0)return;
+        float v=motion.advance(this,drive.speed,drive.rotation,drive.slip,driver);
+        if(v==0)drive.stop();
+        entityData.set(SLIP,drive.slip);
         entityData.set(SPEED,v);
         for(var p:getPassengers()){
             p.setYRot(p.getYRot()+getYRot()-old);
             p.setYHeadRot(p.getYRot());
         }
     }
-    /** 保存车主、车漆与开合状态，乘客运行时编号不跨存档复用。 */
+    /** 保存车主、车漆、改装编码与开合状态，乘客运行时编号不跨存档复用。 */
     protected void addAdditionalSaveData(ValueOutput o){
-        o.putString("Owner",owner);o.putInt("Paint",paint());o.putInt("Panels",entityData.get(PARTS));
+        o.putInt("Tuning",tune().bits());o.putString("Owner",owner);o.putInt("Paint",paint());o.putInt("Panels",entityData.get(PARTS));
     }
-    /** 恢复静止车辆并过滤未知面板位。 */
+    /** 恢复静止车辆、校验配件并过滤未知面板位。 */
     protected void readAdditionalSaveData(ValueInput i){
-        owner=i.getStringOr("Owner","");paint(i.getIntOr("Paint",0));entityData.set(PARTS,i.getIntOr("Panels",0)&15);
+        tune(Tune.load(i.getIntOr("Tuning",0)));owner=i.getStringOr("Owner","");paint(i.getIntOr("Paint",0));entityData.set(PARTS,i.getIntOr("Panels",0)&15);
     }
 }

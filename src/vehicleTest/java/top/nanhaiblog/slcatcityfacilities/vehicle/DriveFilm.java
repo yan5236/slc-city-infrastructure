@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** 集成服内的操作回放，镜头切换使用测试玩家传送，交互经过原版输入事件与实际网络包。 */
 public final class DriveFilm {
-    static int tick,frame;
+    static int tick,frame,extra;
     static File dir;
     /** 给本机测试玩家换工具，测试世界以外不会调用。 */
     private static void hand(Minecraft mc,ItemStack stack){
@@ -39,11 +39,11 @@ public final class DriveFilm {
         var server=mc.getSingleplayerServer();
         server.execute(()->{
             var l=server.overworld();
-            for(int z=12;z<90;z++)for(int x=-7;x<=7;x++)
+            for(int z=12;z<290;z++)for(int x=-7;x<=7;x++)
                 l.setBlockAndUpdate(new BlockPos(x,-60,z),(x==6||x==-6||x==0&&z%6<3?Blocks.WHITE_CONCRETE:Blocks.GRAY_CONCRETE).defaultBlockState());
         });
     }
-    /** 以每刻一帧保存真实帧缓冲，开启 S7_DETAIL 时还验证仪表、转向和停车开门。 */
+    /** 按实际动力曲线留出加速和制动时间，以每刻一帧保存真实帧缓冲，开启 S7_DETAIL 时还验证仪表、转向和停车开门。 */
     static void step(Minecraft mc){
         if(mc.player==null||mc.level==null)return;
         var p=mc.player;
@@ -58,7 +58,9 @@ public final class DriveFilm {
             hand(mc,Vehicles.SPAWN.toStack());
             road(mc);
         }
-        tick++;
+        // 原厂新动力曲线需要更长的加速和刹车窗口，后续镜头继续沿用原来的操作时点。
+        if((tick==661&&extra<78)||(tick==713&&extra<130))extra++;
+        else tick++;
         if("1".equals(System.getenv("S7_DETAIL")))PoseChecks.frame(mc,tick);
         if(tick>=4&&tick<=1160)
             Screenshot.grab(dir,String.format("%04d.png",frame++),mc.getMainRenderTarget(),1,msg->{});
@@ -127,6 +129,8 @@ public final class DriveFilm {
                 }
             }
             case 889 -> hand(mc,Vehicles.REMOVE.toStack());
+            // 加长直道已超出旧碰撞场的加载距离，先让玩家返回附近，等区块恢复实体跟踪后再布置。
+            case 961 -> camera(mc,32,-60,10,60,8);
             case 974 -> {hand(mc,ItemStack.EMPTY);ImpactChecks.setup(mc);}
             case 1000 -> ImpactChecks.board(mc);
             case 1018 -> {o.setCameraType(CameraType.THIRD_PERSON_BACK);o.keyUp.setDown(true);}

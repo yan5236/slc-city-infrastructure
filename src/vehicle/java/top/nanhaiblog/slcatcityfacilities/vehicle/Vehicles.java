@@ -24,10 +24,11 @@ public final class Vehicles {
     private static final DeferredRegister<CreativeModeTab> TABS=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,ID);
     public static final DeferredItem<Item> SPAWN=ITEMS.registerItem("vehicle_summoner",Item::new,p->p.stacksTo(1));
     public static final DeferredItem<Item> REMOVE=ITEMS.registerItem("vehicle_recycler",Item::new,p->p.stacksTo(1));
+    public static final DeferredItem<Item> TUNER=ITEMS.registerItem("vehicle_tuner",Item::new,p->p.stacksTo(1));
     public static final DeferredHolder<EntityType<?>,EntityType<Car>> CAR=ENTITIES.registerEntityType("yaosun_s7_r",Car::new,MobCategory.MISC,b->b.sized(3.2f,1.94f).clientTrackingRange(10).updateInterval(1));
     static {
         TABS.register("vehicles",()->CreativeModeTab.builder().title(Component.translatable("tab.slcatcityfacilities.vehicles"))
-            .icon(SPAWN::toStack).displayItems((params,out)->{out.accept(SPAWN.get());out.accept(REMOVE.get());}).build());
+            .icon(SPAWN::toStack).displayItems((params,out)->{out.accept(SPAWN.get());out.accept(REMOVE.get());out.accept(TUNER.get());}).build());
     }
     /** 使用模组总线延迟注册，各注册表在加载器规定的时机创建内容。 */
     public static void bind(IEventBus bus){
@@ -41,9 +42,10 @@ public final class Vehicles {
         /** 返回固定的协议标识，供连接双方选择解码器。 */
         public Type<Action> type(){return TYPE;}
     }
-    /** 注册车机独立通道和原有单字节请求，负一表示交互，零至五表示部署。 */
+    /** 注册车机、车库与改装通道和原有单字节请求，负二切换报名，负一交互，零至五部署。 */
     @SubscribeEvent public static void network(RegisterPayloadHandlersEvent event){
         Cabin.register(event.registrar("1"));
+        Workshop.register(event.registrar("1"));
         event.registrar("1").playToServer(Action.TYPE,StreamCodec.of((buf,msg)->buf.writeByte(msg.action()),buf->new Action(buf.readByte())),
             (msg,ctx)->{if(ctx.player() instanceof ServerPlayer p) CarUse.act(p,msg.action());});
     }

@@ -14,17 +14,24 @@ final class Showroom {
     private static final float[] depth=new float[W*H];
     private static CompletableFuture<BufferedImage> frame;
     private static BufferedImage shown;
-    private static int last=-1;
+    private static long last=-1;
+    private static final Mesh[] wings=new Mesh[4];
     private record Mesh(int part,int layer,float x,float y,float z,ByteBuffer vertices,IntBuffer indices){}
 
     /** 对开度做八级量化，任务忙碌时只保留最近的请求；完成的图像仅由渲染线程接管。 */
     static BufferedImage preview(Car car){
         int pose=car.paint();
         for(int i=0;i<4;i++)pose|=Math.round(car.pose.panel(car,i,1)*8)<<(4+i*4);
+        return orbit(pose,car.tune().part(Tune.AERO),53,17);
+    }
+
+    /** 单线程串行绘制最新观察角，忽略拖动时被后续输入覆盖的中间角度，避免积压渲染任务。 */
+    static BufferedImage orbit(int pose,int wing,int azimuth,int elevation){
+        long key=pose|((long)wing<<20)|((long)Math.floorMod(azimuth,360)<<22)|((long)elevation<<32);
         if(frame!=null&&frame.isDone()){shown=frame.join();frame=null;}
-        if(frame==null&&pose!=last){
-            int key=last=pose;
-            frame=CompletableFuture.supplyAsync(()->draw(key),WORK);
+        if(frame==null&&key!=last){
+            last=key;
+            frame=CompletableFuture.supplyAsync(()->draw(pose,wing,azimuth,elevation),WORK);
         }
         return shown;
     }
@@ -44,12 +51,16 @@ final class Showroom {
                     if(!wheel||k!=2)meshes.add(new Mesh(i,wheel?0:k,x,y,z,vertices,ids));
                 }
             }
+            for(int i=1;i<=3;i++){
+                var wing=new Wing(i);
+                wings[i]=new Mesh(2,0,0,.901f,1.372f,wing.vertices,wing.indices.asIntBuffer());
+            }
             meshes.sort(Comparator.comparingInt(Mesh::layer));
         }catch(IOException e){throw new UncheckedIOException(e);}
     }
 
-    /** 前后盖绕 X 轴、左右车门绕 Y 轴。尾盖抬起时围绕轮胎接地点拉远，给车速和挡位留出净空。 */
-    private static BufferedImage draw(int key){
+    /** 将三维顶点绕关节、观察方位和俯仰角投影，俯视或开盖时拉远镜头。 */
+    private static BufferedImage draw(int key,int wing,int azimuth,int elevation){
         if(meshes.isEmpty())load();
         var image=new BufferedImage(W,H,BufferedImage.TYPE_INT_ARGB);
         int[] pixels=((DataBufferInt)image.getRaster().getDataBuffer()).getData();
@@ -57,7 +68,12 @@ final class Showroom {
         int paint=CarRender.COLORS[key&15];
         float lift=((key>>16)&15)/8f;
         float zoom=1-.17f*lift;
-        for(var mesh:meshes){
+        float a=(float)Math.toRadians(azimuth),e=(float)Math.toRadians(elevation);
+        float sa=(float)Math.sin(a),ca=(float)Math.cos(a),se=(float)Math.sin(e),ce=(float)Math.cos(e);
+        zoom*=Math.min(1,682/(273*(1.25f*ce+5f*se)));
+        var parts=new ArrayList<>(meshes);
+        if(wing>0)parts.addFirst(wings[wing]);
+        for(var mesh:parts){
             int part=mesh.part;
             float angle=switch(part){
                 case 1 -> ((key>>12)&15)*.977f/8;
@@ -74,11 +90,11 @@ final class Showroom {
                 if(part==1||part==2){float t=y*cos-z*sin;z=y*sin+z*cos;y=t;}
                 if(part==3||part==7){float t=x*cos+z*sin;z=z*cos-x*sin;x=t;}
                 x+=mesh.x;y+=mesh.y;z+=mesh.z;
-                float d=x*.797f-z*.604f;
+                float d=x*sa-z*ca;
                 int j=i/4;
-                coords[j]=720+(x*.604f+z*.797f)*273*zoom;
-                coords[j+1]=696-(136+(y*.954f-d*.30f)*273)*zoom;
-                coords[j+2]=d*.954f+y*.30f;
+                coords[j]=720+(x*ca+z*sa)*273*zoom;
+                coords[j+1]=358-((y-.61f)*ce-d*se)*273*zoom+lift*44;
+                coords[j+2]=d*ce+y*se;
                 int r=v.get(i+12)&255,g=v.get(i+13)&255,b=v.get(i+14)&255;
                 if(mesh.layer==1){
                     int shine=Math.max(0,r-212);

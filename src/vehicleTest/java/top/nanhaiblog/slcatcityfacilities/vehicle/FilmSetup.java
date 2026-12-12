@@ -16,11 +16,11 @@ import net.minecraft.world.entity.Entity;
 /** 仅在专用录制世界中构造第二名服务端玩家与打开真实创造标签。 */
 final class FilmSetup {
     static ServerPlayer passenger;
-    /** 选择实际注册的标签页并核实两个工具均在其中，反射只用于测试端的原版私有标签字段。 */
+    /** 选择实际注册的标签页并核实三个工具均在其中，反射只用于测试端的原版私有标签字段。 */
     static void inventory(Minecraft mc){
         var screen=new CreativeModeInventoryScreen(mc.player,mc.level.enabledFeatures(),true);
         var tab=BuiltInRegistries.CREATIVE_MODE_TAB.getValue(Identifier.fromNamespaceAndPath(Vehicles.ID,"vehicles"));
-        if(!tab.contains(Vehicles.SPAWN.toStack())||!tab.contains(Vehicles.REMOVE.toStack()))throw new AssertionError("tools missing");
+        if(!tab.contains(Vehicles.SPAWN.toStack())||!tab.contains(Vehicles.REMOVE.toStack())||!tab.contains(Vehicles.TUNER.toStack()))throw new AssertionError("tools missing");
         try{
             var field=CreativeModeInventoryScreen.class.getDeclaredField("selectedTab");
             field.setAccessible(true);

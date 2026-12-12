@@ -28,7 +28,7 @@ public final class CarRender extends EntityRenderer<Car,CarRender.State> {
     static final int[] COLORS={0xff5710,0x2664dc,0xe7ebef,0x00af90,0x373941,0xb21134};
     private static final RenderPipeline SOLID=pipeline("s7",true),GLASS=pipeline("s7_glass",false);
     private static final int STRIDE=15,GLYPHS=STRIDE*3;
-    private static final Node[] nodes=new Node[GLYPHS+13];
+    private static final Node[] nodes=new Node[GLYPHS+16];
     private record Node(float x,float y,float z,GpuBuffer[] buffers){}
     /** 向原生渲染分派器提供阴影和可见性，实际三角形由共享缓冲绘制。 */
     public CarRender(EntityRendererProvider.Context context){super(context);shadowRadius=1.55f;}
@@ -68,7 +68,7 @@ public final class CarRender extends EntityRenderer<Car,CarRender.State> {
     private static void load(){
         try(var in=new DataInputStream(CarRender.class.getResourceAsStream("/assets/slcatcityfacilities/vehicle/s7.bin"))){
             if(in.readInt()!=0x53375233)throw new IOException("S7R3 mesh required");
-            for(int i=0;i<nodes.length;i++){
+            for(int i=0;i<GLYPHS+13;i++){
                 var n=new Node(in.readFloat(),in.readFloat(),in.readFloat(),new GpuBuffer[6]);
                 for(int k=0;k<3;k++){
                     int len=in.readInt();
@@ -86,6 +86,13 @@ public final class CarRender extends EntityRenderer<Car,CarRender.State> {
                     n.buffers[k+3]=RenderSystem.getDevice().createBuffer(()->"S7 indices",GpuBuffer.USAGE_INDEX,indices);
                 }
                 nodes[i]=n;
+            }
+            for(int i=1;i<=3;i++){
+                var wing=new Wing(i);
+                var buffers=new GpuBuffer[6];
+                buffers[0]=RenderSystem.getDevice().createBuffer(()->"S7 aero",GpuBuffer.USAGE_VERTEX,wing.vertices);
+                buffers[3]=RenderSystem.getDevice().createBuffer(()->"S7 aero indices",GpuBuffer.USAGE_INDEX,wing.indices);
+                nodes[GLYPHS+12+i]=new Node(0,.901f,1.372f,buffers);
             }
             if(in.read()!=-1)throw new IOException("S7 unexpected mesh data");
         }catch(IOException ex){throw new UncheckedIOException(ex);}
@@ -111,8 +118,8 @@ public final class CarRender extends EntityRenderer<Car,CarRender.State> {
     }
     /** 汇总本帧需要提交的关节与字形；车身合批始终排除车轮、方向盘、挡杆和转速指针。 */
     private static final class Pose {
-        final Node[] parts=new Node[19];
-        final Matrix4f[] matrices=new Matrix4f[19];
+        final Node[] parts=new Node[20];
+        final Matrix4f[] matrices=new Matrix4f[20];
         int shiftLight=-1;
         float rpm;
         int count;
@@ -130,7 +137,7 @@ public final class CarRender extends EntityRenderer<Car,CarRender.State> {
 
         /** 将速度、挡位和随转速伸长的灯带置于高位仪表窗，转向时轮圈不会遮挡数字。 */
         void instruments(Matrix4f root,Car c){
-            int speed=CarPose.kmh(c.speed()),gear=CarPose.gear(c.speed());
+            int speed=CarPose.kmh(c.speed()),gear=c.tune().gear(c.speed());
             int digits=speed>=100?3:speed>=10?2:1;
             for(int i=0;i<digits;i++){
                 float x=-.494f+((digits-1)*.5f-i)*.027f;
@@ -143,7 +150,7 @@ public final class CarRender extends EntityRenderer<Car,CarRender.State> {
             add(GLYPHS+12,root).translate(-.525f,.8665f,-.473f).scale(.238f*rpm,.005f,1);
         }
 
-        /** 距离只决定网格精度；四个车轮在开关门、熄火与距离切换时沿用同一组独立轮角。 */
+        /** 按实车或部署选择附加尾翼。距离只决定网格精度，四个车轮在开关门、熄火与距离切换时沿用同一组独立轮角。 */
         Pose(Matrix4f root,double distance,Car c,float t){
             int lod=distance>1600?2:distance>225?1:0;
             int base=lod*STRIDE;
@@ -160,6 +167,9 @@ public final class CarRender extends EntityRenderer<Car,CarRender.State> {
                 add(base+4,root).rotateY(-turn*.401f);
                 add(base+8,root).rotateY(-turn*.401f);
             }
+            Tune kit=c!=null?c.tune():CarClient.selected==null?Tune.STOCK:Tune.load(CarClient.selected.kit());
+            int aero=kit.part(Tune.AERO);
+            if(aero!=0)add(GLYPHS+12+aero,root).rotateX(c==null?0:-c.pose.panel(c,3,t)*1.134f);
             firstWheel=count;
             float k=c==null?0:Mth.clamp((Math.abs(c.speed())*72-18)/66,0,1);
             blur=k*k*(3-2*k)*.945f;

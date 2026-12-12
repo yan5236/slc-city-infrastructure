@@ -1,6 +1,8 @@
 {
   "key.slcatcityfacilities.cockpit": "打开或收起车机中控",
-  "item.slcatcityfacilities.vehicle_summoner": "车辆召唤器",
+  "key.slcatcityfacilities.race": "参加或退出计时赛",
+  "item.slcatcityfacilities.vehicle_summoner": "车辆部署器",
+  "item.slcatcityfacilities.vehicle_tuner": "车辆改装器",
   "item.slcatcityfacilities.vehicle_recycler": "车辆回收器",
   "tab.slcatcityfacilities.vehicles": "车辆",
   "entity.slcatcityfacilities.yaosun_s7_r": "曜隼 S7 R",

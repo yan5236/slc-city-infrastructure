@@ -26,7 +26,7 @@ final class DeckView {
     private record Hit(Rectangle area,Runnable action){}
 
     /** 复用项目内已授权的中文字体，在资源无法加载时回退至系统逻辑字体。 */
-    private static Font font(){
+    static Font font(){
         try(var stream=DeckView.class.getResourceAsStream("/assets/slcatcityfacilities/font/road_sans_sc_regular.ttf")){
             return Font.createFont(Font.TRUETYPE_FONT,stream);
         }catch(IOException|FontFormatException|NullPointerException e){return LATIN;}
@@ -113,7 +113,7 @@ final class DeckView {
         text("S7",42,144,66,WHITE,true,120,false);
         g.setFont(LATIN.deriveFont(Font.BOLD|Font.ITALIC,62f));g.setColor(new Color(MINT));g.drawString("R",141,144);
         label("曜隼   /   "+PAINT[car.paint()],47,181,21,WHITE);
-        int gear=CarPose.gear(car.speed());
+        int gear=car.tune().gear(car.speed());
         text(""+CarPose.kmh(car.speed()),530,138,56,WHITE,true,124,true);
         label("km/h",592,136,21,MUTED);
         text(gear<0?"R":gear==0?"N":"D"+gear,700,136,34,MINT,true,70,true);

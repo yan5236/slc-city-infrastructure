@@ -47,7 +47,7 @@ final class ImpactChecks {
             rules.set(GameRules.PVP,initial,server);
         }
     }
-    /** 检查斜停空角可站立且可移动，随后建造直道终点墙并放置静止测试牛。 */
+    /** 先确认碰撞场的实体已加入世界，再检查斜停空角可站立且可移动，随后建造直道终点墙并放置静止测试牛。 */
     static void setup(Minecraft mc){
         var server=mc.getSingleplayerServer();
         server.execute(()->{
@@ -55,14 +55,14 @@ final class ImpactChecks {
             var driver=server.getPlayerList().getPlayers().getFirst();
             car=new Car(Vehicles.CAR.get(),level);
             car.snapTo(24,-60,15,45,0);
-            level.addFreshEntity(car);
+            if(!level.addFreshEntity(car)||level.getEntity(car.getId())!=car)throw new AssertionError("impact course not loaded");
             var gap=new AABB(26.3,-60,17.3,26.9,-58.2,17.9);
             if(!car.getBoundingBox().intersects(gap)||!level.noCollision(null,gap)||level.noCollision(null,gap.move(-2.6,0,-2.6)))
                 throw new AssertionError("rotated body / air corner");
             var side=new BlockPos(26,-60,17);
             level.setBlockAndUpdate(side,Blocks.STONE.defaultBlockState());
             level.setBlockAndUpdate(side.above(),Blocks.STONE.defaultBlockState());
-            if(new CarMotion().advance(car,.45f,0,driver)<.44||car.getY()>-59.99)throw new AssertionError("air wall");
+            if(new CarMotion().advance(car,.45f,0,0,driver)<.44||car.getY()>-59.99)throw new AssertionError("air wall");
             System.out.println("S7 PASS diagonal clearance with wall "+car.position());
             level.removeBlock(side,false);level.removeBlock(side.above(),false);
             car.snapTo(24,-60,15,0,0);car.setDeltaMovement(Vec3.ZERO);

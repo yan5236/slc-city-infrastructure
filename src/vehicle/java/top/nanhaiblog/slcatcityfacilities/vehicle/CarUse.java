@@ -32,7 +32,7 @@ public final class CarUse {
             }
             near=check(near,c,2,new AABB(-1,.11,-2.36,1,c.open(2)?1.7:.82,-.78),a,b);
             near=check(near,c,3,new AABB(-1,.11,.83,1,c.open(3)?1.95:.86,2.31),a,b);
-            if(p.getMainHandItem().is(Vehicles.REMOVE.get()))near=check(near,c,6,new AABB(-1,.08,-2.35,1,1.25,2.3),a,b);
+            if(p.getMainHandItem().is(Vehicles.REMOVE.get())||p.getMainHandItem().is(Vehicles.TUNER.get()))near=check(near,c,6,new AABB(-1,.08,-2.35,1,1.25,2.3),a,b);
         }
         return near;
     }
@@ -47,16 +47,25 @@ public final class CarUse {
         double d=point.get().distanceToSqr(a);
         return old==null||old.distance()>d?new Hit(c,part,d):old;
     }
-    /** 服务端重新判断手持工具、空间和所有权，拒绝行驶中开门与载人回收。 */
+    /** 车主与管理员才能改装或回收，管理员代收时仍退给原车主。 */
+    static boolean authorized(ServerPlayer p,Car car){
+        return car.owner.equals(p.getStringUUID())||p.level().getServer().getPlayerList().isOp(p.nameAndId());
+    }
+    /** 新车和车库复用同一套放置检查，仅在实体确实加入世界时返回成功。 */
+    static boolean deploy(ServerPlayer p,int paint,Tune kit){
+        var pos=placement(p);
+        if(pos==null)return false;
+        Car c=new Car(Vehicles.CAR.get(),p.level());
+        c.setYRot(p.getYRot());c.setPos(pos);c.paint(paint);c.owner=p.getStringUUID();c.tune(kit);
+        return CarMotion.fits(c)&&p.level().addFreshEntity(c);
+    }
+    /** 计时赛单独验证驾驶权，其余操作由服务端重新判断手持工具、空间和所有权，拒绝行驶中开门与载人回收。 */
     public static void act(ServerPlayer p,int action){
+        if(action==-2){CircuitHeat.toggle(p);return;}
         if(p.isPassenger()||p.isSpectator()||!p.isAlive())return;
         var held=p.getMainHandItem();
         if(action>=0&&action<6&&held.is(Vehicles.SPAWN.get())){
-            var pos=placement(p);
-            if(pos==null)return;
-            Car c=new Car(Vehicles.CAR.get(),p.level());
-            c.setYRot(p.getYRot());c.setPos(pos);c.paint(action);c.owner=p.getStringUUID();
-            if(CarMotion.fits(c))p.level().addFreshEntity(c);
+            if(!deploy(p,action,Tune.STOCK))Workshop.info(p,"请在前方留出完整车位");
             return;
         }
         if(action!=-1)return;
@@ -64,8 +73,15 @@ public final class CarUse {
         if(h==null||h.car.moving())return;
         Car c=h.car;
         if(held.is(Vehicles.REMOVE.get())){
-            if(!c.isVehicle()&&(c.owner.equals(p.getStringUUID())||p.level().getServer().getPlayerList().isOp(p.nameAndId())))c.discard();
-        }else if(h.part<4)c.toggle(h.part);
+            if(c.isVehicle()||!authorized(p,c))return;
+            if(c.tune().bits()!=0){
+                var pool=MotorPool.get(p);
+                if(pool==null||!pool.store(c)){Workshop.info(p,"车库已满或不可用，车辆保留在原地");return;}
+                Workshop.info(p,"已存入车主的「我的车辆」");
+            }
+            c.discard();
+        }else if(held.is(Vehicles.TUNER.get())||held.is(Vehicles.SPAWN.get()))return;
+        else if(h.part<4)c.toggle(h.part);
         else if(h.part<6)c.board(p,h.part-4);
     }
 }

@@ -1,5 +1,9 @@
 # 架构
 
+## 曜隼驾驶与车库
+
+仅 1.21.11 NeoForge 使用 `src/vehicle`。`Tune` 保存八项配件和两项微调，供 `Powertrain`、仪表与改装界面共同计算。`CarMotion` 按车身角检测碰撞，按扣除侧滑角后的航向移动。`CircuitHeat` 只在参赛车辆间共享临时起点和倒计时。`Workshop` 校验改装与车库请求，`MotorPool` 在主世界按原车主保存已回收的改装车。展车与世界模型共用原车网格和 `Wing` 尾翼几何。上海赛道引导线和自动输入只在测试源集中。
+
 ## 曜隼车机
 
 车辆模块位于 `src/vehicle`，仅 1.21.11 NeoForge 启用。`Cabin` 随车辆实例维护共享状态、时间轴和乘员协议，沿用原有车门与盖板控制。`DeckClient` 管理本机座位生命周期和游戏音频流，`MusicLibrary` 扫描本地文件，`CabinCodec` 在后台解码分块。MP3 使用独立嵌入的 JLayer 1.0.1，OGG 和 WAV 复用游戏及 JRE 解码器。`DeckScreen` 处理输入，`DeckTexture` 将 `DeckView` 的同一张纹理用于 GUI 与实车屏幕，`Showroom` 从实车网格按需生成展车姿态。操作和双端录制见 [车辆文档](VEHICLES.md)。

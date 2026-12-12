@@ -1,6 +1,8 @@
 {
   "key.slcatcityfacilities.cockpit": "Toggle car display",
-  "item.slcatcityfacilities.vehicle_summoner": "Vehicle Summoner",
+  "key.slcatcityfacilities.race": "Join or leave a timed race",
+  "item.slcatcityfacilities.vehicle_summoner": "Vehicle Deployer",
+  "item.slcatcityfacilities.vehicle_tuner": "Vehicle Tuner",
   "item.slcatcityfacilities.vehicle_recycler": "Vehicle Recycler",
   "tab.slcatcityfacilities.vehicles": "Vehicles",
   "entity.slcatcityfacilities.yaosun_s7_r": "Yaosun S7 R",

@@ -61,30 +61,30 @@ final class CarMotion {
         }
         return body;
     }
-    /** 在服务端按不超过 0.14 格的小步检查转角和行程，接墙时允许沿墙滑动，硬碰撞仅播一次声音。 */
-    float advance(Car car,float speed,float turn,ServerPlayer driver){
+    /** 按车头角检查车身，按车头角减侧滑角推进，每步限制平移与车角弧长，接墙时允许沿墙滑动，硬碰撞仅播一次声音。 */
+    float advance(Car car,float speed,float yawChange,float slip,ServerPlayer driver){
         var level=(ServerLevel)car.level();
         float angle=car.getYRot();
         var body=CarBox.at(car.position(),angle);
         double fall=Math.min(3,Math.max(0,-car.getDeltaMovement().y)+.08);
-        var area=body.inflate(Math.abs(speed)+.6,0,Math.abs(speed)+.6).expandTowards(0,-fall-.05,0).expandTowards(0,1.05,0);
+        var area=body.inflate(Math.abs(speed)+.85,0,Math.abs(speed)+.85).expandTowards(0,-fall-.05,0).expandTowards(0,1.05,0);
         var boxes=obstacles(car,area);
         cooldown.values().removeIf(until->until<=car.tickCount);
         boolean grounded=rise(CarBox.at(body.center.add(0,-.025,0),angle),boxes)>0;
         var people=speed==0?List.<LivingEntity>of():level.getEntitiesOfClass(LivingEntity.class,area,
             e->e.isAlive()&&!e.isSpectator()&&!car.isPassengerOfSameVehicle(e)&&!(e instanceof net.minecraft.world.entity.decoration.ArmorStand));
-        int steps=Math.max(1,(int)Math.ceil(Math.abs(speed)/.14));
-        float rotation=turn*speed*10/(1+Math.abs(speed)*1.65f)/steps;
+        int steps=Math.max(1,(int)Math.ceil((Math.abs(speed)+Math.abs(yawChange)*.07)/.14));
+        float rotation=yawChange/steps;
         boolean blocked=false;
         Vec3 start=body.center;
         for(int i=0;i<steps&&speed!=0;i++){
             float yaw=angle+rotation;
-            var delta=Car.offset(0,0,-speed/(Car.SCALE*steps),yaw);
+            var delta=Car.offset(0,0,-speed/(Car.SCALE*steps),yaw-slip);
             boolean canStep=grounded&&body.minY<=start.y+EPS;
             var next=attempt(car,body,body.center.add(delta),yaw,boxes,canStep);
             if(next==null&&rotation!=0){
                 yaw=angle;
-                delta=Car.offset(0,0,-speed/(Car.SCALE*steps),yaw);
+                delta=Car.offset(0,0,-speed/(Car.SCALE*steps),yaw-slip);
                 next=attempt(car,body,body.center.add(delta),yaw,boxes,canStep);
             }
             if(next==null){
