@@ -82,7 +82,7 @@
 | 1.21.11 | Fabric、NeoForge | 21 |
 | 26.1 | Fabric、NeoForge | 25 |
 
-精确的加载器与 API 版本见 [`targets.json`](targets.json)。26.1 的 NeoForge 使用 beta 版加载器。
+构建使用的加载器与 API 版本见 [`targets.json`](targets.json)。NeoForge 的构建版本也是安装下限，同一 Minecraft 版本可使用更高版本的 NeoForge。26.1 使用 beta 版加载器。
 
 ## 安装
 

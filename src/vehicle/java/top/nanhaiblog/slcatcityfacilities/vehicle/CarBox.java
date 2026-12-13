@@ -6,28 +6,25 @@ import java.util.*;
 
 /** 外接盒只供区块查询。实际接触按随航向旋转的保险杠、翼子板、座舱和车尾判断。 */
 public final class CarBox extends AABB {
-    // 各截面使用模型的车头负 Z 坐标，长度、半宽和顶面高度均以原车米制标注。
-    private static final double[][] PROFILE={
-        {-2.36,-2.21,.77,.54},{-2.21,-1.97,.91,.62},{-1.97,-1.12,1.00,.76},
-        {-1.12,-.77,.96,.83},{-.77,.86,.96,.82},{.86,1.91,1.01,.89},
-        {1.91,2.18,.96,.82},{2.18,2.31,.83,.74},
-        {-.86,-.57,.78,.99},{-.57,-.27,.75,1.13},{-.27,.77,.73,1.25},
-        {.77,1.15,.75,1.14},{1.15,1.53,.79,1.01}
-    };
+    final VehicleSpec spec;
     private static final double EPS=1e-6;
     final Vec3 center;
     private final double sin,cos;
     private List<VoxelShape> cached;
     /** 计算整车水平投影的外接范围，供世界索引快速排除远处目标。 */
-    static CarBox at(Vec3 center,float yaw){
+    static CarBox at(VehicleSpec spec,Vec3 center,float yaw){
         double r=Math.toRadians(yaw),s=Math.sin(r),c=Math.cos(r);
-        return new CarBox(center,s,c,Car.SCALE*(Math.abs(c)*1.01+Math.abs(s)*2.36),
-            Car.SCALE*(Math.abs(s)*1.01+Math.abs(c)*2.36));
+        double w=0,l=0,h=0;
+        for(var part:spec.profile()){
+            w=Math.max(w,part[2]);l=Math.max(l,Math.max(-part[0],part[1]));h=Math.max(h,part[3]);
+        }
+        return new CarBox(spec,center,s,c,Car.SCALE*(Math.abs(c)*w+Math.abs(s)*l),
+            Car.SCALE*(Math.abs(s)*w+Math.abs(c)*l),h);
     }
     /** 保存同一姿态的三角函数，避免对每个方块重新计算。 */
-    private CarBox(Vec3 p,double s,double c,double x,double z){
-        super(p.x-x,p.y,p.z-z,p.x+x,p.y+1.25*Car.SCALE,p.z+z);
-        center=p;sin=s;cos=c;
+    private CarBox(VehicleSpec spec,Vec3 p,double s,double c,double x,double z,double h){
+        super(p.x-x,p.y,p.z-z,p.x+x,p.y+h*Car.SCALE,p.z+z);
+        this.spec=spec;center=p;sin=s;cos=c;
     }
     /** 分离轴检测，同时检查世界 X/Z 和车宽、车长方向，贴面不算交叠。 */
     public boolean touches(AABB box){
@@ -36,7 +33,7 @@ public final class CarBox extends AABB {
         double dx=box.getXsize()*.5,dz=box.getZsize()*.5;
         double s=Math.abs(sin),c=Math.abs(cos);
         double localX=Math.abs(x*cos+z*sin),localZ=x*sin-z*cos;
-        for(double[] part:PROFILE){
+        for(double[] part:spec.profile()){
             if(box.minY>=minY+part[3]*Car.SCALE-EPS)continue;
             double middle=(part[0]+part[1])*.5*Car.SCALE;
             double half=(part[1]-part[0])*.5*Car.SCALE,w=part[2]*Car.SCALE;
@@ -49,7 +46,7 @@ public final class CarBox extends AABB {
     public List<VoxelShape> slices(){
         if(cached!=null)return cached;
         List<VoxelShape> result=new ArrayList<>();
-        for(double[] part:PROFILE){
+        for(double[] part:spec.profile()){
             double middle=(part[0]+part[1])*.5*Car.SCALE;
             double length=(part[1]-part[0])*.5*Car.SCALE,w=part[2]*Car.SCALE;
             double x=center.x+middle*sin,z=center.z-middle*cos;

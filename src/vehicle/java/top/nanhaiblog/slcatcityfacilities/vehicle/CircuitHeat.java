@@ -21,9 +21,9 @@ final class CircuitHeat {
     static void toggle(ServerPlayer player){
         if(!player.isAlive()||player.isSpectator()||!(player.getVehicle() instanceof Car car)||car.seat(0)!=player.getId())return;
         if(car.run!=null){
-            car.run.leave();car.run=null;Workshop.info(player,"已退出计时赛");return;
+            car.run.leave();car.run=null;Workshop.info(player,"leaveRace");return;
         }
-        if(car.moving()||!car.onGround()){Workshop.info(player,"请在起跑线停稳后报名");return;}
+        if(car.moving()||!car.onGround()){Workshop.info(player,"stopRace");return;}
         CircuitHeat heat=null;
         for(Car other:car.level().getEntitiesOfClass(Car.class,car.getBoundingBox().inflate(26))){
             if(other.run==null)continue;
@@ -57,7 +57,7 @@ final class CircuitHeat {
             long elapsed=car.level().getGameTime()-heat.start;
             if(driver==null||elapsed>36000){leave();car.run=null;return false;}
             if(elapsed<0){
-                if(elapsed%10==0)Workshop.info(driver,"计时赛    /    "+heat.entrants+" 辆    /    "+((-elapsed+19)/20));
+                if(elapsed%10==0)Workshop.info(driver,"countdown",heat.entrants,((-elapsed+19)/20));
                 return true;
             }
             var delta=car.position().subtract(heat.line);
@@ -67,10 +67,10 @@ final class CircuitHeat {
             double lateral=delta.x*heat.forward.z-delta.z*heat.forward.x;
             if(away&&distance>=250&&previous<0&&along>=0&&Math.abs(lateral)<=25&&Math.abs(delta.y)<4&&car.speed()>0){
                 int place=++heat.finishers;
-                Workshop.info(driver,"冲线    P"+place+" / "+heat.entrants+"    "+time(elapsed));
+                Workshop.info(driver,"finishRace",place,heat.entrants,time(elapsed));
                 car.run=null;
             }else if(elapsed%5==0){
-                Workshop.info(driver,elapsed<20?"GO !":"LAP  1 / 1     "+time(elapsed)+"     "+heat.entrants+" 辆");
+                Workshop.info(driver,elapsed<20?"go":"lap",time(elapsed),heat.entrants);
             }
             previous=along;return false;
         }

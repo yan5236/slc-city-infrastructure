@@ -74,7 +74,7 @@ public final class ConsoleFilm {
     /** 模拟玩家把三个样本及歌词复制到由实际添加按钮创建的目录，验证无需重开界面。 */
     private static void importSongs(Minecraft mc){
         var root=mc.gameDirectory.toPath();
-        var dir=root.resolve("S7-Music");
+        var dir=root.resolve("Vehicle-Music");
         check(Files.isDirectory(dir)&&MusicLibrary.songs.isEmpty(),"add created empty directory");
         try(var files=Files.list(root.resolve("demo"))){
             for(var file:files.toList())Files.copy(file,dir.resolve(file.getFileName()));
@@ -169,6 +169,42 @@ public final class ConsoleFilm {
         if(tick==210)mc.stop();
     }
 
+    /** 优立专服测试从底栏选择曲库，右后排零曲库接收音频与歌词，换到中座后从底栏暂停并控制车窗。 */
+    private static void family(Minecraft mc){
+        var c=DeckClient.car;
+        int id=mc.player.getId();
+        if(tick==15)check(c!=null&&c.spec().id().equals("youli_s12")&&c.seat(GUEST?4:0)==id,"initial seat");
+        if(tick==26&&!GUEST)toggle(mc);
+        if(tick==55&&!GUEST)click(mc,659,549);
+        if(tick==87&&!GUEST){
+            check(MusicLibrary.songs.size()==3,"shared folder scanned");
+            click(mc,698,116);
+        }
+        if(tick==149){
+            check(c.cabin.state.playing()&&!DeckClient.lyrics.isEmpty(),"MP3 lyrics");
+            if(GUEST){
+                check(MusicLibrary.songs.isEmpty()&&DeckClient.delivered>=12,"empty library received audio");
+                DeckClient.command(Cabin.SEAT,3);
+            }
+        }
+        if(tick==180){
+            check(c.seat(4)<0&&c.seat(3)>=0&&c.cabin.state.playing(),"switch during song");
+            if(GUEST){
+                check(c.seat(3)==id&&DeckClient.delivered>=24,"rear center playback");
+                toggle(mc);
+            }
+        }
+        if(tick==210)Screenshot.grab(mc.gameDirectory,"playing.png",mc.getMainRenderTarget(),1,msg->{});
+        if(tick==225&&GUEST)click(mc,1170,550);
+        if(tick==246&&GUEST)click(mc,321,548);
+        if(tick==266&&GUEST)click(mc,1201,460);
+        if(tick==320){
+            check(!c.cabin.state.playing()&&c.controls.opening(3)==1,"rear paused and opened window");
+            System.out.println("S12 DUO PASS guest="+GUEST);
+        }
+        if(tick==333)mc.stop();
+    }
+
     /** 调整测试窗口和镜头，灯窗检查单独运行；音乐模式核对原版音源并记录 OpenAL 时间戳。 */
     @SubscribeEvent public static void frame(ClientTickEvent.Post event){
         if(!Boolean.getBoolean("s7.console"))return;
@@ -184,6 +220,7 @@ public final class ConsoleFilm {
         if(mc.player==null||mc.level==null)return;
         if(tick==0&&(DeckClient.car==null||mc.screen!=null))return;
         tick++;
+        if(Boolean.getBoolean("vehicle.duo")){family(mc);return;}
         if(Boolean.getBoolean("s7.controls")){controls(mc);return;}
         verifyMusic(mc);
         var p=mc.player;

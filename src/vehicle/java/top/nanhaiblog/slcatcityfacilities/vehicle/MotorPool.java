@@ -11,9 +11,10 @@ import top.nanhaiblog.slcatcityfacilities.storage.SavedDataTypes;
 /** 主世界的个人车库。每次回收生成新凭据，跨维度读取；每条记录只允许成功部署一次。 */
 final class MotorPool extends SavedData {
     static final int LIMIT=96;
-    record Entry(long key,int paint,int kit) {
+    record Entry(long key,String model,int paint,int kit) {
         static final Codec<Entry> CODEC=RecordCodecBuilder.create(i->i.group(
-            Codec.LONG.fieldOf("id").forGetter(Entry::key),Codec.intRange(0,5).fieldOf("paint").forGetter(Entry::paint),
+            Codec.LONG.fieldOf("id").forGetter(Entry::key),Codec.STRING.fieldOf("model").forGetter(Entry::model),
+            Codec.intRange(0,63).fieldOf("paint").forGetter(Entry::paint),
             Codec.INT.fieldOf("tune").forGetter(Entry::kit)).apply(i,Entry::new));
     }
     static final Codec<MotorPool> CODEC=RecordCodecBuilder.create(i->i.group(
@@ -45,7 +46,7 @@ final class MotorPool extends SavedData {
         if(car.owner.isBlank()||entries.size()>=LIMIT)return false;
         var next=new ArrayList<>(entries);
         long id=UUID.randomUUID().getMostSignificantBits();
-        next.addFirst(new Entry(id,car.paint(),car.tune().bits()));
+        next.addFirst(new Entry(id,car.spec().id(),car.paint(),car.tune().bits()));
         saved.put(car.owner,List.copyOf(next));setDirty();
         return true;
     }
@@ -57,7 +58,7 @@ final class MotorPool extends SavedData {
             if(row.key()!=id)continue;
             if(!Tune.valid(row.kit())||!deploying.add(id))return false;
             try{
-                if(!CarUse.deploy(p,row.paint(),Tune.load(row.kit())))return false;
+                if(!CarUse.deploy(p,VehicleSpec.find(row.model()),row.paint(),Tune.load(row.kit())))return false;
                 var next=new ArrayList<>(list(owner));next.remove(row);
                 if(next.isEmpty())saved.remove(owner);else saved.put(owner,List.copyOf(next));
                 setDirty();return true;

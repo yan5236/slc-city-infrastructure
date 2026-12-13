@@ -25,7 +25,7 @@ final class CarMotion {
     }
     /** 部署使用与驾驶相同的车身轮廓，斜角附近的方块和玩家不会误挡生成。 */
     static boolean fits(Car car){
-        CarBox body=CarBox.at(car.position(),car.getYRot());
+        CarBox body=CarBox.at(car.spec(),car.position(),car.getYRot());
         if(!car.level().getWorldBorder().isWithinBounds(body))return false;
         for(var box:obstacles(car,body))if(body.touches(box))return false;
         return car.level().getEntities(car,body,e->!(e instanceof Car)&&e.isPickable()&&body.touches(e.getBoundingBox())).isEmpty();
@@ -41,22 +41,22 @@ final class CarMotion {
     }
     /** 单次平移或旋转的候选位置。先检查原高度，跨台阶时再检查抬升全过程和车顶净空。 */
     private static CarBox attempt(Car car,CarBox from,Vec3 to,float yaw,List<AABB> boxes,boolean step){
-        var next=CarBox.at(to,yaw);
+        var next=CarBox.at(car.spec(),to,yaw);
         if(!car.level().getWorldBorder().isWithinBounds(next))return null;
         double up=rise(next,boxes);
         if(up==0)return next;
         if(!step||up>1+EPS)return null;
-        var raised=CarBox.at(to.add(0,up,0),yaw);
-        if(rise(raised,boxes)>0||rise(CarBox.at(from.center.add(0,up,0),car.getYRot()),boxes)>0)return null;
+        var raised=CarBox.at(car.spec(),to.add(0,up,0),yaw);
+        if(rise(raised,boxes)>0||rise(CarBox.at(car.spec(),from.center.add(0,up,0),car.getYRot()),boxes)>0)return null;
         return raised;
     }
     /** 分段处理重力，车底触地时精确贴合支撑面，不因外接盒的一角悬停在空中。 */
     private static CarBox descend(CarBox body,float yaw,double distance,List<AABB> boxes){
         int count=Math.max(1,(int)Math.ceil(distance/.2));
         for(int i=0;i<count;i++){
-            var next=CarBox.at(body.center.add(0,-distance/count,0),yaw);
+            var next=CarBox.at(body.spec,body.center.add(0,-distance/count,0),yaw);
             double lift=rise(next,boxes);
-            if(lift>0)return lift>distance/count+EPS?body:CarBox.at(next.center.add(0,lift,0),yaw);
+            if(lift>0)return lift>distance/count+EPS?body:CarBox.at(body.spec,next.center.add(0,lift,0),yaw);
             body=next;
         }
         return body;
@@ -65,12 +65,12 @@ final class CarMotion {
     float advance(Car car,float speed,float yawChange,float slip,ServerPlayer driver){
         var level=(ServerLevel)car.level();
         float angle=car.getYRot();
-        var body=CarBox.at(car.position(),angle);
+        var body=CarBox.at(car.spec(),car.position(),angle);
         double fall=Math.min(3,Math.max(0,-car.getDeltaMovement().y)+.08);
         var area=body.inflate(Math.abs(speed)+.85,0,Math.abs(speed)+.85).expandTowards(0,-fall-.05,0).expandTowards(0,1.05,0);
         var boxes=obstacles(car,area);
         cooldown.values().removeIf(until->until<=car.tickCount);
-        boolean grounded=rise(CarBox.at(body.center.add(0,-.025,0),angle),boxes)>0;
+        boolean grounded=rise(CarBox.at(car.spec(),body.center.add(0,-.025,0),angle),boxes)>0;
         var people=speed==0?List.<LivingEntity>of():level.getEntitiesOfClass(LivingEntity.class,area,
             e->e.isAlive()&&!e.isSpectator()&&!car.isPassengerOfSameVehicle(e)&&!(e instanceof net.minecraft.world.entity.decoration.ArmorStand));
         int steps=Math.max(1,(int)Math.ceil((Math.abs(speed)+Math.abs(yawChange)*.07)/.14));

@@ -112,7 +112,7 @@ final class LampScene implements AutoCloseable {
         for(var e:pending.values()){
             var pos=e.getPosition(t);
             if(e instanceof Car c){
-                for(var shape:CarBox.at(pos,c.getViewYRot(t)).slices())
+                for(var shape:CarBox.at(c.spec(),pos,c.getViewYRot(t)).slices())
                     actors.box(shape.bounds(),-eye.x,-eye.y,-eye.z);
             }else{
                 var offset=pos.subtract(e.position()).subtract(eye);

@@ -1,5 +1,6 @@
 package top.nanhaiblog.slcatcityfacilities.vehicle;
 
+import static top.nanhaiblog.slcatcityfacilities.vehicle.VehicleText.tr;
 import java.awt.*;
 import java.awt.geom.*;
 import java.awt.image.BufferedImage;
@@ -11,27 +12,27 @@ final class TuningView {
     private static final int INK=0x0b1016,PANEL=0x151d27,LINE=0x2b3643,DIM=0x9facbf,
         WHITE=0xf5f7fa,ACID=0xd1ff42,RED=0xff785f;
     private static final Font CN=DeckView.font(),EN=new Font("SansSerif",Font.BOLD,20);
-    private static final String[] GROUP={"动力","变速箱","轮胎","制动","悬挂","差速器","空力","轻量化"};
+    private static final String[] GROUP={"tune.0","tune.1","tune.2","tune.3","tune.4","tune.5","tune.6","tune.7"};
     private static final String[][] PARTS={
-        {"原厂 ECU","一阶程序","混合涡轮","双涡轮竞赛"},
-        {"原厂六速","密齿短传","高速长传","赛用双离合"},
-        {"公路胎","运动半热熔","光头胎","漂移硬胎"},
-        {"原厂钢盘","四活塞","六活塞","碳陶瓷"},
-        {"标准","运动短簧","赛道绞牙","大角度转向"},
-        {"开放式","街道限滑","单向限滑","双向限滑"},
-        {"原厂","低阻鸭尾","GT 尾翼","双层尾翼"},
-        {"标准内饰","轻质排气","铝合金套件","碳纤维车身"}};
+        {"tune.8","tune.9","tune.10","tune.11"},
+        {"tune.12","tune.13","tune.14","tune.15"},
+        {"tune.16","tune.17","tune.18","tune.19"},
+        {"tune.20","tune.21","tune.22","tune.23"},
+        {"tune.24","tune.25","tune.26","tune.27"},
+        {"tune.28","tune.29","tune.30","tune.31"},
+        {"tune.32","tune.33","tune.34","tune.35"},
+        {"tune.36","tune.37","tune.38","tune.39"}};
     private static final String[] NOTES={
-        "提高高转输出与限速。低速起步仍受驱动轮抓地力限制。",
-        "短齿比增强出弯推力，长齿比延伸直道尾速。",
-        "光头胎提升牵引和制动，硬胎更容易甩尾。",
-        "制动扭矩越大，越需要高抓地轮胎配合。",
-        "绞牙提升过弯抓地，大角度转向可更快反打。",
-        "提高锁止可加强起步牵引，也会增加后轴滑移角。",
-        "更高下压力增强高速过弯和制动，风阻会降低尾速。",
-        "减重可提升推重比，也能减轻制动系统负担。"};
+        "tune.40",
+        "tune.41",
+        "tune.42",
+        "tune.43",
+        "tune.44",
+        "tune.45",
+        "tune.46",
+        "tune.47"};
     private static final Tune[] SETS={Tune.STOCK,Tune.STREET,Tune.RACE,Tune.DRIFT};
-    private static final String[] NAMES={"原厂","街道","赛道","漂移"};
+    private static final String[] NAMES={"tune.32","tune.48","tune.49","tune.50"};
     private final ArrayList<Hit> hits=new ArrayList<>();
     private record Hit(Rectangle area,Runnable run){}
     private Graphics2D g;
@@ -64,6 +65,8 @@ final class TuningView {
         box(x,y,w,h,on?ACID:over?0x415064:0x23303d);
         int size=h>48?22:19;
         g.setFont(CN.deriveFont(Font.BOLD,(float)size));
+        int length=g.getFontMetrics().stringWidth(label);
+        if(length>w-12)g.setFont(g.getFont().deriveFont((w-12)*size/(float)length));
         g.setColor(new Color(on?INK:WHITE));
         g.drawString(label,x+(w-g.getFontMetrics().stringWidth(label))/2,y+h/2+7);
     }
@@ -104,33 +107,33 @@ final class TuningView {
             g.setColor(new Color(0x344453));g.drawLine(394+i*69,400,394+i*126,566);
         }
         for(int y:new int[]{400,415,437,470,518})box(0,y,788,1,0x344453);
-        text("YAOSUN",42,132,21,ACID,true);
-        text("S7",36,217,94,WHITE,true);text("R",173,217,94,ACID,true);
-        text("S7   /   REAR WHEEL DRIVE",485,131,17,DIM,true);
+        text(s.draft.spec().title(),42,132,21,ACID,true);
+        text(s.draft.power()+" PS",36,215,74,WHITE,true);
+        text(s.draft.spec().color(s.target==null?0:s.target.paint()),485,131,17,DIM,true);
         g.setPaint(new RadialGradientPaint(394,443,332,new float[]{0,.72f,1},
             new Color[]{new Color(0,0,0,200),new Color(0,0,0,145),new Color(0,0,0,0)}));
         var transform=g.getTransform();g.translate(0,443);g.scale(1,.215);g.translate(0,-443);
         g.fillOval(62,111,664,664);g.setTransform(transform);
         if(car!=null)g.drawImage(car,6,148,776,388,null);
-        text("拖动旋转   /   双击复位",42,543,18,DIM,false);
+        text(tr("rotate"),42,543,18,DIM,false);
         text("360°",684,543,20,WHITE,true);
         g.setClip(null);
-        text("轮上加速度",42,607,20,WHITE,true);
+        text(tr("tune.52"),42,607,20,WHITE,true);
         text("KM/H",688,607,15,DIM,true);
-        box(427,597,23,3,0x8393a6);text("已安装",461,605,16,DIM,false);
-        box(547,597,23,3,ACID);text("试装",581,605,16,ACID,false);
+        box(427,597,23,3,0x8393a6);text(tr("tune.53"),461,605,16,DIM,false);
+        box(547,597,23,3,ACID);text(tr("tune.54"),581,605,16,ACID,false);
         for(int i=0;i<=4;i++){
             int x=44+171*i;box(x,624,1,96,LINE);text(""+(i*100),x,743,15,DIM,false);
         }
         for(int y=624;y<=720;y+=24)box(44,y,685,1,LINE);
         plot(s.installed,0x8393a6);plot(s.draft,ACID);
-        text(s.target==null?"预览模式   /   对准停稳的空车右键，才能安装配件":"漂移   /   时速 40 以上，转向时按空格，松开后反打回正",42,785,18,DIM,false);
+        text(s.target==null?tr("tune.55"):tr("tune.56"),42,785,18,DIM,false);
     }
 
     /** 提供两行机械微调，终传从标准上下各 10%，锁止范围随差速器改变。 */
     private void fine(TuningScreen s,int axis,int y){
         var t=s.draft;
-        text(axis==0?"终传比":"限滑锁止",824,y+26,19,WHITE,false);
+        text(axis==0?tr("tune.57"):tr("tune.58"),824,y+26,19,WHITE,false);
         text(axis==0?String.format(Locale.ROOT,"%.2f",3.70*t.ratio()):t.lock()+"%",952,y+26,22,ACID,true);
         button(1057,y,44,36,"−",false,()->s.draft=s.draft.adjust(axis,-1));
         for(int i=-4;i<=4;i++)box(1124+(i+4)*24,y+(i==0?6:11),15,i==0?24:14,i==t.trim(axis)?ACID:0x485869);
@@ -145,38 +148,38 @@ final class TuningView {
             int a=42+i*14;
             g.setColor(new Color(ACID));g.fillPolygon(new int[]{a,a+10,a+23,a+13},new int[]{54,54,22,22},4);
         }
-        text("性能改装",113,50,29,WHITE,true);text("S7   /   MOTORSPORT",279,47,19,DIM,true);
+        text(tr("tuner"),113,50,29,WHITE,true);text(s.draft.spec().title(),310,47,19,DIM,true);
         var a=s.installed;var b=s.draft;
-        text("快速方案",823,46,18,DIM,false);
+        text(tr("tune.60"),823,46,18,DIM,false);
         for(int i=0;i<4;i++){
-            int k=i;button(922+108*i,15,99,45,NAMES[i],b.equals(SETS[i]),()->s.draft=SETS[k]);
+            int k=i;button(922+108*i,15,99,45,tr(NAMES[i]),b.bits()==SETS[i].bits(),()->s.draft=SETS[k].forCar(b.spec()));
         }
         boolean over=hit(1360,12,64,52,s::onClose);
         text("×",1380,50,33,over?ACID:WHITE,true);
         bay(s,car);
-        text("性能对比",824,120,24,WHITE,true);text("试装",968,118,17,DIM,false);text("变化",1323,118,17,DIM,false);
-        metric(160,"峰值功率","PS",b.power(),a.power(),800,false,0);
-        metric(195,"整备质量","kg",b.mass(),a.mass(),1750,true,0);
-        metric(230,"极速","km/h",b.top(),a.top(),400,false,0);
-        metric(265,"零百加速","s",b.sprint(),a.sprint(),6,true,2);
-        metric(300,"百零制动","m",b.stopping(),a.stopping(),50,true,1);
-        metric(335,"高速抓地","x",b.grip(2),a.grip(2),2,false,2);
+        text(tr("tune.61"),824,120,19,WHITE,true);text(tr("tune.54"),968,118,17,DIM,false);text(tr("tune.62"),1323,118,17,DIM,false);
+        metric(160,tr("tune.63"),"PS",b.power(),a.power(),800,false,0);
+        metric(195,tr("tune.64"),"kg",b.mass(),a.mass(),1750,true,0);
+        metric(230,tr("tune.65"),"km/h",b.top(),a.top(),400,false,0);
+        metric(265,tr("tune.66"),"s",b.sprint(),a.sprint(),6,true,2);
+        metric(300,tr("tune.67"),"m",b.stopping(),a.stopping(),50,true,1);
+        metric(335,tr("tune.68"),"x",b.grip(2),a.grip(2),2,false,2);
         box(824,356,580,1,LINE);
         for(int i=0;i<8;i++){
             int k=i,px=824+i%4*147,py=376+i/4*50;
-            button(px,py,139,42,GROUP[i],s.category==i,()->s.category=k);
+            button(px,py,139,42,tr(GROUP[i]),s.category==i,()->s.category=k);
             if(a.part(i)!=b.part(i))box(px+124,py+7,7,7,s.category==i?INK:ACID);
         }
         for(int i=0;i<4;i++){
             int k=i;
-            button(824+i*147,490,139,54,PARTS[s.category][i],b.part(s.category)==i,()->s.draft=s.draft.with(s.category,k));
+            button(824+i*147,490,139,54,tr(PARTS[s.category][i]),b.part(s.category)==i,()->s.draft=s.draft.with(s.category,k));
         }
-        text(NOTES[s.category],824,578,18,DIM,false);
+        text(tr(NOTES[s.category]),824,578,18,DIM,false);
         fine(s,0,603);fine(s,1,654);
         box(824,710,580,1,LINE);
-        button(824,731,182,55,"撤销试装",false,()->s.draft=s.installed);
+        button(824,731,182,55,tr("tune.69"),false,()->s.draft=s.installed);
         boolean enabled=s.target!=null&&!b.equals(a);
-        button(1020,731,384,55,s.target==null?"仅预览":enabled?"确认安装":"已安装",enabled,s::apply);
+        button(1020,731,384,55,s.target==null?tr("tune.70"):enabled?tr("tune.71"):tr("tune.53"),enabled,s::apply);
         g.dispose();
     }
 }

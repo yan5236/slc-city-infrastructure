@@ -8,16 +8,16 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
-/** 每辆车独立的座舱会话。只向当前两名乘员发送状态，歌曲、播放位置和页面均不写存档。 */
+/** 每辆车独立的座舱会话。只向当前乘员发送状态，歌曲、播放位置和页面均不写存档。 */
 final class Cabin {
     static final int HOME=0, MUSIC=1, LIBRARY=2, APPS=3, LIGHTS=4;
     static final int PAGE=0, PANEL=1, SELECT=2, PAUSE=3, SEEK=4, SYNC=5, CLOSE_ALL=6;
-    static final int SIGNAL=7, BEAM=8, WINDOW=9;
+    static final int SIGNAL=7, BEAM=8, WINDOW=9, SEAT=10;
     static final int MAX_BLOCKS=12000, BLOCK_BYTES=3208, MAX_LRC=8000;
     private static final State EMPTY=new State(-1,HOME,-1,0,0,0,0,false,0,"","");
     State state=EMPTY;
     private int lastBlock=-1;
-    private final long[][] lastInput=new long[2][6];
+    private final long[][] lastInput=new long[5][9];
 
     /** 本机离座时抹去乘车快照，再次乘坐必须重新获取服务端数据。 */
     void clearView(){state=EMPTY;}
@@ -91,18 +91,19 @@ final class Cabin {
     /** 服务端仅接受活着、实际骑乘并已分配本车座位的玩家，防止换车后旧请求作用到新车。 */
     private static net.minecraft.world.entity.Entity seated(ServerPlayer player,int id){
         if(!player.isAlive()||player.isSpectator()||!(player.getVehicle() instanceof Car c)||!c.isAlive()||c.getId()!=id)return null;
-        return c.seat(0)==player.getId()||c.seat(1)==player.getId()?c:null;
+        return c.seatOf(player.getId())>=0?c:null;
     }
 
     /** 车门和盖板限停车操作，灯窗行驶中可用。同步、主灯、转向、两侧车窗分别限流，避免重登同步吞掉首次点击。 */
     private void act(Car c,ServerPlayer player,Request r){
-        int seat=c.seat(0)==player.getId()?0:1;
+        int seat=c.seatOf(player.getId());
         long now=c.level().getGameTime();
         int channel=switch(r.action){
             case SIGNAL -> 1;
             case BEAM -> 2;
-            case WINDOW -> r.value<5?3:4;
-            case SYNC -> 5;
+            case WINDOW -> 3+Math.clamp(r.value/5,0,3);
+            case SYNC -> 7;
+            case SEAT -> 8;
             default -> 0;
         };
         if(lastInput[seat][channel]==now+1)return;
@@ -110,6 +111,7 @@ final class Cabin {
         State s=state;
         int pos=s.position(now);
         switch(r.action){
+            case SEAT -> {c.switchSeat(player,r.value);return;}
             case SYNC -> {PacketDistributor.sendToPlayer(player,snapshot(c));return;}
             case SIGNAL,BEAM,WINDOW -> {c.controls.request(r.action,r.value);return;}
             case PAGE -> {
@@ -117,10 +119,10 @@ final class Cabin {
                 state=new State(c.getId(),r.value,s.owner,s.token,s.blocks,s.start,s.at,s.playing,s.revision,s.title,s.lyrics);
             }
             case PANEL,CLOSE_ALL -> {
-                if(c.moving()||r.value<0||r.value>7)return;
-                for(int i=0;i<4;i++){
-                    if(r.action==PANEL&&i!=(r.value&3))continue;
-                    boolean target=r.action==PANEL&&r.value>=4;
+                if(c.moving()||r.value<0||r.value>=2*c.spec().panels())return;
+                for(int i=0;i<c.spec().panels();i++){
+                    if(r.action==PANEL&&i!=r.value%c.spec().panels())continue;
+                    boolean target=r.action==PANEL&&r.value>=c.spec().panels();
                     if(c.open(i)!=target)c.toggle(i);
                 }
                 return;
@@ -143,14 +145,14 @@ final class Cabin {
         publish(c);
     }
 
-    /** 仅允许点歌者在小幅预缓冲窗口中按序上传，另一人不在时不向任何连接转发。 */
+    /** 仅允许点歌者在小幅预缓冲窗口中按序上传，没有其他乘员时不向任何连接转发。 */
     private void forward(Car c,ServerPlayer from,Audio a){
         State s=state;
         int pos=s.position(c.level().getGameTime());
         if(!s.playing||from.getId()!=s.owner||a.revision!=s.revision||a.bytes.length!=BLOCK_BYTES||
             a.index<=lastBlock||a.index<pos-2||a.index>pos+18||a.index>=s.blocks)return;
         lastBlock=a.index;
-        for(var e:c.getPassengers())if(e instanceof ServerPlayer p&&p!=from&&seated(p,c.getId())==c)
+        for(var e:c.getPassengers())if(e instanceof ServerPlayer p&&p!=from&&listening(p,c))
             PacketDistributor.sendToPlayer(p,a);
     }
 
@@ -160,9 +162,14 @@ final class Cabin {
         return state;
     }
 
-    /** 仅当前两位乘员接收页面和曲目信息，周围观看者不订阅。 */
+    /** 只向仍有网络通道的乘员推送，避免离线中的玩家或无连接模拟玩家中断整车广播。 */
+    private static boolean listening(ServerPlayer player,Car car){
+        return player.connection!=null&&player.connection.getConnection().isConnected()&&seated(player,car.getId())==car;
+    }
+
+    /** 仅当前乘员接收页面和曲目信息，周围观看者不订阅。 */
     private void publish(Car c){
-        for(var e:c.getPassengers())if(e instanceof ServerPlayer p&&seated(p,c.getId())==c)
+        for(var e:c.getPassengers())if(e instanceof ServerPlayer p&&listening(p,c))
             PacketDistributor.sendToPlayer(p,snapshot(c));
     }
 

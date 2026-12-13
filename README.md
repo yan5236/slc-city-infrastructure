@@ -84,7 +84,7 @@ Every row is built and checked in CI, with the toolchain pinned per target.
 | 1.21.11 | Fabric, NeoForge | 21 |
 | 26.1 | Fabric, NeoForge | 25 |
 
-Exact loader and API versions are in [`targets.json`](targets.json). The 26.1 NeoForge row uses a beta loader.
+[`targets.json`](targets.json) lists the loader and API versions used for builds. Each NeoForge build accepts that NeoForge version or newer for the exact Minecraft version listed. The 26.1 build uses a beta loader.
 
 ## Install
 

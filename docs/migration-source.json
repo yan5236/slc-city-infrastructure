@@ -427,11 +427,11 @@
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
-      "sha256": "e978d1ab38643deab0daaef1947fa784f39d8164cb27761327b70d5959066695"
+      "sha256": "0e0e2bc6383394c6e6f247afb6d7c5bcd650265f49e452e7aee0d9f6146938df"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
-      "sha256": "abb81970170faea23d895b970871c60ba25d49c02b6148edf6ecc357e604dad5"
+      "sha256": "dae64d37975d6804273627e4de8521e0e96d47a1655b27f9a321e95643b9993e"
     },
     {
       "path": "src/main/resources/assets/slcatcityfacilities/models/block/arm_segment.json",
@@ -22331,6 +22331,22 @@
         "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
         "previous_sha256": "298e26cbc5e7c3fe81622a402cc2950e706e04920d06ba7461744be1d3c869dc",
         "sha256": "abb81970170faea23d895b970871c60ba25d49c02b6148edf6ecc357e604dad5"
+      }
+    ]
+  },
+  "vehicle_localization_update": {
+    "date": "2026-12-13",
+    "reason": "Vehicle catalog, deployer, seats, cockpit, tuning and driving controls for the S7 R and S12. Only the two language files change in the shared resource baseline.",
+    "updated": [
+      {
+        "path": "src/main/resources/assets/slcatcityfacilities/lang/en_us.json",
+        "previous_sha256": "e978d1ab38643deab0daaef1947fa784f39d8164cb27761327b70d5959066695",
+        "sha256": "0e0e2bc6383394c6e6f247afb6d7c5bcd650265f49e452e7aee0d9f6146938df"
+      },
+      {
+        "path": "src/main/resources/assets/slcatcityfacilities/lang/zh_cn.json",
+        "previous_sha256": "abb81970170faea23d895b970871c60ba25d49c02b6148edf6ecc357e604dad5",
+        "sha256": "dae64d37975d6804273627e4de8521e0e96d47a1655b27f9a321e95643b9993e"
       }
     ]
   }

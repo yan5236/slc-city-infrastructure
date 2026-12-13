@@ -2,7 +2,7 @@ package top.nanhaiblog.slcatcityfacilities.vehicle;
 
 import net.minecraft.world.level.storage.*;
 
-/** 服务端驱动车灯与电窗，客户端仅按同步值插值。每次只发送一个整数，旁观者中途加入也能还原当前开度。 */
+/** 服务端驱动车灯与电窗，客户端仅按同步值插值。前后排分别占一个同步整数，旁观者中途加入也能还原当前开度。 */
 final class CarControls {
     static final int OFF=0,LOW=1,HIGH=2,LEFT=1,RIGHT=2,HAZARD=3;
     // 低四位为大灯和转向，之后为制动、闪烁起点（模 16），每扇窗占目标三位、当前位置六位。
@@ -16,13 +16,15 @@ final class CarControls {
     CarControls(Car car){this.car=car;}
 
     /** 从已同步字段取一段无符号整数，mask 是右对齐后的位掩码。 */
-    private int read(int shift,int mask){return car.getEntityData().get(Car.CONTROLS)>>>shift&mask;}
+    private int read(int shift,int mask){return car.getEntityData().get(shift>=27?Car.REAR_WINDOWS:Car.CONTROLS)>>>(shift%27)&mask;}
 
     /** 更新指定字段并保留其余车控状态，相同的值不会导致重复同步。 */
     private void set(int shift,int mask,int value){
         var data=car.getEntityData();
-        int bits=data.get(Car.CONTROLS);
-        data.set(Car.CONTROLS,(bits&~(mask<<shift))|((value&mask)<<shift));
+        var key=shift>=27?Car.REAR_WINDOWS:Car.CONTROLS;
+        shift%=27;
+        int bits=data.get(key);
+        data.set(key,(bits&~(mask<<shift))|((value&mask)<<shift));
     }
 
     /** 当前主灯为关闭、近光或远光，驾驶位占用时另有日行灯。 */
@@ -40,7 +42,7 @@ final class CarControls {
     /** 将电机行程映射到原模型的余弦缓动曲线，在行程两端平滑起停。 */
     float opening(int side){return (float)(.5-.5*Math.cos(position(side)*Math.PI/60));}
 
-    /** 灯光及两扇车窗只接受范围内的绝对目标，重复请求不会重启闪烁或抵消另一名乘员的操作。 */
+    /** 灯光及各扇车窗只接受范围内的绝对目标，重复请求不会重启闪烁或抵消另一名乘员的操作。 */
     void request(int action,int value){
         if(value<0)return;
         switch(action){
@@ -51,7 +53,7 @@ final class CarControls {
                 set(PHASE,15,(int)car.level().getGameTime());
                 armed=false;
             }
-            case Cabin.WINDOW -> {if(value<10)set(WINDOWS+value/5*9,7,value%5);}
+            case Cabin.WINDOW -> {if(value<car.spec().windows()*5)set(WINDOWS+value/5*9,7,value%5);}
         }
     }
 
@@ -64,17 +66,17 @@ final class CarControls {
             if(armed&&directed<=.13f)request(Cabin.SIGNAL,OFF);
         }
         if(brake!=braking())set(4,1,brake?1:0);
-        for(int side=0;side<2;side++){
+        for(int side=0;side<car.spec().windows();side++){
             int current=position(side),delta=TRAVEL[target(side)]-current;
             if(delta!=0)set(WINDOWS+side*9+3,63,current+Math.clamp(delta,-2,2));
         }
     }
 
-    /** 保存主灯、左右窗的位置与目标，制动与单次转向不跨存档保留。 */
+    /** 保存主灯、各窗的位置与目标，制动与单次转向不跨存档保留。 */
     void save(ValueOutput out){
         out.putInt("Headlights",beam());
         out.putBoolean("Hazard",signal()==HAZARD);
-        for(int side=0;side<2;side++){
+        for(int side=0;side<car.spec().windows();side++){
             out.putInt("WindowTarget"+side,target(side));
             out.putInt("WindowPosition"+side,position(side));
         }
@@ -84,7 +86,7 @@ final class CarControls {
     void load(ValueInput in){
         request(Cabin.BEAM,in.getIntOr("Headlights",OFF));
         request(Cabin.SIGNAL,in.getBooleanOr("Hazard",false)?HAZARD:OFF);
-        for(int side=0;side<2;side++){
+        for(int side=0;side<car.spec().windows();side++){
             int shift=WINDOWS+side*9;
             set(shift,7,Math.clamp(in.getIntOr("WindowTarget"+side,0),0,4));
             set(shift+3,63,Math.clamp(in.getIntOr("WindowPosition"+side,0),0,60));

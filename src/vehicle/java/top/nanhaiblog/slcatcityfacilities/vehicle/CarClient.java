@@ -21,20 +21,39 @@ public final class CarClient {
         org.lwjgl.glfw.GLFW.GLFW_KEY_G,net.minecraft.client.KeyMapping.Category.GAMEPLAY);
     /** 将可改绑的计时赛按键注册在原版游戏控制分类下。 */
     @SubscribeEvent public static void controls(RegisterKeyMappingsEvent event){event.register(RACE);}
-    static int paint=-1,slot=-1;
-    static MotorPool.Entry selected;
+    /** 世界预览绑定发起人和快捷栏格，防止换至另一个同名部署器或重进世界后沿用旧订单。 */
+    record Preview(VehicleSpec model,int paint,MotorPool.Entry saved,net.minecraft.client.player.LocalPlayer owner,int slot){
+        /** 新车只提交车型与漆色，个人车只提交回收凭据。落点和配件由服务端重新校验。 */
+        void deploy(){
+            if(saved==null)ClientPacketDistributor.sendToServer(new Workshop.Order(model.id(),model.paintKey(paint)));
+            else ClientPacketDistributor.sendToServer(new Workshop.Request(Workshop.DEPLOY,saved.key(),0,0));
+        }
+    }
+    private static Preview pending;
     /** 仅向当前打开的部署器投递本人车库列表，关屏后不缓存其他世界的车单。 */
     @SubscribeEvent public static void garage(net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent event){
         event.register(Workshop.Roster.TYPE,(packet,ctx)->{
             if(Minecraft.getInstance().screen instanceof Garage g)g.receive(packet.rows());
         });
     }
-    /** 从选色或车库进入同一部署预览，记住发起操作的快捷栏位置。 */
-    static void preview(int color,MotorPool.Entry entry){
-        selected=entry;paint=color;slot=Minecraft.getInstance().player.getInventory().getSelectedSlot();
+    /** 退出车库后创建一次性蓝色预览。界面未能关闭或工具已经失效时不进入放置状态。 */
+    static void preview(VehicleSpec model,int paint,MotorPool.Entry saved){
+        var mc=Minecraft.getInstance();
+        var p=mc.player;
+        if(mc.screen==null&&p!=null&&p.getMainHandItem().is(Vehicles.SPAWN.get())){
+            pending=new Preview(model,paint,saved,p,p.getInventory().getSelectedSlot());
+            pressed=mc.options.keyUse.isDown();
+        }
     }
-    /** 取消预览时一并清空回收凭据。 */
-    private static void cancel(){paint=-1;selected=null;}
+    /** 绘制和确认前同样检查玩家、槽位和手持物，切槽与使用发生在同一刻时也不能提交旧选择。 */
+    static Preview preview(){
+        if(pending==null)return null;
+        var mc=Minecraft.getInstance();
+        var p=mc.player;
+        if(p==null||p!=pending.owner()||mc.level!=p.level()||!p.isAlive()||p.isSpectator()||p.isPassenger()
+            ||p.getInventory().getSelectedSlot()!=pending.slot()||!p.getMainHandItem().is(Vehicles.SPAWN.get()))pending=null;
+        return pending;
+    }
     static final Set<Car> cars=new HashSet<>();
     private static final Map<Car,Motor> motors=new HashMap<>();
     private static boolean pressed;
@@ -80,7 +99,7 @@ public final class CarClient {
         var p=Minecraft.getInstance().player;
         return p!=null&&p.getVehicle() instanceof Car;
     }
-    /** 按手持工具打开改装或部署界面，每次按下只处理一个动作，拦截副手和长按造成的重复。 */
+    /** 首次使用部署器打开选车页，预览时再次使用才消耗选择并发包。副手和长按不会重复提交。 */
     @SubscribeEvent public static void use(InputEvent.InteractionKeyMappingTriggered e){
         var mc=Minecraft.getInstance();
         if(seated()){e.setCanceled(true);e.setSwingHand(false);return;}
@@ -96,17 +115,24 @@ public final class CarClient {
             var hit=CarUse.target(mc.player);
             mc.setScreen(new TuningScreen(hit==null?null:hit.car()));return;
         }
-        if(summon&&paint<0){
+        if(summon){
+            var choice=preview();
+            if(choice!=null){
+                pending=null;
+                choice.deploy();
+                return;
+            }
             mc.setScreen(new Garage());
             ClientPacketDistributor.sendToServer(new Workshop.Request(Workshop.LIST,0,0,0));return;
         }
-        if(summon&&selected!=null)ClientPacketDistributor.sendToServer(new Workshop.Request(Workshop.DEPLOY,selected.key(),0,0));
-        else ClientPacketDistributor.sendToServer(new Vehicles.Action(summon?paint:-1));
-        cancel();
+        ClientPacketDistributor.sendToServer(new Vehicles.Action(-1));
     }
-    /** 拦截预览时的暂停界面与乘车时的背包，聊天和正常暂停依然可用。 */
+    /** 预览中首次按 Esc 只撤销放置，随后可正常暂停。打开其他界面时也丢弃预览。 */
     @SubscribeEvent public static void screen(ScreenEvent.Opening e){
-        if(paint>=0&&e.getNewScreen() instanceof PauseScreen){cancel();e.setCanceled(true);}
+        if(e.getNewScreen()!=null&&preview()!=null){
+            pending=null;
+            if(e.getNewScreen() instanceof PauseScreen)e.setCanceled(true);
+        }
         if(seated()&&e.getNewScreen() instanceof AbstractContainerScreen<?>)e.setCanceled(true);
     }
     /** 乘车期间禁用鼠标滚轮选格。 */
@@ -128,7 +154,7 @@ public final class CarClient {
         var mc=Minecraft.getInstance();
         align(mc);
         while(RACE.consumeClick())if(seated()&&mc.screen==null)ClientPacketDistributor.sendToServer(new Vehicles.Action(-2));
-        if(mc.player==null||mc.player.getInventory().getSelectedSlot()!=slot||!mc.player.getMainHandItem().is(Vehicles.SPAWN.get()))cancel();
+        preview();
         for(Car c:cars){
             if(Math.abs(c.slip())>4&&c.speed()>.38f&&mc.player!=null&&c.distanceToSqr(mc.player)<4096)smoke(c);
             if(c.seat(0)<0){motors.remove(c);continue;}
@@ -144,7 +170,7 @@ public final class CarClient {
         var rng=car.getRandom();
         for(int side:new int[]{-1,1})for(int i=0;i<3;i++){
             float t=(i+rng.nextFloat())/3;
-            var pos=car.getPosition(t).add(Car.offset(side*.867,.09,1.39f,car.getViewYRot(t)));
+            var pos=car.getPosition(t).add(Car.offset(side*car.spec().track()[1],.09,car.spec().axle(),car.getViewYRot(t)));
             car.level().addParticle(i==0?net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE:net.minecraft.core.particles.ParticleTypes.CLOUD,
                 pos.x,pos.y,pos.z,(rng.nextDouble()-.5)*.085,.03+rng.nextDouble()*.056,(rng.nextDouble()-.5)*.085);
         }
@@ -155,19 +181,20 @@ public final class CarClient {
     }
     /** 乘车时不绘制持有的工具，防止遮挡仪表和风挡。 */
     @SubscribeEvent public static void hand(RenderHandEvent e){if(seated())e.setCanceled(true);}
-    /** 仅主驾显示右下角表盘，第一人称按画面宽度收窄。隐藏界面时只保留真实座舱中的仪表。 */
+    /** 部署时提示当前按键；所有车只向主驾显示同一个驾驶仪表。隐藏界面或打开车机、换座页时不叠加。 */
     @SubscribeEvent public static void hud(RenderGuiEvent.Post e){
         var mc=Minecraft.getInstance();
         var p=mc.player;
-        if(mc.options.hideGui||p==null||!(p.getVehicle() instanceof Car c)||c.seat(0)!=p.getId()||mc.screen instanceof DeckScreen)return;
+        if(mc.options.hideGui||p==null)return;
         var g=e.getGuiGraphics();
-        g.pose().pushMatrix();
-        if(mc.options.getCameraType().isFirstPerson()){
-            float scale=Math.clamp(g.guiWidth()/1040f,.5f,1f);
-            g.pose().translate(g.guiWidth(),g.guiHeight()).scale(scale,scale).translate(-g.guiWidth(),-g.guiHeight());
+        if(preview()!=null){
+            String hint=VehicleText.tr("placeHint",mc.options.keyUse.getTranslatedKeyMessage());
+            int x=g.guiWidth()/2,y=g.guiHeight()-69,r=mc.font.width(hint)/2+7;
+            g.fill(x-r,y-4,x+r,y+13,0xc70a1927);
+            g.drawCenteredString(mc.font,hint,x,y,0xffabe4ff);
         }
-        Garage.dial(g,c);
-        g.pose().popMatrix();
+        if(p.getVehicle() instanceof Car c&&c.seat(0)==p.getId()&&!(mc.screen instanceof DeckScreen)&&!(mc.screen instanceof SeatScreen))
+            DrivingHud.render(g,c,mc.options.getCameraType().isFirstPerson());
     }
     /** 循环声跟随车辆世界位置，模拟换挡后回落的转速。 */
     private static final class Motor extends AbstractTickableSoundInstance {

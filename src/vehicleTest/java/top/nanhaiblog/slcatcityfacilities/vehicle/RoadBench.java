@@ -35,6 +35,7 @@ public final class RoadBench {
             mc.createWorldOpenFlows().createFreshLevel(R3Checks.WORLD,settings,new WorldOptions(42,false,false),WorldPresets::createFlatWorldDimensions,mc.screen);
             return;
         }
+        if(stage!=0&&Boolean.getBoolean("vehicle.s12")){S12Checks.step(mc);return;}
         if(stage!=0&&"1".equals(System.getenv("S7_LIGHT_TEST"))){BeamChecks.tick(mc);return;}
         if(stage!=0&&"1".equals(System.getenv("S7_R3"))){R3Checks.tick(mc);return;}
         if(stage==5||("1".equals(System.getenv("S7_FILM"))&&stage!=0)){

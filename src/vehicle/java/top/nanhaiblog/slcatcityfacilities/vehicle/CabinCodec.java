@@ -62,7 +62,7 @@ final class CabinCodec {
     /** 记录块首状态并交错两个声道，超长歌曲在后台明确报错，不截断播放。 */
     private void sample(int l,int r) throws IOException {
         if(offset==0){
-            if(blocks.size()>=Cabin.MAX_BLOCKS)throw new IOException("单曲最长 20 分钟");
+            if(blocks.size()>=Cabin.MAX_BLOCKS)throw new IOException("vehicle.limitTime");
             blocks.add(block=new byte[Cabin.BLOCK_BYTES]);
             ByteBuffer.wrap(block).putShort((short)left.value).putShort((short)left.index)
                 .putShort((short)right.value).putShort((short)right.index);
@@ -74,7 +74,7 @@ final class CabinCodec {
 
     /** 按输入采样率线性插值，跨帧保留分数相位，单声道复制到两侧。 */
     private void feed(ShortBuffer pcm,int hz,int channels) throws IOException {
-        if(hz<8000||hz>192000||channels<1||channels>2||rate!=0&&rate!=hz)throw new IOException("需要单声道或立体声音乐");
+        if(hz<8000||hz>192000||channels<1||channels>2||rate!=0&&rate!=hz)throw new IOException("vehicle.channels");
         rate=hz;
         while(pcm.remaining()>=channels){
             int l=pcm.get(),r=channels==1?l:pcm.get();
@@ -125,7 +125,7 @@ final class CabinCodec {
 
     /** 只打开用户选中的普通文件，按扩展名解码，空文件及格式错误由调用者提示。 */
     static List<byte[]> decode(Path file) throws Exception {
-        if(Files.size(file)>128L*1024*1024)throw new IOException("单曲不能超过 128 MB");
+        if(Files.size(file)>128L*1024*1024)throw new IOException("vehicle.limitSize");
         var codec=new CabinCodec();
         try(var input=new BufferedInputStream(Files.newInputStream(file,LinkOption.NOFOLLOW_LINKS))){
             String name=file.toString().toLowerCase(Locale.ROOT);
@@ -133,7 +133,7 @@ final class CabinCodec {
             else if(name.endsWith(".ogg"))codec.ogg(input);
             else codec.wav(input);
         }
-        if(codec.blocks.isEmpty())throw new IOException("文件里没有可播放的音乐");
+        if(codec.blocks.isEmpty())throw new IOException("vehicle.noAudio");
         while(codec.offset!=0)codec.sample(0,0);
         return codec.blocks;
     }

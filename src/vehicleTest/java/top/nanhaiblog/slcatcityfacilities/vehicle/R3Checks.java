@@ -118,7 +118,7 @@ final class R3Checks {
             switch(frame){
                 case 2 -> {PoseChecks.verify();road(mc);}
                 case 8 -> board(mc,0,true);
-                case 29 -> {mc.setScreen(new Garage());vehicle=CarClient.cars.iterator().next().getUUID();}
+                case 29 -> {mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,Vehicles.SPAWN.toStack());mc.setScreen(new Garage());vehicle=CarClient.cars.iterator().next().getUUID();}
                 case 38 -> {shot(mc,"garage");mc.setScreen(new TuningScreen(CarClient.cars.iterator().next()));}
                 case 58 -> {shot(mc,"tuner-left");front(mc);}
                 case 78 -> {shot(mc,"tuner-front");mc.setScreen(null);board(mc,0,false);}
@@ -223,16 +223,16 @@ final class R3Checks {
             case 245 -> o.keyLeft.setDown(false);
             case 258 -> {check(c.signal()==3,"hazard survives steering");KeyMapping.click(Dashboard.HAZARD.getKey());}
             case 266 -> {
-                var rig=R3Rig.capture(car,1,false);
-                check(c.signal()==0&&rig.visible(R3Rig.TAIL)&&rig.visible(R3Rig.BRAKE)&&!rig.visible(R3Rig.CENTER)&&rig.brightness(R3Rig.BRAKE)<1,"red position lamps");
+                var rig=VehicleRig.capture(car,1,false);
+                check(c.signal()==0&&rig.visible(VehicleRig.TAIL)&&rig.visible(VehicleRig.BRAKE)&&!rig.visible(VehicleRig.CENTER)&&rig.brightness(VehicleRig.BRAKE)<1,"red position lamps");
                 shot(mc,"tail");
                 KeyMapping.click(Dashboard.LEFT.getKey());
                 o.keyJump.setDown(true);
             }
             case 272 -> {
-                var rig=R3Rig.capture(car,1,false);
-                check(c.braking()&&rig.visible(R3Rig.CENTER)&&rig.brightness(R3Rig.BRAKE)==1,"braking brighter");
-                check(rig.visible(R3Rig.FRONT_L)&&rig.visible(R3Rig.REPEAT_L)&&rig.visible(R3Rig.REAR_L)&&!rig.visible(R3Rig.REAR_R),"three synchronized lamps");
+                var rig=VehicleRig.capture(car,1,false);
+                check(c.braking()&&rig.visible(VehicleRig.CENTER)&&rig.brightness(VehicleRig.BRAKE)==1,"braking brighter");
+                check(rig.visible(VehicleRig.FRONT_L)&&rig.visible(VehicleRig.REPEAT_L)&&rig.visible(VehicleRig.REAR_L)&&!rig.visible(VehicleRig.REAR_R),"three synchronized lamps");
                 shot(mc,"brake-left");
                 o.keyJump.setDown(false);o.setCameraType(CameraType.THIRD_PERSON_FRONT);
             }
@@ -248,7 +248,7 @@ final class R3Checks {
                 DeckClient.command(Cabin.PANEL,6);
             }
             case 357 -> {
-                check(car.speed()<0&&R3Rig.capture(car,1,false).visible(R3Rig.REVERSE),"reverse");
+                check(car.speed()<0&&VehicleRig.capture(car,1,false).visible(VehicleRig.REVERSE),"reverse");
                 shot(mc,"reverse");o.keyDown.setDown(false);o.keyUp.setDown(true);
             }
             case 359 -> o.keyUp.setDown(false);

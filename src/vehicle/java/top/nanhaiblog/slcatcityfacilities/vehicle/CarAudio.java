@@ -10,6 +10,12 @@ public final class CarAudio {
     static final DeferredRegister<SoundEvent> SOUNDS=DeferredRegister.create(Registries.SOUND_EVENT,Vehicles.ID);
     static {
         for(String key:new String[]{"open","close","start","motor","brake","crash","music","relay"})SOUNDS.register("s7_"+key,()->sound(key));
+        for(String name:new String[]{"indicator_stalk","indicator_return","s12_relay"})
+            SOUNDS.register(name,()->event(name));
+    }
+    /** 为车型表指定的仪表声音保留完整资源名称，避免强制套用某款车的前缀。 */
+    static SoundEvent event(String name){
+        return SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(Vehicles.ID,name));
     }
     /** 根据短名称生成与资源清单一致的衰减音源。 */
     public static SoundEvent sound(String key){

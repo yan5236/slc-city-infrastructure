@@ -34,7 +34,7 @@ final class TuningScreen extends Screen {
 
     /** 缓存初始配置用于比较和服务端乐观校验，未瞄准车辆时仍能试装预览。 */
     TuningScreen(Car target){
-        super(Component.literal("曜隼  /  性能改装"));
+        super(Component.translatable("vehicle.tuner"));
         this.target=target;draft=installed=target==null?Tune.STOCK:target.tune();
     }
 

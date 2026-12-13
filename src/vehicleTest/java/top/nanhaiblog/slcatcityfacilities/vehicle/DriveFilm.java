@@ -2,7 +2,6 @@ package top.nanhaiblog.slcatcityfacilities.vehicle;
 
 import java.io.File;
 import net.minecraft.client.*;
-import net.minecraft.client.gui.components.Button;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -29,10 +28,10 @@ public final class DriveFilm {
         System.out.println("S7 USE "+tick+" "+CarUse.target(mc.player)+" item="+mc.player.getMainHandItem());
         KeyMapping.click(mc.options.keyUse.getKey());
     }
-    /** 调用实际界面按钮的按下回调，确认选车屏幕已经打开。 */
+    /** 在真实车库选中跑车并进入世界预览，不能直接生成车辆。 */
     private static void choose(Minecraft mc){
         if(!(mc.screen instanceof Garage g))throw new AssertionError("missing garage "+tick);
-        ((Button)g.children().getFirst()).onPress(null);
+        g.click(320,380,false);g.click(1180,720,false);
     }
     /** 创建一格高度的测试路面，驶过后检查车身高度。 */
     private static void road(Minecraft mc){
@@ -43,7 +42,7 @@ public final class DriveFilm {
                 l.setBlockAndUpdate(new BlockPos(x,-60,z),(x==6||x==-6||x==0&&z%6<3?Blocks.WHITE_CONCRETE:Blocks.GRAY_CONCRETE).defaultBlockState());
         });
     }
-    /** 驾驶回放默认逐刻保存帧缓冲，S7_CHECK_ONLY 仅运行断言，S7_DETAIL 追加仪表、转向和停车开门检查。 */
+    /** 先验证 Esc、切槽取消和再次使用部署，驾驶回放默认逐刻保存帧缓冲，S7_CHECK_ONLY 仅运行断言，S7_DETAIL 追加仪表、转向和停车开门检查。 */
     static void step(Minecraft mc){
         if(mc.player==null||mc.level==null)return;
         var p=mc.player;
@@ -66,12 +65,12 @@ public final class DriveFilm {
             Screenshot.grab(dir,String.format("%04d.png",frame++),mc.getMainRenderTarget(),1,msg->{});
         if(tick%20==0){
             System.out.println("S7 SOUND "+tick+" "+new File(mc.gameDirectory,"../../../../.local/s7-game.wav").length());
-            System.out.println("S7 STATE "+tick+" screen="+mc.screen+" preview="+CarClient.paint+" at="+p.position()+" riding="+p.isPassenger());
+            System.out.println("S7 STATE "+tick+" screen="+mc.screen+" preview="+(CarClient.preview()!=null)+" at="+p.position()+" riding="+p.isPassenger());
             for(Car c:CarClient.cars)System.out.println("S7 CAR "+c.position()+" speed="+c.speed()+" seats="+c.seat(0)+","+c.seat(1)+" panels="+java.util.Arrays.toString(c.opening));
         }
         switch(tick){
-            case 95,145,220 -> {if(CarClient.paint!=0)throw new AssertionError("preview missing");}
-            case 108,156 -> {if(CarClient.paint!=-1||mc.screen!=null)throw new AssertionError("failed cancel");}
+            case 95,145,220 -> {if(mc.screen!=null||CarClient.preview()==null||CarClient.preview().paint()!=0||!CarClient.cars.isEmpty())throw new AssertionError("preview missing");}
+            case 108,156 -> {if(CarClient.preview()!=null||mc.screen!=null)throw new AssertionError("failed cancel");}
             case 250 -> {if(CarClient.cars.size()!=1)throw new AssertionError("deployment");}
             case 331,402,482,575 -> {
                 Car c=CarClient.cars.iterator().next();

@@ -46,7 +46,7 @@ public final class RaceFilm {
         return CarClient.cars.stream().filter(c->Math.abs(c.getX()+27)<1&&Math.abs(c.getZ()-27)<1).findFirst().orElse(null);
     }
 
-    /** 按实际操作顺序选车、旋转模型、试装、微调、回收、重新部署，随后步行到左门并上车。 */
+    /** 通过原版使用键分别确认新车和回收车虚影，期间实际试装、安装与回收，再驾驶复原车辆到发车位。 */
     private static void prepare(Minecraft mc){
         var p=mc.player;var o=mc.options;
         if(tick%20==0)System.out.println("S7 SETUP "+tick+" "+p.position()+" "+mc.screen+" "+p.getMainHandItem()+" "+p.getYRot());
@@ -56,8 +56,9 @@ public final class RaceFilm {
         switch(tick){
             case 12 -> FilmSetup.inventory(mc);
             case 52 -> mc.setScreen(null);
+            case 103,490 -> ((Garage)mc.screen).click(1180,720,false);
             case 67,114,154,379,423,508,626,651 -> use(mc);
-            case 93 -> click(mc,90,-53);
+            case 93 -> ((Garage)mc.screen).click(320,380,false);
             case 133 -> {
                 if(car()==null||car().tune().bits()!=0)throw new AssertionError("no stock S7");
                 original=car().getId();
@@ -87,10 +88,11 @@ public final class RaceFilm {
                 if(car()!=null)throw new AssertionError("recycle failed");
                 p.getInventory().setSelectedSlot(0);
             }
-            case 444 -> click(mc,-35,-82);
-            case 483 -> click(mc,0,-47);
+            case 444 -> ((Garage)mc.screen).click(340,131,false);
+            case 483 -> ((Garage)mc.screen).click(320,380,false);
             case 498 -> {
-                if(CarClient.selected==null||CarClient.selected.kit()!=RaceServer.BUILD.bits())throw new AssertionError("my cars");
+                var preview=CarClient.preview();
+                if(mc.screen!=null||car()!=null||preview==null||preview.saved()==null||preview.saved().kit()!=RaceServer.BUILD.bits())throw new AssertionError("my cars");
             }
             case 529 -> {
                 if(car()==null||car().getId()==original||!car().tune().equals(RaceServer.BUILD))throw new AssertionError("redeploy");

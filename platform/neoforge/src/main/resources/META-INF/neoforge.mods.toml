@@ -13,7 +13,7 @@ description='''城市设施内容，当前包含信号灯、倒计时、杆件�
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"
-versionRange="[${loader_version}]"
+versionRange="[${loader_version},)"
 ordering="NONE"
 side="BOTH"
 [[dependencies.${mod_id}]]

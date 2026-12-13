@@ -25,7 +25,7 @@ public final class Vehicles {
     public static final DeferredItem<Item> SPAWN=ITEMS.registerItem("vehicle_summoner",Item::new,p->p.stacksTo(1));
     public static final DeferredItem<Item> REMOVE=ITEMS.registerItem("vehicle_recycler",Item::new,p->p.stacksTo(1));
     public static final DeferredItem<Item> TUNER=ITEMS.registerItem("vehicle_tuner",Item::new,p->p.stacksTo(1));
-    public static final DeferredHolder<EntityType<?>,EntityType<Car>> CAR=ENTITIES.registerEntityType("yaosun_s7_r",Car::new,MobCategory.MISC,b->b.sized(3.2f,1.94f).clientTrackingRange(10).updateInterval(1));
+    public static final DeferredHolder<EntityType<?>,EntityType<Car>> CAR=ENTITIES.registerEntityType("vehicle",Car::new,MobCategory.MISC,b->b.sized(3.2f,1.94f).clientTrackingRange(10).updateInterval(1));
     static {
         TABS.register("vehicles",()->CreativeModeTab.builder().title(Component.translatable("tab.slcatcityfacilities.vehicles"))
             .icon(SPAWN::toStack).displayItems((params,out)->{out.accept(SPAWN.get());out.accept(REMOVE.get());out.accept(TUNER.get());}).build());
@@ -36,17 +36,17 @@ public final class Vehicles {
         ENTITIES.register(bus);
         TABS.register(bus);
     }
-    /** 只传动作和车漆，服务端自行计算位置、距离、座位和车辆归属。 */
+    /** 只传射线交互或计时动作，服务端自行计算位置、距离、座位和车辆归属。 */
     public record Action(int action) implements CustomPacketPayload {
         public static final Type<Action> TYPE=new Type<>(Identifier.fromNamespaceAndPath(ID,"car_action"));
         /** 返回固定的协议标识，供连接双方选择解码器。 */
         public Type<Action> type(){return TYPE;}
     }
-    /** 车机第二版要求两端都具备灯窗同步字段，避免旧端误读实体。部署、车库和改装协议不变。 */
+    /** 车型、后排和换座改变了实体与消息布局，统一升级三条协议。 */
     @SubscribeEvent public static void network(RegisterPayloadHandlersEvent event){
-        Cabin.register(event.registrar("2"));
-        Workshop.register(event.registrar("1"));
-        event.registrar("1").playToServer(Action.TYPE,StreamCodec.of((buf,msg)->buf.writeByte(msg.action()),buf->new Action(buf.readByte())),
+        Cabin.register(event.registrar("3"));
+        Workshop.register(event.registrar("3"));
+        event.registrar("3").playToServer(Action.TYPE,StreamCodec.of((buf,msg)->buf.writeByte(msg.action()),buf->new Action(buf.readByte())),
             (msg,ctx)->{if(ctx.player() instanceof ServerPlayer p) CarUse.act(p,msg.action());});
     }
     /** 车辆行驶时拒绝主动离座，死亡和移除仍允许清理乘坐关系。 */

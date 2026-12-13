@@ -118,7 +118,7 @@ public final class DeckClient {
         DeckTexture.reset();
     }
 
-    /** 在更新本机座位后消费灯窗和车机键，同步两人共享状态，展开界面只影响自己。 */
+    /** 在更新本机座位后消费灯窗和车机键，同步全车共享状态，展开界面只影响自己。 */
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
         var mc=Minecraft.getInstance();
         var p=mc.player;
@@ -136,7 +136,7 @@ public final class DeckClient {
         if(!s.playing())return;
         int pos=s.position(now);
         if(pos>=s.blocks())return;
-        int other=car.seat(car.seat(0)==p.getId()?1:0);
+        int other=car.occupied()>1?car.getId():-1;
         if(local!=null&&s.owner()==p.getId()&&local.token()==s.token()&&other>=0){
             if(peer!=other){peer=other;sent=pos;}
             sent=Math.max(sent,pos);

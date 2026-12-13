@@ -29,6 +29,7 @@ final class DeckTexture {
         .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR,VertexFormat.Mode.TRIANGLES).build();
     private static DynamicTexture texture;
     private static GpuBuffer panel;
+    private static VehicleSpec displayed;
     private static long switched,painted;
     private static int page=-1;
     private static boolean expanded;
@@ -62,11 +63,12 @@ final class DeckTexture {
     }
 
     /** 在原车横屏玻璃前方生成六个顶点，UV 从驾驶舱向前读，覆盖原模型的赛道装饰。 */
-    private static GpuBuffer mesh(){
+    private static GpuBuffer mesh(VehicleSpec spec){
+        float[] screen=spec.screen();
         ByteBuffer vertices=ByteBuffer.allocateDirect(6*24).order(ByteOrder.nativeOrder());
         for(int i:new int[]{0,1,2,2,1,3}){
             float u=i%2,v=i/2;
-            vertices.putFloat((u-.5f)*.313f).putFloat(.713f-v*.136f).putFloat(-.415f);
+            vertices.putFloat((u-.5f)*screen[0]).putFloat(screen[1]-v*screen[2]).putFloat(screen[3]);
             vertices.putFloat(u).putFloat(v).putInt(-1);
         }
         return RenderSystem.getDevice().createBuffer(()->"S7 media glass",GpuBuffer.USAGE_VERTEX,vertices.flip());
@@ -77,7 +79,9 @@ final class DeckTexture {
         var mc=Minecraft.getInstance();
         if(car==null||car!=DeckClient.car)return;
         if(!(mc.screen instanceof DeckScreen)||texture==null)update(car,-1,-1,false);
-        if(panel==null)panel=mesh();
+        if(panel==null||displayed!=car.spec()){
+            release();displayed=car.spec();panel=mesh(displayed);
+        }
         var target=mc.getMainRenderTarget();
         var transform=RenderSystem.getDynamicUniforms().writeTransform(root,new Vector4f(1),new Vector3f(),new Matrix4f());
         try(var pass=RenderSystem.getDevice().createCommandEncoder().createRenderPass(()->"S7 media",

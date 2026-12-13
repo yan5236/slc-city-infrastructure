@@ -1,5 +1,6 @@
 package top.nanhaiblog.slcatcityfacilities.vehicle;
 
+import static top.nanhaiblog.slcatcityfacilities.vehicle.VehicleText.tr;
 import java.io.*;
 import java.nio.charset.*;
 import java.nio.file.*;
@@ -16,7 +17,7 @@ final class MusicLibrary {
     private static final ExecutorService WORK=Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().name("S7 library").factory());
     private static final Pattern TIME=Pattern.compile("\\[(\\d{1,3}):(\\d{1,2})(?:[.:](\\d{1,3}))?]");
     private static final Pattern OFFSET=Pattern.compile("(?i)\\[offset:([+-]?\\d{1,7})]");
-    private static final Path DIR=Minecraft.getInstance().gameDirectory.toPath().resolve("S7-Music");
+    private static final Path DIR=Minecraft.getInstance().gameDirectory.toPath().resolve("Vehicle-Music");
     static List<Song> songs=List.of();
     static int first;
     static String message="";
@@ -30,7 +31,7 @@ final class MusicLibrary {
         String name=file.getFileName().toString();
         int dot=name.lastIndexOf('.');
         String[] parts=name.substring(0,dot).split(" - ",2);
-        return new Song(file,parts[parts.length-1],parts.length>1?parts[0]:"本地音乐",name.substring(dot+1).toUpperCase(Locale.ROOT));
+        return new Song(file,parts[parts.length-1],parts.length>1?parts[0]:tr("local"),name.substring(dot+1).toUpperCase(Locale.ROOT));
     }
 
     /** 临时显示操作反馈，到期自动清除，避免在画面中显示系统路径。 */
@@ -52,7 +53,7 @@ final class MusicLibrary {
             }catch(IOException e){throw new UncheckedIOException(e);}
         },WORK).whenCompleteAsync((files,error)->{
             busy=false;
-            if(error!=null){notice("音乐目录暂时无法读取");return;}
+            if(error!=null){notice(tr("readFail"));return;}
             songs=files;scroll(0);
         },Minecraft.getInstance());
     }
@@ -63,9 +64,9 @@ final class MusicLibrary {
             Files.createDirectories(DIR);
             if(!Files.isDirectory(DIR,LinkOption.NOFOLLOW_LINKS))throw new IOException();
             Util.getPlatform().openPath(DIR);
-            notice("放入音乐和同名 .lrc 歌词，返回后自动刷新");
+            notice(tr("dropFiles"));
             scanAt=0;
-        }catch(IOException|RuntimeException ex){notice("无法打开目录，请检查游戏目录下的 S7-Music");}
+        }catch(IOException|RuntimeException ex){notice(tr("folderFail"));}
     }
 
     /** 滚动本地列表，至多显示六行。 */
@@ -115,7 +116,7 @@ final class MusicLibrary {
     static void play(Song song){
         cancel();
         int id=selection;
-        notice("正在读取  "+song.title);
+        notice(tr("reading",song.title));
         pending=CompletableFuture.supplyAsync(()->{
             try{
                 return new Track(ThreadLocalRandom.current().nextLong(1,Long.MAX_VALUE),song,CabinCodec.decode(song.file),lyrics(song.file));
@@ -125,7 +126,7 @@ final class MusicLibrary {
             pending=null;
             if(error!=null){
                 String why=error.getCause()==null?"":String.valueOf(error.getCause().getMessage());
-                notice(why.startsWith("单曲")?why:"无法播放，请检查音乐格式或等待复制完成");
+                notice(why.startsWith("vehicle.")?tr(why.substring(8)):tr("unsupported"));
                 return;
             }
             message="";

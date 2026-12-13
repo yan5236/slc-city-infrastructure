@@ -1,7 +1,11 @@
 package top.nanhaiblog.slcatcityfacilities.vehicle;
 
 /** 原厂的编码为零。八个硬件槽各占两位，两个微调量分别保存在高四位，客户端只提交这份选择。 */
-record Tune(int bits) {
+record Tune(int bits,VehicleSpec spec) {
+    /** 默认试装和已有纯物理检查以目录首车为基准，不依赖游戏世界。 */
+    Tune(int bits){this(bits,VehicleSpec.DEFAULT);}
+    /** 套用同一配件选择到指定底盘；原厂的功率、质量和限速取自车型表。 */
+    Tune forCar(VehicleSpec model){return spec==model?this:new Tune(bits,model);}
     static final int ENGINE=0,BOX=1,TYRE=2,BRAKE=3,SPRING=4,DIFF=5,AERO=6,BODY=7;
     static final Tune STOCK=new Tune(0);
     static final Tune STREET=kit(1,1,1,1,1,1,1,1);
@@ -25,7 +29,7 @@ record Tune(int bits) {
     int part(int slot){return bits>>(slot*2)&3;}
 
     /** 只替换指定配件，保持其他配件和手工微调不变。 */
-    Tune with(int slot,int value){return new Tune(bits&~(3<<(slot*2))|value<<(slot*2));}
+    Tune with(int slot,int value){return new Tune(bits&~(3<<(slot*2))|value<<(slot*2),spec);}
 
     /** 以零为中心编码正负四档，保证原厂零值兼容无改装的旧实体。 */
     int trim(int axis){int n=bits>>(16+axis*4)&15;return n>4?4-n:n;}
@@ -33,7 +37,7 @@ record Tune(int bits) {
     /** 调节终传或差速锁止，每次一档，到达端点后保持当前值。 */
     Tune adjust(int axis,int step){
         int n=Math.clamp(trim(axis)+step,-4,4),shift=16+axis*4;
-        return new Tune(bits&~(15<<shift)|(n<0?4-n:n)<<shift);
+        return new Tune(bits&~(15<<shift)|(n<0?4-n:n)<<shift,spec);
     }
 
     /** 按选中的零部件从四项标定表中取出物理系数。 */
@@ -42,17 +46,17 @@ record Tune(int bits) {
     }
 
     /** 输出用于驱动力换算的峰值功率，单位为公制马力。 */
-    int power(){return (int)pick(ENGINE,280,415,585,790);}
+    int power(){return (int)pick(ENGINE,spec.power(),415,585,790);}
 
     /** 返回整备质量，含不同发动机、制动器和轻量化套件的增减重。 */
-    int mass(){return (int)(1530+pick(ENGINE,0,5,26,54)+pick(BRAKE,0,6,-9,-17)-pick(BODY,0,75,155,245));}
+    int mass(){return (int)(spec.mass()+pick(ENGINE,0,5,26,54)+pick(BRAKE,0,6,-9,-17)-pick(BODY,0,75,155,245));}
 
     /** 变速箱与微调共同确定终传，数值越高轮上扭矩越大，同转速车速越低。 */
     float ratio(){return pick(BOX,1,1.16f,.906f,1.015f)*(1+trim(0)*.025f);}
 
     /** 引擎调校解除原厂限速，终传、尾翼风阻和减重共同决定六挡末端速度。 */
     int top(){
-        return Math.round(pick(ENGINE,120,190,248,310)/ratio()*pick(AERO,1,.994f,.974f,.93f));
+        return Math.round(pick(ENGINE,spec.limit(),190,248,310)/ratio()*pick(AERO,1,.994f,.974f,.93f));
     }
 
     /** 有效锁止比例用于弯中油门和后轴滑移控制，范围为 0 到 100%。 */
@@ -75,7 +79,7 @@ record Tune(int bits) {
             pick(BRAKE,.024f,.029f,.034f,.038f)*1530/mass());
     }
 
-    /** 通过统一六挡速度表推算挡位，原厂仍以 21 公里每小时为间隔。 */
+    /** 通过统一六挡速度表推算挡位，原厂仍按本车极速成比例分挡。 */
     int gear(float speed){
         if(speed<=0)return speed<0?-1:0;
         return Math.min(6,1+Math.round(speed*72)*120/(top()*21));

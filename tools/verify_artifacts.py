@@ -25,7 +25,7 @@ def verify_source():
 
 
 def verify_target(target, assets):
-    """检查当前版本业务包（含道闸）、Java 版本、加载器隔离、真实资源和测试入口排除。"""
+    """核对目标业务包的类、资源和入口，并断言 NeoForge 以构建版本为下限、游戏版本精确匹配。"""
     target_id = target['id']
     jars = list((ROOT / 'versions' / target_id / 'build/libs').glob('slcatcityfacilities-*-1.0.0.jar'))
     assert len(jars) == 1, (target_id, 'Expected one current release jar', jars)
@@ -86,6 +86,7 @@ def verify_target(target, assets):
         else:
             assert 'fabric.mod.json' not in names
             metadata = archive.read('META-INF/neoforge.mods.toml').decode()
+            assert f'versionRange="[{target["loaderVersion"]},)"' in metadata, target_id
             assert f'versionRange="[{target["minecraft"]}]"' in metadata
             assert '${' not in metadata
             assert 'displayName="slcat的城市设施"' in metadata, target_id

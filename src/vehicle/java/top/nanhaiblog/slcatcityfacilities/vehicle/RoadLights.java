@@ -45,8 +45,6 @@ public final class RoadLights {
         .withUniform("DynamicTransforms",UniformType.UNIFORM_BUFFER)
         .withVertexFormat(DefaultVertexFormat.POSITION,VertexFormat.Mode.QUADS)
         .withCull(false).withColorWrite(false).withDepthWrite(true).withDepthBias(1.65f,2).build();
-    // 以左右灯组中心近似每侧的多个灯芯。投影矩阵也原样传给接收光照的片元。
-    private static final Vector3f LAMP=new Vector3f(1.04f,.97f,-3.2f);
     // 向下多留视野，让车鼻下的光斑也能在灯的深度图中找到对应点。
     private static final Matrix4f PROJECTION=new Matrix4f().setFrustum(-.048f,.048f,-.068f,.028f,.035f,40);
     private static final List<Car> lit=new ArrayList<>();
@@ -105,8 +103,8 @@ public final class RoadLights {
     }
 
     /** 清空并绘制单侧灯的深度图，地形和动态物体共用深度测试，近处表面自然遮住后方物体。 */
-    private static void shadow(TextureTarget target,LampScene scene,float side,Vec3 center,Vec3 eye,float yaw){
-        var light=new Matrix4f(PROJECTION).translate(-side*LAMP.x,-LAMP.y,-LAMP.z).rotateY((yaw-180)*Mth.DEG_TO_RAD);
+    private static void shadow(TextureTarget target,LampScene scene,float side,Vec3 center,Vec3 eye,float yaw,Vector3f lamp){
+        var light=new Matrix4f(PROJECTION).translate(-side*lamp.x,-lamp.y,-lamp.z).rotateY((yaw-180)*Mth.DEG_TO_RAD);
         var terrain=transform(light,scene.blockOrigin().subtract(center));
         var actors=transform(light,eye.subtract(center));
         try(var pass=RenderSystem.getDevice().createCommandEncoder().createRenderPass(()->"S7 shadow",
@@ -135,13 +133,14 @@ public final class RoadLights {
             float yaw=c.getViewYRot(t);
             var scene=scenes[i];
             scene.finish(eye,t);
-            shadow(left,scene,-1,center,eye,yaw);
-            shadow(right,scene,1,center,eye,yaw);
+            var lamp=new Vector3f(c.spec().lamp());
+            shadow(left,scene,-1,center,eye,yaw,lamp);
+            shadow(right,scene,1,center,eye,yaw,lamp);
             var model=new Matrix4f(view).translate((float)rel.x,(float)rel.y,(float)rel.z)
                 .rotateY((180-yaw)*Mth.DEG_TO_RAD);
             float daylight=c.level().getMaxLocalRawBrightness(c.blockPosition().above())/15f;
             var params=new Vector4f(c.controls.beam()==CarControls.HIGH?1:0,c.pose.steer(t)*.095f,1-.77f*daylight,0);
-            var transform=RenderSystem.getDynamicUniforms().writeTransform(model,params,LAMP,PROJECTION);
+            var transform=RenderSystem.getDynamicUniforms().writeTransform(model,params,lamp,PROJECTION);
             try(var pass=RenderSystem.getDevice().createCommandEncoder().createRenderPass(()->"S7 road",target.getColorTextureView(),OptionalInt.empty())){
                 RenderSystem.bindDefaultUniforms(pass);
                 pass.setPipeline(PIPELINE);

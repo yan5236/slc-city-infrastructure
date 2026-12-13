@@ -11,12 +11,19 @@ if (target.id == '1.21.11-neoforge') {
     sourceSets.main.java.srcDir(rootProject.file('src/vehicle/java'))
     sourceSets.main.resources.srcDir(rootProject.file('src/vehicle/resources'))
     tasks.named('processResources', ProcessResources) {
+        // 测试与发行配置必须分别处理资源，避免增量构建把离屏输入钩子装进正式包。
+        inputs.property('vehicleTest', providers.gradleProperty('vehicleTest').isPresent())
         filesMatching('META-INF/neoforge.mods.toml') {
             filter { line -> line == '[[mods]]' ? '[[mixins]]\nconfig="slcatcityfacilities.vehicle.mixins.json"\n[[mods]]' : line }
         }
     }
     if (providers.gradleProperty('vehicleTest').isPresent()) {
         sourceSets.main.java.srcDir(rootProject.file('src/vehicleTest/java'))
+        tasks.named('processResources', ProcessResources) {
+            filesMatching('slcatcityfacilities.vehicle.mixins.json') {
+                filter { line -> line.replace('"CabinMusicMixin"', '"OffscreenInputMixin", "CabinMusicMixin"') }
+            }
+        }
     }
 }
 neoForge {

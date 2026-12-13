@@ -10,6 +10,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 @EventBusSubscriber(modid=Vehicles.ID)
 public final class ConsoleServer {
     private static Car car;
+    private static final boolean FAMILY=Boolean.getBoolean("vehicle.duo");
     private static int tick;
     private static ServerPlayer driver,guest;
     /** 两端加载完成后在平地部署车辆，通过原有座位入口入座。没有测试开关时完全不运行。 */
@@ -27,12 +28,14 @@ public final class ConsoleServer {
                 player.setGameMode(GameType.CREATIVE);
                 player.connection.teleport(player==driver?3:-3,-60,0,0,0);
             }
-            car=new Car(Vehicles.CAR.get(),level);car.setPos(0,-60,0);car.paint(0);
-            level.addFreshEntity(car);car.toggle(0);car.toggle(1);
+            car=new Car(Vehicles.CAR.get(),level);
+            if(FAMILY)car.model(VehicleSpec.find("youli_s12"));
+            car.setPos(0,-60,0);car.paint(0);
+            level.addFreshEntity(car);car.toggle(0);car.toggle(FAMILY?5:1);
         }
         tick++;
         if(tick==45){
-            car.board(driver,0);car.board(guest,1);
+            car.board(driver,0);car.board(guest,FAMILY?4:1);
             if(!driver.isPassenger()||!guest.isPassenger())throw new AssertionError("S7 seats");
             System.out.println("S7 TCP SEATED "+driver.getScoreboardName()+" "+guest.getScoreboardName());
         }

@@ -6,7 +6,10 @@
   },
   "s7_music": {
     "sounds": [
-      { "name": "slcatcityfacilities:s7_motor", "stream": true }
+      {
+        "name": "slcatcityfacilities:s7_motor",
+        "stream": true
+      }
     ]
   },
   "s7_motor": {
@@ -37,6 +40,21 @@
   "s7_crash": {
     "sounds": [
       "slcatcityfacilities:s7_crash"
+    ]
+  },
+  "indicator_stalk": {
+    "sounds": [
+      "slcatcityfacilities:indicator_stalk"
+    ]
+  },
+  "indicator_return": {
+    "sounds": [
+      "slcatcityfacilities:indicator_return"
+    ]
+  },
+  "s12_relay": {
+    "sounds": [
+      "slcatcityfacilities:s12_relay"
     ]
   }
 }

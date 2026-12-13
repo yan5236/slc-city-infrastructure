@@ -32,10 +32,10 @@ final class PoseChecks {
         angle(pose.roll(0,1),1.0852/.354);
         angle(pose.roll(2,1),.9148/.354);
         angle(pose.steer(.5f),.5);
-        float inner=R3Rig.wheelAngle(-1,true),outer=R3Rig.wheelAngle(-1,false);
+        float inner=VehicleRig.wheelAngle(VehicleSpec.DEFAULT,-1,true),outer=VehicleRig.wheelAngle(VehicleSpec.DEFAULT,-1,false);
         angle(inner,Math.toRadians(23));
-        angle(R3Rig.wheelAngle(1,false),-inner);
-        angle(R3Rig.wheelAngle(1,true),-outer);
+        angle(VehicleRig.wheelAngle(VehicleSpec.DEFAULT,1,false),-inner);
+        angle(VehicleRig.wheelAngle(VehicleSpec.DEFAULT,1,true),-outer);
         if(Math.abs(2.72/Math.tan(outer)-2.72/Math.tan(inner)-1.704)>.0001)
             throw new AssertionError("S7 front steering radii");
         for(int i=0;i<4;i++)pose.advance(.2f,0,0,1);

@@ -22,7 +22,7 @@ final class DeckScreen extends Screen {
     }
 
     /** 为辅助功能提供当前界面标题。 */
-    DeckScreen(){super(Component.literal("曜隼 · 车机中控"));}
+    DeckScreen(){super(Component.translatable("vehicle.cockpit"));}
 
     /** 保持横屏比例，适配自定义 GUI 缩放和非标准宽高比。 */
     protected void init(){

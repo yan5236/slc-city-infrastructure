@@ -3,16 +3,17 @@ package top.nanhaiblog.slcatcityfacilities.vehicle;
 /** 单车客户端的机械姿态。角度一律为弧度，车轮和挡位跟随实际位移和当前变速箱。 */
 final class CarPose {
     private static final float TAU=(float)(2*Math.PI);
-    private final float[] phase=new float[4],step=new float[4],lastOpening=new float[4];
+    private final float[] phase=new float[4],step=new float[4],lastOpening=new float[6];
     private float lastSteer,steer,lastLever,lever;
-    private final float[] glass=new float[2],lastGlass=new float[2];
+    private final float[] glass=new float[4],lastGlass=new float[4];
     private int previousGear;
     private float impulse;
+    private VehicleSpec spec=VehicleSpec.DEFAULT;
 
     /** 取整为仪表显示的无符号公里时速，驾驶舱和屏幕仪表共用。 */
     static int kmh(float speed){return Math.round(Math.abs(speed)*72);}
 
-    /** 返回有符号挡位，-1 为倒挡，0 为空挡，六个前进挡以 21 km/h 为升挡间隔。 */
+    /** 返回有符号挡位，-1 为倒挡，0 为空挡，目录首车的六个前进挡以 21 km/h 为升挡间隔。 */
     static int gear(float speed){
         return Tune.STOCK.gear(speed);
     }
@@ -24,11 +25,11 @@ final class CarPose {
     }
 
     /** 保存动画步进前的开度；下一次渲染在两次仿真采样之间插值。 */
-    void remember(float[] panels){System.arraycopy(panels,0,lastOpening,0,4);}
+    void remember(float[] panels){System.arraycopy(panels,0,lastOpening,0,panels.length);}
 
-    /** 记录两窗实际行程并采样插值车身的轮程；首次跟踪直接采用服务端给出的开度。 */
+    /** 记录各窗实际行程并采样插值车身的轮程；首次跟踪直接采用服务端给出的开度。 */
     void update(Car car){
-        for(int i=0;i<2;i++){
+        for(int i=0;i<car.spec().windows();i++){
             lastGlass[i]=glass[i];
             glass[i]=car.controls.opening(i);
             if(car.tickCount<=1)lastGlass[i]=glass[i];
@@ -37,6 +38,7 @@ final class CarPose {
         float turn=(float)Math.toRadians(net.minecraft.util.Mth.wrapDegrees(car.getYRot()-car.yRotO));
         double heading=yaw-turn*.5;
         double distance=(car.getZ()-car.zo)*Math.cos(heading)-(car.getX()-car.xo)*Math.sin(heading);
+        spec=car.spec();
         advance(Math.abs(distance)>7?0:(float)distance/Car.SCALE,turn,car.steer(),car.tune().gear(car.speed()));
     }
 
@@ -47,9 +49,9 @@ final class CarPose {
         for(int i=0;i<4;i++){
             boolean front=i%2==0;
             float side=i<2?-1:1;
-            float length=travel==0?0:travel-side*yaw*(front?.852f:.867f);
+            float length=travel==0?0:travel-side*yaw*spec.track()[front?0:1];
             phase[i]=(phase[i]+step[i])%TAU;
-            step[i]=length/(front?.354f:.365f);
+            step[i]=length/spec.radius()[front?0:1];
         }
         lastLever=lever;
         if(gear>0&&previousGear>0&&gear!=previousGear)impulse=Math.signum(gear-previousGear)*.20f;
