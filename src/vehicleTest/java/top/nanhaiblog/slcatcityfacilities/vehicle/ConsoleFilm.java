@@ -137,7 +137,39 @@ public final class ConsoleFilm {
         }
     }
 
-    /** 调整测试窗口和镜头，核对两端原版背景音源，并保留实际渲染和 OpenAL 时间戳。 */
+    /** 两个真实连接各自提交操作，验证驾驶员快捷键、副驾中控、共享页面、两窗和灯光均可双向改变。 */
+    private static void controls(Minecraft mc){
+        var car=DeckClient.car;
+        if(tick==12&&!GUEST){
+            KeyMapping.click(Dashboard.LIGHT.getKey());
+            KeyMapping.click(Dashboard.HAZARD.getKey());
+        }
+        if(tick==25&&GUEST)toggle(mc);
+        if(tick==46){
+            check(car.controls.signal()==3&&car.controls.beam()==1,"driver hazard + low");
+            if(GUEST)click(mc,1100,94);
+        }
+        if(tick==66&&GUEST)click(mc,1145,168);
+        if(tick==74&&GUEST)click(mc,1195,349);
+        if(tick==82&&GUEST)click(mc,1107,441);
+        if(tick==125){
+            check(car.cabin.state.page()==Cabin.LIGHTS&&car.controls.beam()==2,"guest lights page + high");
+            check(car.controls.opening(0)==1&&Math.abs(car.controls.opening(1)-.75f)<.001,"guest windows 100/75");
+            check((mc.screen instanceof DeckScreen)==GUEST,"independent screens");
+            Screenshot.grab(mc.gameDirectory,"controls.png",mc.getMainRenderTarget(),1,msg->{});
+        }
+        if(tick==141&&!GUEST){
+            KeyMapping.click(Dashboard.LEFT.getKey());
+            KeyMapping.click(Dashboard.DRIVER.getKey());
+        }
+        if(tick==192){
+            check(car.controls.signal()==1&&car.controls.opening(0)==0&&car.controls.target(1)==3,"driver left signal + left glass");
+            System.out.println("S7 CONTROLS PASS guest="+GUEST);
+        }
+        if(tick==210)mc.stop();
+    }
+
+    /** 调整测试窗口和镜头，灯窗检查单独运行；音乐模式核对原版音源并记录 OpenAL 时间戳。 */
     @SubscribeEvent public static void frame(ClientTickEvent.Post event){
         if(!Boolean.getBoolean("s7.console"))return;
         var mc=Minecraft.getInstance();
@@ -152,6 +184,7 @@ public final class ConsoleFilm {
         if(mc.player==null||mc.level==null)return;
         if(tick==0&&(DeckClient.car==null||mc.screen!=null))return;
         tick++;
+        if(Boolean.getBoolean("s7.controls")){controls(mc);return;}
         verifyMusic(mc);
         var p=mc.player;
         if(tick<580||tick>650){

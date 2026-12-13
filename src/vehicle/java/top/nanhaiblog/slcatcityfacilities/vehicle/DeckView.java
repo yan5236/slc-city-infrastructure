@@ -73,7 +73,7 @@ final class DeckView {
     /** 发出暂停或继续请求，初次使用没有选歌时进入曲库。 */
     private void play(){if(s.blocks()==0)page(Cabin.LIBRARY);else DeckClient.command(Cabin.PAUSE,0);}
 
-    /** 合成一帧画面，世界游戏时间、座位和播放进度在两端使用相同来源。 */
+    /** 按共享页面合成画面和点击区，灯窗与车门页沿用同一辆实时展车。 */
     void paint(BufferedImage target,Car c,int x,int y,float progress){
         car=c;s=c.cabin.state;mx=x;my=y;now=c.level().getGameTime();pos=s.position(now);hits.clear();
         g=target.createGraphics();smooth(g);
@@ -81,7 +81,7 @@ final class DeckView {
         g.setClip(new RoundRectangle2D.Float(0,0,W,H,52,52));
         box(0,0,W,H,0,BG);
         switch(s.page()){
-            case Cabin.HOME -> home();
+            case Cabin.HOME,Cabin.LIGHTS -> home();
             case Cabin.MUSIC -> music();
             case Cabin.LIBRARY -> library();
             case Cabin.APPS -> apps(progress);
@@ -94,11 +94,11 @@ final class DeckView {
         g.dispose();
     }
 
-    /** 左侧品牌标记，右侧展示座位和游戏时间；关闭只收起自己的交互层。 */
+    /** 显示当前应用、乘员和时间，灯窗归入车辆应用，关闭只收起自己的交互层。 */
     private void header(){
         icon(g,LOGO,59,37,43,MINT);text("Y A O S U N",90,44,18,WHITE,true,170,false);
         label("／",243,45,19,DIM);
-        label(s.page()==Cabin.APPS?"全部应用":APP[s.page()],283,45,20,WHITE);
+        label(s.page()==Cabin.APPS?"全部应用":s.page()==Cabin.LIGHTS?"车辆":APP[s.page()],283,45,20,WHITE);
         icon(g,PERSON,1014,36,25,MUTED);
         label(((car.seat(0)<0?0:1)+(car.seat(1)<0?0:1))+" / 2",1035,44,20,MUTED);
         long minutes=((car.level().getDayTime()+6000)%24000)*60/1000;
@@ -107,7 +107,7 @@ final class DeckView {
         icon(g,CLOSE,1228,37,25,MUTED);
     }
 
-    /** 首页把实车姿态与速度放在同一个场景中，右侧控制按目标状态高亮。 */
+    /** 首页左边保持实车姿态和速度，右边在停车门盖与随时可用的灯窗控制间切换。 */
     private void home(){
         g.drawImage(SKY,0,0,null);
         text("S7",42,144,66,WHITE,true,120,false);
@@ -121,10 +121,11 @@ final class DeckView {
         var transform=g.getTransform();g.translate(377,382);g.scale(340,76);g.fillOval(-1,-1,2,2);g.setTransform(transform);
         var image=Showroom.preview(car);
         if(image!=null)g.drawImage(image,13,99,720,360,null);
-        label("车身控制",798,111,25,WHITE);
+        boolean lights=s.page()==Cabin.LIGHTS;
+        tab(795,"车门与盖板",Cabin.HOME,!lights);
+        tab(1021,"灯光与车窗",Cabin.LIGHTS,lights);
+        if(lights){accessories();return;}
         boolean locked=car.moving();
-        String status=locked?"行驶中  ·  已锁定":"已停稳";
-        text(status,1151,110,19,locked?0xffc37c:MINT,false,192,true);
         for(int i=0;i<4;i++){
             int index=i,x=795+i%2*226,y=137+i/2*123;
             boolean open=car.open(i);
@@ -138,7 +139,48 @@ final class DeckView {
         boolean hover=!locked&&any&&hit(795,392,437,66,()->DeckClient.command(Cabin.CLOSE_ALL,0));
         box(795,392,437,66,20,hover?WHITE:any?MINT:0x141f2c);
         if(!any)icon(g,CHECK,918,425,25,MINT);
-        text(any?"一键全部关闭":"车门及盖板已关好",any?1014:1036,433,21,any?BG:MUTED,true,340,true);
+        text(any?"一键关闭门盖":"车门及盖板已关好",any?1014:1036,433,21,any?BG:MUTED,true,340,true);
+    }
+
+    /** 切换车控页签，只有服务端确认后才改变下方的点击区域。 */
+    private void tab(int x,String name,int target,boolean on){
+        boolean hover=hit(x,72,211,51,()->page(target));
+        box(x,72,211,51,16,on?0x213e41:hover?LINE:0x151f2c);
+        text(name,x+105,106,22,on?MINT:WHITE,on,196,true);
+    }
+
+    /** 两组互斥灯键与独立窗控。灯键高亮表示开关状态，箭头闪烁与车身同步，重复点转向键即可关闭。 */
+    private void accessories(){
+        var c=car.controls;
+        lamp(795,140,"关灯",-1,Cabin.BEAM,0,MINT);
+        lamp(943,140,"近光",DIPPED,Cabin.BEAM,1,MINT);
+        lamp(1091,140,"远光",MAIN,Cabin.BEAM,2,0x74baff);
+        lamp(795,211,"左转",ARROW_L,Cabin.SIGNAL,1,0xffb656);
+        lamp(943,211,"双闪",WARNING,Cabin.SIGNAL,3,0xff786f);
+        lamp(1091,211,"右转",ARROW_R,Cabin.SIGNAL,2,0xffb656);
+        for(int side=0;side<2;side++){
+            int y=291+side*95;
+            icon(g,WINDOW,811,y+13,26,MUTED);
+            label(side==0?"左窗":"右窗",838,y+21,20,WHITE);
+            text(Math.round(c.opening(side)*100)+"%  开度",1166,y+21,18,MUTED,false,160,true);
+            for(int i=0;i<=4;i++){
+                int x=795+i*89,value=side*5+i;
+                boolean active=c.target(side)==i,hover=hit(x,y+34,81,48,()->DeckClient.command(Cabin.WINDOW,value));
+                box(x,y+34,81,48,14,active?MINT:hover?0x354659:0x1b2736);
+                text(i==0?"全关":i==4?"全开":i*25+"%",x+40,y+65,19,active?BG:WHITE,active,78,true);
+            }
+        }
+    }
+
+    /** 单个灯键按类型选择目标，关灯仅关闭主灯，双闪和制动独立运行。 */
+    private void lamp(int x,int y,String name,int symbol,int action,int value,int accent){
+        var c=car.controls;
+        boolean signal=action==Cabin.SIGNAL;
+        boolean on=(signal?c.signal():c.beam())==value;
+        boolean hover=hit(x,y,141,60,()->DeckClient.command(action,signal&&on?0:value));
+        box(x,y,141,60,17,on?0x304152:hover?0x29394c:0x192534);
+        if(symbol>=0)icon(g,symbol,x+36,y+30,30,on&&(!signal||c.flash()!=0)?accent:DIM);
+        text(name,x+(symbol<0?70:91),y+38,21,on?accent:WHITE,on,88,true);
     }
 
     /** 用曲名对应的独立风景封面和高亮歌词展示当前播放内容，右侧始终保留拖动进度。 */
@@ -254,12 +296,12 @@ final class DeckView {
         }
     }
 
-    /** 常驻栏保留三枚快捷入口、当前曲目、播放控制和最右侧全部应用按钮。 */
+    /** 常驻栏将灯窗页归入车辆，保留歌曲控制与全部应用按钮。 */
     private void dock(){
         box(0,500,W,100,0,0x101926);box(20,500,1240,1,0,LINE);
         for(int i=0;i<3;i++){
             int index=i,x=31+i*144;
-            boolean active=s.page()==i,hover=hit(x,517,132,66,()->page(index));
+            boolean active=s.page()==i||i==0&&s.page()==Cabin.LIGHTS,hover=hit(x,517,132,66,()->page(index));
             if(active||hover)box(x,517,132,66,23,active?0x213e41:LINE);
             icon(g,i,x+35,550,30,active?MINT:WHITE);
             text(APP[i],x+62,558,21,active?MINT:WHITE,active,62,false);

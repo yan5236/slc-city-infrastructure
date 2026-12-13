@@ -42,9 +42,9 @@ public final class Vehicles {
         /** 返回固定的协议标识，供连接双方选择解码器。 */
         public Type<Action> type(){return TYPE;}
     }
-    /** 注册车机、车库与改装通道和原有单字节请求，负二切换报名，负一交互，零至五部署。 */
+    /** 车机第二版要求两端都具备灯窗同步字段，避免旧端误读实体。部署、车库和改装协议不变。 */
     @SubscribeEvent public static void network(RegisterPayloadHandlersEvent event){
-        Cabin.register(event.registrar("1"));
+        Cabin.register(event.registrar("2"));
         Workshop.register(event.registrar("1"));
         event.registrar("1").playToServer(Action.TYPE,StreamCodec.of((buf,msg)->buf.writeByte(msg.action()),buf->new Action(buf.readByte())),
             (msg,ctx)->{if(ctx.player() instanceof ServerPlayer p) CarUse.act(p,msg.action());});

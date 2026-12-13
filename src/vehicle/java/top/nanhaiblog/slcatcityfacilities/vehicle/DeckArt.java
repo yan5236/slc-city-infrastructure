@@ -9,7 +9,8 @@ import java.util.Random;
 final class DeckArt {
     static final int WHITE=0xf7fbff,MUTED=0xaab8c9,MINT=0x84f5d4;
     static final int CAR=0,NOTE=1,LIST=2,GRID=3,PLAY=4,PAUSE=5,PREV=6,NEXT=7,VOL=8,ADD=9,
-        CLOSE=10,LEFT=11,RIGHT=12,HOOD=13,BOOT=14,PERSON=15,CHECK=16,LOGO=17;
+        CLOSE=10,LEFT=11,RIGHT=12,HOOD=13,BOOT=14,PERSON=15,CHECK=16,LOGO=17,
+        ARROW_L=18,ARROW_R=19,WARNING=20,DIPPED=21,MAIN=22,WINDOW=23;
     private static BufferedImage cover;
     private static String coverKey;
     static final BufferedImage SKY=landscape(780,500,0,false);
@@ -89,7 +90,7 @@ final class DeckArt {
         g.draw(p);
     }
 
-    /** 围绕给定中心绘制可缩放的 32 单位图标，门盖图标使用俯视车身标注实际开口。 */
+    /** 在 32 单位画布绘制可缩放图标，俯视车门和转向箭头按驾驶员的左右方向标示。 */
     static void icon(Graphics2D parent,int id,int x,int y,int size,int color){
         var g=(Graphics2D)parent.create();g.translate(x-size*.5,y-size*.5);g.scale(size/32.,size/32.);
         g.setColor(new Color(color));g.setStroke(new BasicStroke(2.3f,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
@@ -121,6 +122,16 @@ final class DeckArt {
             }
             case PERSON -> {g.drawOval(11,4,10,10);g.drawArc(6,18,20,18,0,180);}
             case CHECK -> line(g,5,16,13,24,27,8);
+            case ARROW_L,ARROW_R -> {
+                if(id==ARROW_R){g.translate(32,0);g.scale(-1,1);}
+                line(g,3,16,15,5,15,12,29,12,29,20,15,20,15,27,3,16);
+            }
+            case WARNING -> {line(g,16,3,30,27,2,27,16,3);line(g,16,12,16,18);g.fillOval(15,21,3,3);}
+            case DIPPED,MAIN -> {
+                line(g,16,6,16,26);g.drawArc(3,6,26,20,-90,180);
+                for(int i=7;i<26;i+=6)line(g,3,i+(id==DIPPED?4:0),11,i);
+            }
+            case WINDOW -> {line(g,3,23,3,18,11,8,28,8,28,23,3,23);line(g,3,27,28,27);}
             case LOGO -> {
                 g.fillPolygon(new int[]{0,13,17,9},new int[]{6,12,18,16},4);
                 g.fillPolygon(new int[]{12,32,21,15,12,16,19},new int[]{26,5,10,18,19,19,14},7);

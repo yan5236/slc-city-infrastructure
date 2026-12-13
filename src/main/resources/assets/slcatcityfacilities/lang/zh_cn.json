@@ -1,6 +1,12 @@
 {
   "key.slcatcityfacilities.cockpit": "打开或收起车机中控",
   "key.slcatcityfacilities.race": "参加或退出计时赛",
+  "key.slcatcityfacilities.s7_left": "左转向灯",
+  "key.slcatcityfacilities.s7_right": "右转向灯",
+  "key.slcatcityfacilities.s7_hazard": "双闪警示灯",
+  "key.slcatcityfacilities.s7_light": "切换近光、远光和关灯",
+  "key.slcatcityfacilities.s7_window_left": "升降左车窗",
+  "key.slcatcityfacilities.s7_window_right": "升降右车窗",
   "item.slcatcityfacilities.vehicle_summoner": "车辆部署器",
   "item.slcatcityfacilities.vehicle_tuner": "车辆改装器",
   "item.slcatcityfacilities.vehicle_recycler": "车辆回收器",

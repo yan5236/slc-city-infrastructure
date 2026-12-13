@@ -85,7 +85,7 @@ public final class Garage extends Screen {
         }
         return super.mouseClicked(e,twice);
     }
-    /** 页签切换时同步显示回收数量、车单、空状态或原车展示图。 */
+    /** 新车目录直接展示左前方拍摄的 R3 图，完整映射原图 UV，个人页仅列车单与色标。 */
     public void render(GuiGraphics g,int mx,int my,float t){
         int x=width/2,y=height/2;
         g.fill(x-148,y-95,x+148,y+95,0xf8101620);
@@ -101,7 +101,7 @@ public final class Garage extends Screen {
             super.render(g,mx,my,t);return;
         }
         g.drawString(font,"车身颜色",x+54,y-84,0xffa6becf);
-        g.blit(RenderPipelines.GUI_TEXTURED,SHOWROOM,x-136,y-61,0,0,180,101,960,540,960,540);
+        g.blit(RenderPipelines.GUI_TEXTURED,SHOWROOM,x-136,y-61,0,0,180,101,1600,900,1600,900);
         g.drawString(font,"曜隼  S7 R",x-135,y+50,-1);
         g.drawString(font,"双座    120 km/h",x-43,y+50,0xffb1c6d6);
         g.fill(x-136,y+70,x+136,y+71,0xff324155);
@@ -112,7 +112,7 @@ public final class Garage extends Screen {
     private static void digit(GuiGraphics g,int value,int x,int y,int w,int h){
         g.blit(RenderPipelines.GUI_TEXTURED,DIGITS,x,y,value*96f,0,w,h,96,144,1152,144);
     }
-    /** 在屏幕右下角按车内仪表的相同读数绘制表盘，字库第 10、11 号分别代表 R 和 N。 */
+    /** 右下角同步绘制速度、挡位、转速及灯光指示，指示箭头最后绘制以免被指针遮挡。 */
     static void dial(GuiGraphics g,Car c){
         int x=g.guiWidth()-74,y=g.guiHeight()-74;
         g.blit(RenderPipelines.GUI_TEXTURED,DIAL,x-68,y-68,0,0,136,136,512,512,512,512);
@@ -129,5 +129,6 @@ public final class Garage extends Screen {
             int px=x+(int)Math.round(Math.cos(angle)*i),py=y+(int)Math.round(Math.sin(angle)*i);
             g.fill(px-1,py-1,px+1,py+1,0xffffffff);
         }
+        Dashboard.draw(g,c,x,y);
     }
 }

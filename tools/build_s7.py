@@ -1,4 +1,4 @@
-"""从原创 S7 R 轻量版提取静态顶点，生成仪表、工具与原创机械声音。"""
+"""从原创 S7 R3 轻量版提取分层关节网格，生成仪表、工具与原创机械声音。"""
 from pathlib import Path
 import struct, json, subprocess, math, sys
 import numpy as np
@@ -7,7 +7,8 @@ root=Path(__file__).resolve().parents[1]
 out=root/'src/vehicle/resources/assets/slcatcityfacilities'
 for folder in ['textures/gui','textures/item','items','models/item','sounds','vehicle']:
     (out/folder).mkdir(parents=True,exist_ok=True)
-glb=(root.parent/'sports_car/S7_R/yaosun_s7_r_lite.glb').read_bytes()
+model=root.parent/'S7-R-3'
+glb=(model/'Yaosun_S7_R_3_lite.glb').read_bytes()
 end=20+struct.unpack_from('<I',glb,12)[0]
 doc=json.loads(glb[20:end])
 def data(idx):
@@ -52,8 +53,30 @@ def sweep(node):
     end=start//64*64+(start+1)%64
     return np.vstack(rings)[np.stack([start,start+64,end+64,end+64,end,start],axis=1).ravel()]
 
-def bake(node):
-    """一般关节分实体、漆面、玻璃三层；车轮三层分别为轮胎与轮圈、轮辐、转动平均层。"""
+def halos(name,opaque):
+    """沿真实发光面分段取中心，按局部坐标生成光晕顶点。颜色通道编码四角、半径与强度，渲染时随镜灯一起开门。"""
+    if name.startswith('repeat_'):count,radius,power=3,.087,.63
+    elif 'turn_' in name:count,radius,power=(7,.112,.52) if 'front' in name else (8,.108,.59)
+    else:
+        count,radius,power={'low_beam':(4,.255,.76),'high_beam':(2,.31,.87),'brake':(14,.135,.49),
+                            'brake_center':(8,.109,.43),'tail':(32,.103,.21),'reverse':(6,.137,.52)}[name]
+    points=np.unique(np.vstack(opaque)[:,:12].view('<f4'),axis=0)
+    axis=2 if name.startswith('repeat_') else 0
+    groups=np.array_split(points[points[:,axis].argsort()],count)
+    centers=np.array([group.mean(axis=0) for group in groups])
+    uv=np.array([[0,0],[255,0],[255,255],[255,255],[0,255],[0,0]])
+    data=np.column_stack([np.tile(uv,(count,1)),np.full(count*6,radius*255)])
+    return packet(np.repeat(centers,6,axis=0),data,int(power*255))
+
+def dial_faces(pos,material):
+    """从 R3 车身按材质及仪表安装面筛选整片三角形，分离数字窗单位、转速刻度、红区与侧灯条。"""
+    x,y,z=pos.reshape(-1,3,3).mean(axis=1).T
+    upper=(abs(x+.406)<.145)&(y>.81)&(y<.86)&(abs(z+.475)<.004)&(material in ('porcelain','glacier'))
+    lower=(abs(x+.406)<.16)&(y>.683)&(y<.792)&(abs(z+.44)<.005)&(material in ('porcelain','brake','glacier','screen'))
+    return np.repeat(upper|lower,3)
+
+def bake(node,dial):
+    """保留灯罩透光度和发光面原色，将固定仪表背光移出车壳并追加到 dial，避免亮灭时产生重叠面。"""
     batches=[[],[],[]]
     wheel=node['name'].startswith('wheel_')
     for part in doc['meshes'][node['mesh']]['primitives']:
@@ -63,13 +86,15 @@ def bake(node):
         mat=doc['materials'][part['material']]
         name=mat['name']
         paint=name=='ember'
-        glass=name in ['smoke','lens']
+        glass=name in ['smoke','lens','cover']
         rgb=np.power(mat['pbrMetallicRoughness']['baseColorFactor'][:3],1/2.2)*255
         if paint:rgb=np.array([255,255,255])
-        if glass:rgb=np.array([94,148,175])
+        if glass and name!='cover':rgb=np.array([94,148,175])
         light=np.clip(.6+.39*normals[:,1]+.17*normals[:,0]-.14*normals[:,2],.25,1)
         light+=.21*np.exp(-((normals[:,1]-.42)*11)**2)
-        if wheel:
+        if 'scale' in node:
+            light=np.ones(len(pos))
+        elif wheel:
             light=.41+.43*np.abs(normals[:,0])+.09*np.hypot(pos[:,1],pos[:,2])/.365
         elif name=='mirror':
             # 镜面是平的，以局部高度渐变模拟银蓝色镀膜，不伪造即时后方场景。
@@ -80,10 +105,19 @@ def bake(node):
         elif name in ['hide','carbon','whisky','nubuck','saddle','seam','titanium','spoke','graphite','gasket']:
             light=.39+.63*light
         layer=int(part.get('extras',{}).get('s7Spokes',False)) if wheel else 2 if glass else int(paint)
-        batches[layer].append(packet(pos,rgb*light[:,None],82 if glass else 255))
+        vertices=packet(pos,rgb*light[:,None],35 if name=='cover' else 82 if glass else 255)
+        if node['name']=='body' and name in ('porcelain','glacier','brake','screen'):
+            lit=dial_faces(pos,name)
+            if lit.any():
+                dial.append(vertices[lit])
+                vertices=vertices[~lit]
+        if len(vertices):batches[layer].append(vertices)
     if wheel:
         assert batches[1], '需重新导出带有 s7Spokes 标记的 S7 R 模型'
         batches[2].append(sweep(node))
+    elif 'scale' in node and node['name'] not in ['media','daylight']:
+        assert not batches[2]
+        batches[2].append(halos(node['name'],batches[0]))
     return batches
 
 def simplify(part,spacing):
@@ -111,49 +145,97 @@ def numeral(ch):
             verts.append((x+.09*y,y,0))
     return packet(verts,[232,249,255])
 
+def indicator(kind):
+    """生成仪表面内的右箭头、绿色近光斜束或蓝色远光平束。左箭头由运行时镜像复用，单位为米。"""
+    triangles=[]
+    def face(*points):
+        """将凸多边形从首点展开为三角扇，输入毫米坐标以便与原车刻度对齐。"""
+        for j in range(1,len(points)-1):
+            triangles.extend((x/1000,y/1000,0) for x,y in (points[0],points[j],points[j+1]))
+    if kind=='arrow':
+        face((-14,-3.5),(1,-3.5),(1,3.5),(-14,3.5))
+        face((1,-9.5),(14,0),(1,9.5))
+        return packet(triangles,[87,255,117])
+    # 灯碗朝右，左侧光束按所选挡位水平或向左下方倾斜。
+    face((0,-9),(3,-9),(3,9),(0,9))
+    arc=np.linspace(-math.pi/2,math.pi/2,13)
+    outer=[(5+10*math.cos(a),9*math.sin(a)) for a in arc]
+    inner=[(5+7*math.cos(a),6*math.sin(a)) for a in arc]
+    for j in range(len(arc)-1):face(outer[j],outer[j+1],inner[j+1],inner[j])
+    for y in (-9,6):face((2,y),(5,y),(5,y+3),(2,y+3))
+    slope=4 if kind=='low' else 0
+    for y in (-6,0,6):
+        face((-15,y-slope-1.4),(-3,y-1.4),(-3,y+1.4),(-15,y-slope+1.4))
+    return packet(triangles,[95,255,162] if kind=='low' else [63,159,255])
+
 def write_node(f,origin,batches):
     """写入关节在车身空间的枢轴及三个图层，空层仍占一个长度字段。"""
     f.write(struct.pack('>fff',*origin))
     for batch in batches:write_mesh(f,batch)
 
 def build_mesh(path):
-    """按显式节点名解开 glTF 层次，写出三档关节网格、静止车壳和实体仪表字库。"""
+    """按运行时编号写出三档 R3 网格。灯组、侧窗和座舱独立，静止车壳只合并车身、门盖和前轮转向节。"""
     names='body hood trunk door_left steer_left wheel_front_left wheel_rear_left door_right steer_right wheel_front_right wheel_rear_right handwheel selector tach'.split()
+    names+='window_left repeat_left window_right repeat_right daylight low_beam high_beam tail brake brake_center reverse front_turn_left rear_turn_left front_turn_right rear_turn_right media'.split()
     nodes={n['name']:n for n in doc['nodes']}
     assert set(nodes)==set(names)
     origins={}
     def walk(i,base):
-        """沿父子链累计平移，静态源有缩放或旋转时拒绝静默烘焙错误的轴心。"""
+        """轮毂换为车体坐标，车窗和复示灯保留门局部轴心；仅允许灯光与屏幕用零缩放表示初始隐藏。"""
         node=doc['nodes'][i]
-        assert not {'rotation','scale','matrix'}.intersection(node)
+        assert not {'rotation','matrix'}.intersection(node)
+        child=node['name'].startswith(('window_','repeat_'))
+        emissive=node['name'] in names[18:] or node['name'].startswith('repeat_')
+        assert node.get('scale')==([0,0,0] if emissive else None)
         start=base+np.array(node['translation'],dtype='<f4')
-        origins[node['name']]=start
+        origins[node['name']]=node['translation'] if child else start
         for child in node.get('children',[]):walk(child,start)
     walk(doc['scenes'][0]['nodes'][0],np.zeros(3,dtype='<f4'))
-    source={name:bake(nodes[name]) for name in names}
+    dial=[]
+    source={name:bake(nodes[name],dial) for name in names}
+    assert dial and not np.any(origins['body'])
     with path.open('wb') as f:
-        f.write(b'S7R3')
+        f.write(b'S7R4')
         for spacing in [0,.047,.103]:
             shell=[[],[],[]]
             for name in names:
                 origin=origins[name]
                 batches=source[name]
                 if spacing:
-                    batches=[[q for p in group if len(q:=simplify(p,spacing))] for group in batches]
+                    # 细导光条按普通车体的间距聚类会在中距离整段消失。
+                    step=spacing*.1 if 'scale' in nodes[name] else spacing
+                    batches=[[q for p in group if len(q:=simplify(p,step))] for group in batches]
+                    if 'scale' in nodes[name]:batches[2]=source[name][2]
                 write_node(f,origin,batches)
-                if name.startswith('wheel_') or name in ['handwheel','selector','tach']:continue
+                if name not in ('body','hood','trunk','door_left','door_right','steer_left','steer_right'):continue
                 for k,group in enumerate(batches):
                     for p in group:
                         fixed=p.copy()
                         fixed[:,:12].view('<f4')[:]+=origin
                         shell[k].append(fixed)
+            # 远处看不见座舱上的毫米刻线，保留空节点以维持三档一致的编号。
+            write_node(f,(0,0,0),[dial if not spacing else [],[],[]])
             write_node(f,(0,0,0),shell)
         for i in range(12):write_node(f,(0,0,0),[[numeral(i)],[],[]])
         bar=packet([(0,0,0),(1,0,0),(1,1,0),(1,1,0),(0,1,0),(0,0,0)],[255,255,255])
         write_node(f,(0,0,0),[[bar],[],[]])
+        for kind in ('arrow','low','high'):
+            write_node(f,(0,0,0),[[indicator(kind)],[],[]])
 
+def build_relay():
+    """用两次短促触点声与衰减共振生成座舱继电器音色，亮灭两拍在游戏中以不同音高回放。"""
+    t=np.arange(4410)/44100
+    y=np.zeros_like(t)
+    for delay,hz,vol in [(0,1680,1),(.009,1130,.64)]:
+        u=np.maximum(0,t-delay)
+        y+=vol*np.exp(-103*u)*(np.sin(2*math.pi*hz*u)+.5*np.sin(2*math.pi*hz*2.61*u))
+    subprocess.run(['ffmpeg','-loglevel','error','-y','-f','f32le','-ar','44100','-ac','1','-i','-','-c:a','libvorbis','-q:a','6',str(out/'sounds/s7_relay.ogg')],input=(y*.49).astype('<f4').tobytes(),check=True)
+
+if '--relay-only' in sys.argv:
+    build_relay()
+    sys.exit(0)
 build_mesh(out/'vehicle/s7.bin')
-(out/'textures/gui/s7_showroom.png').write_bytes((root.parent/'sports_car/S7_R/check.png').read_bytes())
+(out/'textures/gui/s7_showroom.png').write_bytes((model/'review/Front.png').read_bytes())
 if '--mesh-only' in sys.argv:sys.exit(0)
 for name,col in [('vehicle_summoner','#45e0ff'),('vehicle_recycler','#ff5360'),('vehicle_tuner','#cdff36')]:
     (out/f'items/{name}.json').write_text(json.dumps(dict(model=dict(type='minecraft:model',model='slcatcityfacilities:item/'+name))))
@@ -195,7 +277,8 @@ for i,ch in enumerate('0123456789RN'):
     d.text((i*96+48,70),ch,font=ImageFont.truetype('C:/Windows/Fonts/ariali.ttf',124),anchor='mm',fill='white',stroke_width=1)
 im.save(out/'textures/gui/s7_digits.png')
 rng=np.random.default_rng(72)
-events={}
+build_relay()
+events={'s7_relay':{'sounds':['slcatcityfacilities:s7_relay']}}
 for key,length in [('motor',2),('start',1.18),('open',.47),('close',.55),('brake',.58),('crash',.94)]:
     t=np.arange(round(length*44100))/44100
     noise=rng.standard_normal(t.size)

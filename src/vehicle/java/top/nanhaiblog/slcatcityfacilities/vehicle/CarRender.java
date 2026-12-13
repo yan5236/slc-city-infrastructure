@@ -27,8 +27,14 @@ import org.joml.Vector4f;
 public final class CarRender extends EntityRenderer<Car,CarRender.State> {
     static final int[] COLORS={0xff5710,0x2664dc,0xe7ebef,0x00af90,0x373941,0xb21134};
     private static final RenderPipeline SOLID=pipeline("s7",true),GLASS=pipeline("s7_glass",false);
-    private static final int STRIDE=15,GLYPHS=STRIDE*3;
-    private static final Node[] nodes=new Node[GLYPHS+16];
+    private static final Identifier HALO=Identifier.fromNamespaceAndPath(Vehicles.ID,"core/s7_halo");
+    private static final RenderPipeline GLOW=RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+        .withLocation(HALO).withVertexShader(HALO).withFragmentShader(HALO)
+        .withBlend(com.mojang.blaze3d.pipeline.BlendFunction.LIGHTNING).withCull(false).withDepthWrite(false)
+        .withVertexFormat(DefaultVertexFormat.POSITION_COLOR,VertexFormat.Mode.TRIANGLES).build();
+    private static final int STRIDE=R3Rig.STRIDE,GLYPHS=STRIDE*3;
+    private static final int ARROW=GLYPHS+13,LOW_SIGN=ARROW+1,HIGH_SIGN=ARROW+2,WINGS=HIGH_SIGN+1;
+    private static final Node[] nodes=new Node[WINGS+3];
     private record Node(float x,float y,float z,GpuBuffer[] buffers){}
     /** 向原生渲染分派器提供阴影和可见性，实际三角形由共享缓冲绘制。 */
     public CarRender(EntityRendererProvider.Context context){super(context);shadowRadius=1.55f;}
@@ -58,17 +64,18 @@ public final class CarRender extends EntityRenderer<Car,CarRender.State> {
         if(depth)builder.withoutBlend();
         return builder.build();
     }
-    /** 客户端退出时，在渲染设备销毁前释放共享顶点和索引缓冲。 */
+    /** 客户端退出时，在渲染设备销毁前释放共享三角网格、中控与道路灯光资源。 */
     @SubscribeEvent public static void release(net.neoforged.neoforge.client.event.lifecycle.ClientStoppingEvent event){
         DeckTexture.release();
+        RoadLights.release();
         for(Node node:nodes)if(node!=null)for(GpuBuffer buffer:node.buffers)if(buffer!=null)buffer.close();
         Arrays.fill(nodes,null);
     }
-    /** 校验包含独立轮辐的网格标识，读取三档刚性节点和仪表字形，拒绝超限及不完整的数据。 */
+    /** 校验包含门局部窗轴及灯组的网格标识，读取三档刚性节点和仪表字形，拒绝超限及不完整的数据。 */
     private static void load(){
         try(var in=new DataInputStream(CarRender.class.getResourceAsStream("/assets/slcatcityfacilities/vehicle/s7.bin"))){
-            if(in.readInt()!=0x53375233)throw new IOException("S7R3 mesh required");
-            for(int i=0;i<GLYPHS+13;i++){
+            if(in.readInt()!=R3Rig.MAGIC)throw new IOException("S7R4 mesh required");
+            for(int i=0;i<WINGS;i++){
                 var n=new Node(in.readFloat(),in.readFloat(),in.readFloat(),new GpuBuffer[6]);
                 for(int k=0;k<3;k++){
                     int len=in.readInt();
@@ -92,12 +99,12 @@ public final class CarRender extends EntityRenderer<Car,CarRender.State> {
                 var buffers=new GpuBuffer[6];
                 buffers[0]=RenderSystem.getDevice().createBuffer(()->"S7 aero",GpuBuffer.USAGE_VERTEX,wing.vertices);
                 buffers[3]=RenderSystem.getDevice().createBuffer(()->"S7 aero indices",GpuBuffer.USAGE_INDEX,wing.indices);
-                nodes[GLYPHS+12+i]=new Node(0,.901f,1.372f,buffers);
+                nodes[WINGS+i-1]=new Node(0,.901f,1.372f,buffers);
             }
             if(in.read()!=-1)throw new IOException("S7 unexpected mesh data");
         }catch(IOException ex){throw new UncheckedIOException(ex);}
     }
-    /** 将同一帧的插值进度传给车身和所有活动节点，部署时追加一辆半透明预览。 */
+    /** 车体写完深度后按真实可见表面投射灯光，最后绘制不参与照明的部署虚影。 */
     @SubscribeEvent public static void render(RenderLevelStageEvent.AfterEntities event){
         var mc=Minecraft.getInstance();
         if(mc.player==null||mc.level==null)return;
@@ -111,15 +118,18 @@ public final class CarRender extends EntityRenderer<Car,CarRender.State> {
             draw(event.getModelViewMatrix(),rel,c.getViewYRot(t),c,c.paint(),false,t);
             if(state.outlineColor==0xffff2020)draw(event.getModelViewMatrix(),rel,c.getViewYRot(t),c,c.paint(),true,t);
         }
+        RoadLights.draw(event.getModelViewMatrix(),eye,t);
         if(CarClient.paint>=0){
             var pos=CarUse.placement(mc.player);
             if(pos!=null)draw(event.getModelViewMatrix(),pos.subtract(eye),mc.player.getYRot(),null,CarClient.paint,false,t);
         }
     }
-    /** 汇总本帧需要提交的关节与字形；车身合批始终排除车轮、方向盘、挡杆和转速指针。 */
+    /** 合批车壳之外单独提交灯窗、四轮、指针与字形，预留尾翼、五个读数槽和三个指示灯槽。 */
     private static final class Pose {
-        final Node[] parts=new Node[20];
-        final Matrix4f[] matrices=new Matrix4f[20];
+        final Node[] parts=new Node[R3Rig.PARTS+9];
+        final Matrix4f[] matrices=new Matrix4f[parts.length];
+        int dimTail=-1;
+        final int[] lamp=new int[parts.length];
         int shiftLight=-1;
         float rpm;
         int count;
@@ -133,6 +143,13 @@ public final class CarRender extends EntityRenderer<Car,CarRender.State> {
         Matrix4f add(int index,Matrix4f root){
             Node node=parts[count]=nodes[index];
             return matrices[count++]=new Matrix4f(root).translate(node.x,node.y,node.z);
+        }
+
+        /** 在高位数字窗两侧显示同相转向箭头，中间隔舱择一显示远近光。取自该帧车外灯快照，无需 HUD 或独立计时。 */
+        void indicators(Matrix4f root,R3Rig rig){
+            if(rig.visible(R3Rig.FRONT_L))add(ARROW,root).translate(-.537f,.815f,-.473f).scale(-1,1,1);
+            if(rig.visible(R3Rig.FRONT_R))add(ARROW,root).translate(-.275f,.815f,-.473f);
+            if(rig.visible(R3Rig.LOW))add(rig.visible(R3Rig.HIGH)?HIGH_SIGN:LOW_SIGN,root).translate(-.384f,.842f,-.473f);
         }
 
         /** 将速度、挡位和随转速伸长的灯带置于高位仪表窗，转向时轮圈不会遮挡数字。 */
@@ -150,43 +167,80 @@ public final class CarRender extends EntityRenderer<Car,CarRender.State> {
             add(GLYPHS+12,root).translate(-.525f,.8665f,-.473f).scale(.238f*rpm,.005f,1);
         }
 
-        /** 按实车或部署选择附加尾翼。距离只决定网格精度，四个车轮在开关门、熄火与距离切换时沿用同一组独立轮角。 */
+        /** 保留门轴和近处实体仪表。灯光开启时数字窗单位、转速刻度和指针一同点亮，关灯后恢复环境明暗。 */
         Pose(Matrix4f root,double distance,Car c,float t){
             int lod=distance>1600?2:distance>225?1:0;
             int base=lod*STRIDE;
-            float turn=c==null?0:c.pose.steer(t);
-            boolean closed=turn==0;
-            if(c!=null)for(int i=0;i<4;i++)closed&=c.pose.panel(c,i,t)==0;
-            if(closed)add(base+14,root);
-            else{
-                add(base,root);
-                add(base+1,root).rotateX(c.pose.panel(c,2,t)*.977f);
-                add(base+2,root).rotateX(-c.pose.panel(c,3,t)*1.134f);
-                add(base+3,root).rotateY(-c.pose.panel(c,0,t)*1.1f);
-                add(base+7,root).rotateY(c.pose.panel(c,1,t)*1.1f);
-                add(base+4,root).rotateY(-turn*.401f);
-                add(base+8,root).rotateY(-turn*.401f);
+            var rig=R3Rig.capture(c,t,false);
+            boolean closed=rig.closed();
+            add(base+(closed?R3Rig.PARTS:0),root);
+            if(!closed)for(int part:new int[]{1,2,4,8})rig.rotate(part,add(base+part,root));
+            for(int side=0;side<2;side++){
+                int door=side==0?3:7;
+                Node hinge=nodes[base+door];
+                var parent=closed?new Matrix4f(root).translate(hinge.x,hinge.y,hinge.z):rig.rotate(door,add(base+door,root));
+                int glass=side==0?R3Rig.WINDOW_L:R3Rig.WINDOW_R;
+                rig.rotate(glass,add(base+glass,parent));
+                if(rig.visible(glass+1)){
+                    lamp[count]=glass+1;
+                    add(base+glass+1,parent);
+                }
+            }
+            for(int part=R3Rig.DAY;part<=R3Rig.MEDIA;part++){
+                if(!rig.visible(part)||part==R3Rig.MEDIA&&c==DeckClient.car)continue;
+                if(rig.brightness(part)<1)dimTail=count;
+                lamp[count]=part;
+                add(base+part,root);
             }
             Tune kit=c!=null?c.tune():CarClient.selected==null?Tune.STOCK:Tune.load(CarClient.selected.kit());
             int aero=kit.part(Tune.AERO);
-            if(aero!=0)add(GLYPHS+12+aero,root).rotateX(c==null?0:-c.pose.panel(c,3,t)*1.134f);
+            if(aero!=0)rig.rotate(2,add(WINGS+aero-1,root));
+            boolean backlit=rig.visible(R3Rig.LOW);
+            if(lod==0){
+                if(backlit)lamp[count]=R3Rig.DIAL;
+                add(base+R3Rig.DIAL,root);
+            }
             firstWheel=count;
             float k=c==null?0:Mth.clamp((Math.abs(c.speed())*72-18)/66,0,1);
             blur=k*k*(3-2*k)*.945f;
             for(int i=0;i<4;i++){
-                var m=add(base+5+(i/2)*4+i%2,root);
-                if(i%2==0)m.rotateY(-turn*.401f);
+                int part=5+(i/2)*4+i%2;
+                var m=rig.rotate(part,add(base+part,root));
                 if(c!=null)m.rotateX(-c.pose.roll(i,t));
             }
-            // 转向轴指向驾驶员并向上倾斜 21°，与源工程的转向柱共轴。
-            add(base+11,root).rotate(-turn*135*Mth.DEG_TO_RAD,0,.35836795f,.93358043f);
+            rig.rotate(11,add(base+11,root));
             add(base+12,root).rotateX(c==null?0:c.pose.lever(t));
+            if(backlit)lamp[count]=R3Rig.DIAL;
             add(base+13,root).rotateZ(c==null?0:-244*Mth.DEG_TO_RAD*CarPose.rpm(c));
-            if(c!=null&&c.seat(0)>=0&&distance<100)instruments(root,c);
+            if(c!=null&&distance<100){
+                indicators(root,rig);
+                if(c.seat(0)>=0)instruments(root,c);
+            }
         }
     }
 
-    /** 先画实体、轮辐和玻璃，再把座舱屏贴到本车中控，描边和预览不显示中控内容。 */
+    /** 给灯具第三层指定色温，夜间光晕更明显。制动和转向可以在不同发光面同时显示。 */
+    private static Vector4f glow(int part,float gain){
+        return switch(part){
+            case R3Rig.TAIL,R3Rig.BRAKE,R3Rig.CENTER -> new Vector4f(1,.028f,.04f,gain);
+            case R3Rig.LOW,R3Rig.HIGH -> new Vector4f(.78f,.91f,1,gain*.56f);
+            case R3Rig.REVERSE -> new Vector4f(.78f,.91f,1,gain);
+            default -> new Vector4f(1,.4f,.008f,gain);
+        };
+    }
+
+    /** 传入灯罩朝向与两侧转向状态。打灯一侧减弱白色溢光，保留真实光芯，让琥珀色灯带清晰可见。 */
+    private static Vector3f direction(int part,int flash){
+        int facing=switch(part){
+            case R3Rig.LOW,R3Rig.HIGH,R3Rig.FRONT_L,R3Rig.FRONT_R -> -1;
+            case R3Rig.REPEAT_L,R3Rig.REPEAT_R -> 0;
+            default -> 1;
+        };
+        if(part!=R3Rig.LOW&&part!=R3Rig.HIGH)return new Vector3f(facing,1,1);
+        return new Vector3f(facing,(flash&1)!=0?.25f:1,(flash&2)!=0?.25f:1);
+    }
+
+    /** 先画车身与玻璃再画深度遮挡的光晕。虚影和回收轮廓不呈现光晕或私人中控。 */
     private static void draw(Matrix4f view,Vec3 pos,float yaw,Car car,int paint,boolean outline,float t){
         if(nodes[0]==null)load();
         var root=new Matrix4f(view).translate((float)pos.x,(float)pos.y,(float)pos.z).rotateY((180-yaw)*Mth.DEG_TO_RAD).scale(Car.SCALE);
@@ -195,6 +249,7 @@ public final class CarRender extends EntityRenderer<Car,CarRender.State> {
         Pose pose=new Pose(root,pos.lengthSqr(),car,t);
         int count=pose.count;
         int rgb=COLORS[paint];
+        float ambient=car==null?1:.36f+.64f*car.level().getMaxLocalRawBrightness(car.blockPosition().above())/15f;
         Vector4f tint=new Vector4f((rgb>>16)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f,1);
         int[] slots=new int[count*3];
         var pending=new ArrayList<net.minecraft.client.renderer.DynamicUniforms.Transform>(count*3);
@@ -204,22 +259,27 @@ public final class CarRender extends EntityRenderer<Car,CarRender.State> {
             if(pose.parts[i].buffers[k]==null)continue;
             if(pose.wheel(i)&&k==2&&pose.blur==0)continue;
             Matrix4f m=pose.matrices[i];
-            Vector4f color=k==1?tint:new Vector4f(1);
+            Vector4f color=k==1?new Vector4f(tint):new Vector4f(1);
+            if(i==pose.dimTail)color=new Vector4f(R3Rig.TAIL_INTENSITY,R3Rig.TAIL_INTENSITY,R3Rig.TAIL_INTENSITY,1);
             if(pose.wheel(i)&&k!=0)color=new Vector4f(1,1,1,k==1?1-pose.blur:pose.blur);
+            if(pose.lamp[i]==0&&i<pose.firstWheel+7)color.mul(ambient,ambient,ambient,1);
+            if(k==2&&pose.lamp[i]!=0)color=glow(pose.lamp[i],(1.46f-ambient)*(i==pose.dimTail?.3f:1));
             if(i==pose.shiftLight)color=pose.rpm>=.8125f?new Vector4f(1,.13f,.16f,1):new Vector4f(.25f,.85f,1,1);
             if(car==null)color=new Vector4f(.13f,.65f,1,.32f);
             if(outline)color=new Vector4f(8,0,0,1);
             slots[k*count+i]=pending.size();
-            pending.add(new net.minecraft.client.renderer.DynamicUniforms.Transform(m,color,zero,identity));
+            var direction=k==2&&pose.lamp[i]!=0?direction(pose.lamp[i],car.controls.flash()):zero;
+            pending.add(new net.minecraft.client.renderer.DynamicUniforms.Transform(m,color,direction,identity));
         }
         var transforms=RenderSystem.getDynamicUniforms().writeTransforms(pending.toArray(net.minecraft.client.renderer.DynamicUniforms.Transform[]::new));
         try(var pass=RenderSystem.getDevice().createCommandEncoder().createRenderPass(()->"S7",target.getColorTextureView(),OptionalInt.empty(),target.getDepthTextureView(),OptionalDouble.empty())){
             RenderSystem.bindDefaultUniforms(pass);
-            for(int layer=0;layer<4;layer++){
+            for(int layer=0;layer<(outline||car==null?4:5);layer++){
                 if(layer==2&&pose.blur==0)continue;
-                int k=layer==3?2:layer==1?0:1;
-                pass.setPipeline(layer>=2||car==null?GLASS:SOLID);
+                int k=layer>=3?2:layer==1?0:1;
+                pass.setPipeline(layer==4?GLOW:layer>=2||car==null?GLASS:SOLID);
                 for(int i=0;i<count;i++){
+                    if(k==2&&(pose.lamp[i]!=0)!=(layer==4))continue;
                     boolean spinning=pose.wheel(i)&&pose.blur>0;
                     if(k==1&&spinning!=(layer==2))continue;
                     if(k==2&&pose.wheel(i)&&!spinning)continue;

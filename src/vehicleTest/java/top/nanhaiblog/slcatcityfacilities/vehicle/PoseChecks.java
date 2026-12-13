@@ -12,7 +12,7 @@ final class PoseChecks {
             throw new AssertionError("S7 angle "+actual+" expected "+expected);
     }
 
-    /** 连续两百刻跨周并倒车；检查半刻位置、轴间轮径差、弯道内外轮差与挡杆换挡回弹。 */
+    /** 连续两百刻跨周并倒车；检查行程、内外轮转向半径、左右对称和挡杆换挡回弹。 */
     static void verify(){
         var pose=new CarPose();
         double total=0;
@@ -32,6 +32,12 @@ final class PoseChecks {
         angle(pose.roll(0,1),1.0852/.354);
         angle(pose.roll(2,1),.9148/.354);
         angle(pose.steer(.5f),.5);
+        float inner=R3Rig.wheelAngle(-1,true),outer=R3Rig.wheelAngle(-1,false);
+        angle(inner,Math.toRadians(23));
+        angle(R3Rig.wheelAngle(1,false),-inner);
+        angle(R3Rig.wheelAngle(1,true),-outer);
+        if(Math.abs(2.72/Math.tan(outer)-2.72/Math.tan(inner)-1.704)>.0001)
+            throw new AssertionError("S7 front steering radii");
         for(int i=0;i<4;i++)pose.advance(.2f,0,0,1);
         float drive=pose.lever(1);
         pose.advance(.3f,0,0,2);

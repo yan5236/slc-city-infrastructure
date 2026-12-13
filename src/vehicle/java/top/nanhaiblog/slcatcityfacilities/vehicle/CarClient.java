@@ -71,9 +71,9 @@ public final class CarClient {
     @SubscribeEvent public static void join(EntityJoinLevelEvent e){
         if(e.getLevel().isClientSide()&&e.getEntity() instanceof Car c)cars.add(c);
     }
-    /** 区块卸载或回收车辆时释放引用并终止引擎循环。 */
+    /** 仅响应客户端卸载，避免单人集成服在另一线程移除同编号车辆，打断渲染或引擎循环。 */
     @SubscribeEvent public static void leave(EntityLeaveLevelEvent e){
-        if(e.getEntity() instanceof Car c){cars.remove(c);motors.remove(c);}
+        if(e.getLevel().isClientSide()&&e.getEntity() instanceof Car c){cars.remove(c);motors.remove(c);}
     }
     /** 判断本机玩家当前是否处于座位中。 */
     private static boolean seated(){
@@ -155,10 +155,19 @@ public final class CarClient {
     }
     /** 乘车时不绘制持有的工具，防止遮挡仪表和风挡。 */
     @SubscribeEvent public static void hand(RenderHandEvent e){if(seated())e.setCanceled(true);}
-    /** 仅在驾驶员未展开中控时绘制仪表，避免遮挡底栏。 */
+    /** 仅主驾显示右下角表盘，第一人称按画面宽度收窄。隐藏界面时只保留真实座舱中的仪表。 */
     @SubscribeEvent public static void hud(RenderGuiEvent.Post e){
-        var p=Minecraft.getInstance().player;
-        if(p!=null&&p.getVehicle() instanceof Car c&&c.seat(0)==p.getId()&&!(Minecraft.getInstance().screen instanceof DeckScreen))Garage.dial(e.getGuiGraphics(),c);
+        var mc=Minecraft.getInstance();
+        var p=mc.player;
+        if(mc.options.hideGui||p==null||!(p.getVehicle() instanceof Car c)||c.seat(0)!=p.getId()||mc.screen instanceof DeckScreen)return;
+        var g=e.getGuiGraphics();
+        g.pose().pushMatrix();
+        if(mc.options.getCameraType().isFirstPerson()){
+            float scale=Math.clamp(g.guiWidth()/1040f,.5f,1f);
+            g.pose().translate(g.guiWidth(),g.guiHeight()).scale(scale,scale).translate(-g.guiWidth(),-g.guiHeight());
+        }
+        Garage.dial(g,c);
+        g.pose().popMatrix();
     }
     /** 循环声跟随车辆世界位置，模拟换挡后回落的转速。 */
     private static final class Motor extends AbstractTickableSoundInstance {

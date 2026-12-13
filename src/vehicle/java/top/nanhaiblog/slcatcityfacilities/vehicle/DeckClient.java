@@ -43,8 +43,8 @@ public final class DeckClient {
     /** 返回本刻由原版音乐管理器持有、车机需要暂停的那首配乐，空值表示没有待暂停的音源。 */
     public static SoundInstance heldMusic(){return heldMusic;}
 
-    /** 提供原版控制设置内可修改的车机快捷键。 */
-    @SubscribeEvent public static void keys(RegisterKeyMappingsEvent event){event.register(KEY);}
+    /** 在控制设置内注册车机、方向灯、主灯和电窗快捷键。 */
+    @SubscribeEvent public static void keys(RegisterKeyMappingsEvent event){event.register(KEY);Dashboard.register(event);}
 
     /** 在物理客户端注册两个下行通道，专服无需加载声音与图形类。 */
     @SubscribeEvent public static void handlers(RegisterClientPayloadHandlersEvent event){
@@ -118,12 +118,13 @@ public final class DeckClient {
         DeckTexture.reset();
     }
 
-    /** 两名玩家各自选择是否展开界面；只有车机内的页面操作广播，不强制对方弹窗。 */
+    /** 在更新本机座位后消费灯窗和车机键，同步两人共享状态，展开界面只影响自己。 */
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
         var mc=Minecraft.getInstance();
         var p=mc.player;
         Car next=p!=null&&p.isAlive()&&p.getVehicle() instanceof Car c&&!c.isRemoved()?c:null;
         if(next!=car)switchSeat(mc,next);
+        Dashboard.tick(mc,car);
         while(KEY.consumeClick())if(car!=null&&mc.screen==null)mc.setScreen(new DeckScreen());
         if(car==null)return;
         long now=car.level().getGameTime();

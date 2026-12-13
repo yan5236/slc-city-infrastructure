@@ -20,6 +20,9 @@ public final class Car extends Entity {
     private static final EntityDataAccessor<Float> STEER=SynchedEntityData.defineId(Car.class,EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> KIT=SynchedEntityData.defineId(Car.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> SLIP=SynchedEntityData.defineId(Car.class,EntityDataSerializers.FLOAT);
+    static final EntityDataAccessor<Integer> CONTROLS=SynchedEntityData.defineId(Car.class,EntityDataSerializers.INT);
+    final CarControls controls=new CarControls(this);
+    private String savedRight;
     private final Powertrain drive=new Powertrain();
     private final InterpolationHandler interpolation=new InterpolationHandler(this,3);
     public final float[] opening=new float[4];
@@ -31,9 +34,10 @@ public final class Car extends Entity {
     private final CarMotion motion=new CarMotion();
     /** 由注册表创建未部署车辆，位置由生成方决定。 */
     public Car(EntityType<? extends Car> type,Level level){super(type,level);}
-    /** 初始化两侧空座、关闭的盖板及静止状态。 */
+    /** 初始化两侧空座、关闭的盖板、灯光和车窗，车辆保持静止。 */
     protected void defineSynchedData(SynchedEntityData.Builder b){
         b.define(DRIVER,-1).define(RIGHT,-1).define(PARTS,0).define(COLOR,0).define(SPEED,0f).define(STEER,0f).define(KIT,0).define(SLIP,0f);
+        b.define(CONTROLS,0);
     }
     /** 读取服务端批准的配件组合，供物理、仪表和三维模型使用。 */
     Tune tune(){return Tune.load(entityData.get(KIT));}
@@ -72,10 +76,17 @@ public final class Car extends Entity {
     }
     /** 乘坐请求需有本车服务端预留的座位。 */
     protected boolean canAddPassenger(Entity e){return seat(0)==e.getId()||seat(1)==e.getId();}
+    /** 原版载入 RootVehicle 会跳过 board 强制挂载玩家。只为读档时实际挂载的玩家重建座位，旧档缺少侧别时回到主驾。 */
+    @Override protected void addPassenger(Entity e){
+        super.addPassenger(e);
+        if(savedRight==null||!(e instanceof ServerPlayer))return;
+        if(seat(0)<0&&seat(1)<0)entityData.set(savedRight.equals(e.getStringUUID())?RIGHT:DRIVER,e.getId());
+        savedRight=null;
+    }
     /** 离座清理对应座位、驾驶计时与本人的音源，保留另一人的驾驶权限。 */
     protected void removePassenger(Entity e){
         super.removePassenger(e);
-        if(!level().isClientSide()){
+        if(!level().isClientSide()&&(seat(0)==e.getId()||seat(1)==e.getId())){
             exited=seat(0)==e.getId()?0:1;
             entityData.set(exited==0?DRIVER:RIGHT,-1);
             if(exited==0&&run!=null){run.leave();run=null;}
@@ -112,7 +123,7 @@ public final class Car extends Entity {
     public boolean hurtServer(ServerLevel l,DamageSource source,float amount){return false;}
     /** 客户端平滑过渡服务端发送的位置与角度。 */
     public InterpolationHandler getInterpolation(){return interpolation;}
-    /** 服务端在静止早退前推进车机、计时赛和驾驶输入，客户端插值车身和座舱姿态。 */
+    /** 服务端在停车早退前推进电窗、回正检测和制动灯。倒车时反向踩油门也会制动，滑行不会点亮高位灯。 */
     public void tick(){
         super.tick();
         if(level().isClientSide())pose.remember(opening);
@@ -127,6 +138,7 @@ public final class Car extends Entity {
         drive.step(tune(),speed(),throttle,wheel,input.jump(),onGround(),waiting||driver==null||entityData.get(PARTS)!=0);
         if((input.jump()||Math.abs(drive.slip)>6)&&Math.abs(speed())>.52f&&tickCount%12==0)CarAudio.play(this,"brake",1f);
         entityData.set(STEER,drive.steer);
+        controls.tick(drive.steer,input.jump()||speed()*throttle<0);
         float old=getYRot();
         if(drive.speed==0&&speed()==0&&onGround()&&tickCount%5!=0)return;
         float v=motion.advance(this,drive.speed,drive.rotation,drive.slip,driver);
@@ -138,12 +150,16 @@ public final class Car extends Entity {
             p.setYHeadRot(p.getYRot());
         }
     }
-    /** 保存车主、车漆、改装编码与开合状态，乘客运行时编号不跨存档复用。 */
+    /** 只记录副驾稳定身份以区分单人原座，主驾驶回退兼容旧档。车辆设置与灯窗一起保存，不保存运行时编号。 */
     protected void addAdditionalSaveData(ValueOutput o){
         o.putInt("Tuning",tune().bits());o.putString("Owner",owner);o.putInt("Paint",paint());o.putInt("Panels",entityData.get(PARTS));
+        for(var p:getPassengers())if(p.getId()==seat(1))o.putString("RightRider",p.getStringUUID());
+        controls.save(o);
     }
-    /** 恢复静止车辆、校验配件并过滤未知面板位。 */
+    /** 读取车身和灯窗设置，保留原乘客侧别供原版紧接着恢复骑乘，不提前占座。 */
     protected void readAdditionalSaveData(ValueInput i){
         tune(Tune.load(i.getIntOr("Tuning",0)));owner=i.getStringOr("Owner","");paint(i.getIntOr("Paint",0));entityData.set(PARTS,i.getIntOr("Panels",0)&15);
+        savedRight=i.getStringOr("RightRider","");
+        controls.load(i);
     }
 }

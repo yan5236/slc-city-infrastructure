@@ -10,13 +10,14 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /** 每辆车独立的座舱会话。只向当前两名乘员发送状态，歌曲、播放位置和页面均不写存档。 */
 final class Cabin {
-    static final int HOME=0, MUSIC=1, LIBRARY=2, APPS=3;
+    static final int HOME=0, MUSIC=1, LIBRARY=2, APPS=3, LIGHTS=4;
     static final int PAGE=0, PANEL=1, SELECT=2, PAUSE=3, SEEK=4, SYNC=5, CLOSE_ALL=6;
+    static final int SIGNAL=7, BEAM=8, WINDOW=9;
     static final int MAX_BLOCKS=12000, BLOCK_BYTES=3208, MAX_LRC=8000;
     private static final State EMPTY=new State(-1,HOME,-1,0,0,0,0,false,0,"","");
     State state=EMPTY;
     private int lastBlock=-1;
-    private final long[] lastInput={-1,-1};
+    private final long[][] lastInput=new long[2][6];
 
     /** 本机离座时抹去乘车快照，再次乘坐必须重新获取服务端数据。 */
     void clearView(){state=EMPTY;}
@@ -53,9 +54,9 @@ final class Cabin {
             b.writeInt(s.blocks);b.writeInt(s.start);b.writeLong(s.at);b.writeBoolean(s.playing);
             b.writeInt(s.revision);b.writeUtf(s.title,96);b.writeUtf(s.lyrics,MAX_LRC);
         }
-        /** 限定页号、时长与起始位置，截断异常状态的可用区间。 */
+        /** 读取含灯窗页的页面编号，将时长与起始位置限制在可播放区间。 */
         private static State read(FriendlyByteBuf b){
-            int id=b.readInt(),page=Math.min(APPS,b.readUnsignedByte()),owner=b.readInt();
+            int id=b.readInt(),page=Math.min(LIGHTS,b.readUnsignedByte()),owner=b.readInt();
             long token=b.readLong();
             int count=Math.clamp(b.readInt(),0,MAX_BLOCKS);
             return new State(id,page,owner,token,count,Math.clamp(b.readInt(),0,count),b.readLong(),
@@ -93,18 +94,26 @@ final class Cabin {
         return c.seat(0)==player.getId()||c.seat(1)==player.getId()?c:null;
     }
 
-    /** 对两个座位执行相同的停车检查；按目标开合而非盲目翻转，避免两人同时操作抵消。 */
+    /** 车门和盖板限停车操作，灯窗行驶中可用。同步、主灯、转向、两侧车窗分别限流，避免重登同步吞掉首次点击。 */
     private void act(Car c,ServerPlayer player,Request r){
         int seat=c.seat(0)==player.getId()?0:1;
         long now=c.level().getGameTime();
-        if(lastInput[seat]==now)return;
-        lastInput[seat]=now;
+        int channel=switch(r.action){
+            case SIGNAL -> 1;
+            case BEAM -> 2;
+            case WINDOW -> r.value<5?3:4;
+            case SYNC -> 5;
+            default -> 0;
+        };
+        if(lastInput[seat][channel]==now+1)return;
+        lastInput[seat][channel]=now+1;
         State s=state;
         int pos=s.position(now);
         switch(r.action){
             case SYNC -> {PacketDistributor.sendToPlayer(player,snapshot(c));return;}
+            case SIGNAL,BEAM,WINDOW -> {c.controls.request(r.action,r.value);return;}
             case PAGE -> {
-                if(r.value<HOME||r.value>APPS||s.page==r.value)return;
+                if(r.value<HOME||r.value>LIGHTS||s.page==r.value)return;
                 state=new State(c.getId(),r.value,s.owner,s.token,s.blocks,s.start,s.at,s.playing,s.revision,s.title,s.lyrics);
             }
             case PANEL,CLOSE_ALL -> {

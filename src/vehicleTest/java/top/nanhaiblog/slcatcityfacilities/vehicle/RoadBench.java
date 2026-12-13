@@ -19,7 +19,7 @@ public final class RoadBench {
     private static int stage,ticks;
     private static long last;
     private static final List<Long> samples=new ArrayList<>();
-    /** 双端车机与赛车录制跳过单机建档，否则等待标题画面，按选项进入性能或驾驶回放。 */
+    /** 双端录制跳过建档，单机用独立世界按选项进入灯影与车窗检查、重登检查、性能测试或驾驶回放。 */
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
         if(Boolean.getBoolean("s7.console")||Boolean.getBoolean("s7.race"))return;
         var mc=Minecraft.getInstance();
@@ -32,9 +32,11 @@ public final class RoadBench {
             org.lwjgl.glfw.GLFW.glfwSetWindowSize(mc.getWindow().handle(),1280,720);
             var settings=new LevelSettings("S7",GameType.CREATIVE,false,Difficulty.PEACEFUL,true,new GameRules(FeatureFlags.DEFAULT_FLAGS),WorldDataConfiguration.DEFAULT);
             stage=1;
-            mc.createWorldOpenFlows().createFreshLevel("S7-"+System.currentTimeMillis(),settings,new WorldOptions(42,false,false),WorldPresets::createFlatWorldDimensions,mc.screen);
+            mc.createWorldOpenFlows().createFreshLevel(R3Checks.WORLD,settings,new WorldOptions(42,false,false),WorldPresets::createFlatWorldDimensions,mc.screen);
             return;
         }
+        if(stage!=0&&"1".equals(System.getenv("S7_LIGHT_TEST"))){BeamChecks.tick(mc);return;}
+        if(stage!=0&&"1".equals(System.getenv("S7_R3"))){R3Checks.tick(mc);return;}
         if(stage==5||("1".equals(System.getenv("S7_FILM"))&&stage!=0)){
             if(stage==5&&DriveFilm.tick==0&&!CarClient.cars.isEmpty())return;
             if(DriveFilm.tick>0||mc.screen==null)DriveFilm.step(mc);

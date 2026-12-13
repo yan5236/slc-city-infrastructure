@@ -28,7 +28,19 @@ final class FilmSetup {
         }catch(ReflectiveOperationException ex){throw new AssertionError(ex);}
         mc.setScreen(screen);
     }
-    /** 添加没有外部网络连接的测试乘客，使用真实乘坐关系检查双人同时在车内的情况。 */
+    /** 在测试服建立无外部连接的玩家，先同步档案再加入场景，供乘坐和行人投影测试共用。 */
+    static ServerPlayer player(ServerLevel level,double x,double z){
+        var server=level.getServer();
+        var profile=new GameProfile(UUID.randomUUID(),"Guest");
+        var guest=new ServerPlayer(server,level,profile,ClientInformation.createDefault());
+        guest.connection=new ServerGamePacketListenerImpl(server,new Connection(PacketFlow.SERVERBOUND),guest,CommonListenerCookie.createInitial(profile,false));
+        guest.snapTo(x,-60,z,-90,10);
+        server.getPlayerList().getPlayers().getFirst().connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(guest)));
+        level.addNewPlayer(guest);
+        guest.connection.markClientLoaded();
+        return guest;
+    }
+    /** 添加或移除测试乘客，使用真实乘坐关系检查双人同时在车内的情况。 */
     static void guest(Minecraft mc,int phase){
         int id=CarClient.cars.iterator().next().getId();
         var server=mc.getSingleplayerServer();
@@ -36,13 +48,7 @@ final class FilmSetup {
             var level=server.overworld();
             Car car=(Car)level.getEntity(id);
             if(phase==0){
-                var profile=new GameProfile(UUID.randomUUID(),"Guest");
-                passenger=new ServerPlayer(server,level,profile,ClientInformation.createDefault());
-                passenger.connection=new ServerGamePacketListenerImpl(server,new Connection(PacketFlow.SERVERBOUND),passenger,CommonListenerCookie.createInitial(profile,false));
-                passenger.snapTo(-3,-60,-.8,-90,10);
-                server.getPlayerList().getPlayers().getFirst().connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(passenger)));
-                level.addNewPlayer(passenger);
-                passenger.connection.markClientLoaded();
+                passenger=player(level,-3,-.8);
                 ImpactChecks.permissions(server.getPlayerList().getPlayers().getFirst(),passenger,car);
                 car.toggle(1);
             }else if(phase==1){

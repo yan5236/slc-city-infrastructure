@@ -15,7 +15,7 @@ public final class CarUse {
         var hit=p.level().clip(new ClipContext(center.add(0,1.5,0),center.add(0,-3,0),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
         return hit.getType()==HitResult.Type.MISS?null:hit.getLocation();
     }
-    /** 将射线转入车身坐标，避免斜停时选中外包围盒的空角。 */
+    /** 将射线转入车身空间并绕 R3 门轴反旋转，使用与渲染一致的缓动角度，避免门在转动时选中旧位置。 */
     public static Hit target(Player p){
         Vec3 eye=p.getEyePosition(),end=eye.add(p.getLookAngle().scale(p.entityInteractionRange()+1));
         end=p.level().clip(new ClipContext(eye,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getLocation();
@@ -24,10 +24,11 @@ public final class CarUse {
             Vec3 a=local(c,eye),b=local(c,end);
             for(int i=0;i<2;i++){
                 int side=i==0?-1:1;
-                double angle=c.opening[i]*1.1*side;
-                Vec3 hinge=new Vec3(side*.92,0,-.76);
+                double amount=c.opening[i];
+                double angle=amount*amount*(3-2*amount)*1.1*side;
+                Vec3 hinge=new Vec3(side*.977,0,-.809);
                 Vec3 u=a.subtract(hinge).yRot((float)-angle),v=b.subtract(hinge).yRot((float)-angle);
-                near=check(near,c,i,new AABB(-.10,.21,0,.10,1.09,1.48),u,v);
+                near=check(near,c,i,new AABB(-.12,.21,0,.12,1.09,1.42),u,v);
                 if(c.open(i))near=check(near,c,4+i,new AABB(side*.12,.22,-.35,side*.76,1.09,.57),a,b);
             }
             near=check(near,c,2,new AABB(-1,.11,-2.36,1,c.open(2)?1.7:.82,-.78),a,b);

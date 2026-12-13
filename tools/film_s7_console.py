@@ -5,6 +5,7 @@ import json
 import socket
 import re
 import subprocess
+import sys
 import time
 import numpy as np
 from verify_network import ROOT, launch, close
@@ -64,7 +65,8 @@ def export(root):
 
 
 def run():
-    """仅对本项目已有 EULA 授权的本机回环地址启动专服，独立游戏目录内的文件均为本次测试产物。"""
+    """仅在已有 EULA 授权的回环服上运行。--r3 只验证两端灯窗交互，默认保留原有音乐实录。"""
+    controls = '--r3' in sys.argv
     if 'eula=true' not in (VERSION / 'run/server/eula.txt').read_text('utf-8-sig').splitlines():
         raise RuntimeError('测试服务端尚未获得授权')
     config = json.loads((LOCAL / f'network-launch-{TARGET}.json').read_text('utf-8'))
@@ -85,6 +87,8 @@ def run():
         cfg = config[side]
         cfg['directory'] = str(directory)
         cfg['command'][1:1] = ['-Ds7.console=true', '-Xmx2304m']
+        if controls:
+            cfg['command'].insert(1, '-Ds7.controls=true')
         if side == 'server':
             (directory / 'eula.txt').write_text('eula=true\n')
             (directory / 'server.properties').write_text(
@@ -95,7 +99,8 @@ def run():
                 '{"block":"minecraft:grass_block","height":1}],"biome":"minecraft:plains"}\n')
         else:
             if side == 'client':
-                demo(directory / 'demo')
+                if not controls:
+                    demo(directory / 'demo')
             else:
                 cfg['command'].insert(1, '-DparkingNetworkObserver=true')
             (directory / 'options.txt').write_text(
@@ -125,13 +130,15 @@ def run():
                 break
             time.sleep(.5)
         for side in ['client', 'observer']:
-            assert 'S7 FILM PASS' in (OUTPUT / (side + '.log')).read_text('utf-8', errors='replace'), side
-            assert len(list((OUTPUT / side / 'screenshots').glob('*.png'))) == 840
-        print('S7 TCP FILM PASS', flush=True)
+            marker = 'S7 CONTROLS PASS' if controls else 'S7 FILM PASS'
+            assert marker in (OUTPUT / (side + '.log')).read_text('utf-8', errors='replace'), side
+            assert len(list((OUTPUT / side / 'screenshots').glob('*.png'))) == (1 if controls else 840)
+        print('S7 TCP CONTROLS PASS' if controls else 'S7 TCP FILM PASS', flush=True)
     finally:
         for side in ['observer', 'client', 'server']:
             close(processes.get(side))
-    export(OUTPUT)
+    if not controls:
+        export(OUTPUT)
 
 
 if __name__ == '__main__':

@@ -5,6 +5,7 @@ final class CarPose {
     private static final float TAU=(float)(2*Math.PI);
     private final float[] phase=new float[4],step=new float[4],lastOpening=new float[4];
     private float lastSteer,steer,lastLever,lever;
+    private final float[] glass=new float[2],lastGlass=new float[2];
     private int previousGear;
     private float impulse;
 
@@ -25,8 +26,13 @@ final class CarPose {
     /** 保存动画步进前的开度；下一次渲染在两次仿真采样之间插值。 */
     void remember(float[] panels){System.arraycopy(panels,0,lastOpening,0,4);}
 
-    /** 位移取自客户端已插值的车身，按中间航向投影到车头方向；跳跃和传送不计入轮程。 */
+    /** 记录两窗实际行程并采样插值车身的轮程；首次跟踪直接采用服务端给出的开度。 */
     void update(Car car){
+        for(int i=0;i<2;i++){
+            lastGlass[i]=glass[i];
+            glass[i]=car.controls.opening(i);
+            if(car.tickCount<=1)lastGlass[i]=glass[i];
+        }
         double yaw=Math.toRadians(car.getYRot());
         float turn=(float)Math.toRadians(net.minecraft.util.Mth.wrapDegrees(car.getYRot()-car.yRotO));
         double heading=yaw-turn*.5;
@@ -65,6 +71,9 @@ final class CarPose {
 
     /** 前轮与方向盘共用同一插值后的转向输入。 */
     float steer(float t){return lastSteer+(steer-lastSteer)*t;}
+
+    /** 按渲染进度插值单侧玻璃，方向反转时仍然从当前开度出发。 */
+    float window(int side,float t){return lastGlass[side]+(glass[side]-lastGlass[side])*t;}
 
     /** 输出挡杆相对空挡的前后倾角，换挡时包含短行程脉冲。 */
     float lever(float t){return lastLever+(lever-lastLever)*t;}

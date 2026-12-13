@@ -1,6 +1,12 @@
 {
   "key.slcatcityfacilities.cockpit": "Toggle car display",
   "key.slcatcityfacilities.race": "Join or leave a timed race",
+  "key.slcatcityfacilities.s7_left": "Left turn signal",
+  "key.slcatcityfacilities.s7_right": "Right turn signal",
+  "key.slcatcityfacilities.s7_hazard": "Hazard lights",
+  "key.slcatcityfacilities.s7_light": "Cycle low beam, high beam and off",
+  "key.slcatcityfacilities.s7_window_left": "Raise or lower left window",
+  "key.slcatcityfacilities.s7_window_right": "Raise or lower right window",
   "item.slcatcityfacilities.vehicle_summoner": "Vehicle Deployer",
   "item.slcatcityfacilities.vehicle_tuner": "Vehicle Tuner",
   "item.slcatcityfacilities.vehicle_recycler": "Vehicle Recycler",

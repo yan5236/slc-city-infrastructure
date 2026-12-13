@@ -92,9 +92,9 @@ final class TuningScreen extends Screen {
         texture.upload();last=car;mouseX=x;mouseY=y;dirty=false;
     }
 
-    /** 更新三维观察角、鼠标悬停和改装草稿，不在绘图过程中修改实体。 */
+    /** 按目标车的实时门窗、灯光和草稿尾翼预览，未瞄准时显示原厂静态车。 */
     public void render(GuiGraphics g,int mx,int my,float t){
-        var car=Showroom.orbit(target==null?0:target.paint(),draft.part(Tune.AERO),(int)angle,(int)elevation);
+        var car=Showroom.orbit(target,draft.part(Tune.AERO),(int)angle,(int)elevation);
         int x=(mx-left)*W/w,y=(my-top)*H/h;
         if(dirty||last!=car||x!=mouseX||y!=mouseY)upload(car,x,y);
         g.fill(0,0,width,height,0xaa050810);

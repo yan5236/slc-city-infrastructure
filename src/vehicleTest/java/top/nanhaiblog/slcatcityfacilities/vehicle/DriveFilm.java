@@ -43,7 +43,7 @@ public final class DriveFilm {
                 l.setBlockAndUpdate(new BlockPos(x,-60,z),(x==6||x==-6||x==0&&z%6<3?Blocks.WHITE_CONCRETE:Blocks.GRAY_CONCRETE).defaultBlockState());
         });
     }
-    /** 按实际动力曲线留出加速和制动时间，以每刻一帧保存真实帧缓冲，开启 S7_DETAIL 时还验证仪表、转向和停车开门。 */
+    /** 驾驶回放默认逐刻保存帧缓冲，S7_CHECK_ONLY 仅运行断言，S7_DETAIL 追加仪表、转向和停车开门检查。 */
     static void step(Minecraft mc){
         if(mc.player==null||mc.level==null)return;
         var p=mc.player;
@@ -62,7 +62,7 @@ public final class DriveFilm {
         if((tick==661&&extra<78)||(tick==713&&extra<130))extra++;
         else tick++;
         if("1".equals(System.getenv("S7_DETAIL")))PoseChecks.frame(mc,tick);
-        if(tick>=4&&tick<=1160)
+        if(tick>=4&&tick<=1160&&!"1".equals(System.getenv("S7_CHECK_ONLY")))
             Screenshot.grab(dir,String.format("%04d.png",frame++),mc.getMainRenderTarget(),1,msg->{});
         if(tick%20==0){
             System.out.println("S7 SOUND "+tick+" "+new File(mc.gameDirectory,"../../../../.local/s7-game.wav").length());

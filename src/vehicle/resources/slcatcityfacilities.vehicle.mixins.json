@@ -3,6 +3,6 @@
   "package": "top.nanhaiblog.slcatcityfacilities.vehicle.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["CarCollisionMixin"],
-  "client": ["CabinMusicMixin", "CabinSoundMixin"],
+  "client": ["CabinMusicMixin", "CabinSoundMixin", "LampModelMixin"],
   "injectors": {"defaultRequire": 1}
 }

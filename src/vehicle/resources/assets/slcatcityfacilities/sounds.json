@@ -1,4 +1,9 @@
 {
+  "s7_relay": {
+    "sounds": [
+      "slcatcityfacilities:s7_relay"
+    ]
+  },
   "s7_music": {
     "sounds": [
       { "name": "slcatcityfacilities:s7_motor", "stream": true }
