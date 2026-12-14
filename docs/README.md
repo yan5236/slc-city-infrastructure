@@ -1,6 +1,6 @@
 # 开发规范
 
-[曜隼 S7 R 车辆操作、性能测试及录制](VEHICLES.md) 目前仅适用于 1.21.11 NeoForge。
+[曜隼 S7 R 和优立 S12 的车辆操作与测试](VEHICLES.md) 涵盖全部八个构建目标。离屏回放和录制使用 1.21.11 NeoForge。
 
 模块 ID 为 slcatcityfacilities。八个目标共享业务源码、规范资源和模型制作源，仅在实际版本及加载器 API 边界适配。
 

@@ -24,6 +24,43 @@ def verify_source():
     return assets
 
 
+def verify_vehicles(archive, target):
+    """验证车辆代码、客户端注入、车型资源和解码库实际进入目标包，拒绝录制及测试夹具。"""
+    names = set(archive.namelist())
+    prefix = 'top/nanhaiblog/slcatcityfacilities/vehicle/'
+    target_id = target['id']
+    for cls in ('Car', 'CarClient', 'CarMotion', 'CarRender', 'VehicleBatch', 'VehiclePackets',
+                'VehicleClientPackets', 'VehicleEvents', 'DeckClient', 'CarControls', 'Garage',
+                'SeatScreen', 'MotorPool', 'TuningScreen', 'Workshop', 'RoadLights', 'CircuitHeat'):
+        assert prefix + cls + '.class' in names, (target_id, cls)
+    for fixture in ('DriveFilm', 'TuneChecks', 'VehicleChecks', 'S12Checks', 'RaceServer', 'mixin/OffscreenInputMixin'):
+        assert prefix + fixture + '.class' not in names, (target_id, fixture)
+    config = 'slcatcityfacilities.vehicle.mixins.json'
+    mixins = json.loads(archive.read(config))
+    for cls in mixins['mixins'] + mixins['client']:
+        assert prefix + 'mixin/' + cls + '.class' in names, (target_id, cls)
+    legacy = target['minecraft'] in ('1.20.1', '1.20.4', '1.21.1')
+    root = ROOT / 'src/vehicle/resources'
+    base = json.loads((root / config).read_text(encoding='utf-8'))
+    common = base['mixins'] + (['RiderInputAccess'] if legacy else [])
+    client = base['client'] + ['VehiclePixels' if legacy else 'LampStateMixin']
+    assert sorted(mixins['mixins']) == sorted(common), (target_id, 'vehicle common mixins')
+    assert sorted(mixins['client']) == sorted(client), (target_id, 'vehicle client mixins')
+    assert (prefix + 'LegacyGpu.class' in names) == legacy, target_id
+    if target['loader'] == 'fabric':
+        metadata = json.loads(archive.read('fabric.mod.json'))
+        assert config in metadata['mixins'], target_id
+        nested = [entry['file'] for entry in metadata.get('jars', [])]
+    else:
+        assert config in archive.read('META-INF/neoforge.mods.toml').decode(), target_id
+        nested = [entry['path'] for entry in json.loads(archive.read('META-INF/jarjar/metadata.json'))['jars']]
+    assert any('jlayer' in name.lower() and name in names for name in nested), (target_id, nested)
+    for path in root.rglob('*'):
+        if path.is_file() and path.name != config:
+            name = path.relative_to(root).as_posix()
+            assert digest(archive.read(name)) == digest(path.read_bytes()), (target_id, name)
+
+
 def verify_target(target, assets):
     """核对目标业务包的类、资源和入口，并断言 NeoForge 以构建版本为下限、游戏版本精确匹配。"""
     target_id = target['id']
@@ -31,6 +68,7 @@ def verify_target(target, assets):
     assert len(jars) == 1, (target_id, 'Expected one current release jar', jars)
     with zipfile.ZipFile(jars[0]) as archive:
         names = set(archive.namelist())
+        verify_vehicles(archive, target)
         prefix = 'top/nanhaiblog/slcatcityfacilities/'
         for required in ['control/SignalEntity.class', 'control/ControllerEntity.class',
                          'control/CompiledTiming.class', 'group/GroupCatalog.class',

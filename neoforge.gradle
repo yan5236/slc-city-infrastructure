@@ -3,20 +3,7 @@ plugins {
 }
 apply from: rootProject.file('build-logic/target.gradle')
 if (target.id == '1.21.11-neoforge') {
-    repositories { mavenCentral { content { includeModule('javazoom', 'jlayer') } } }
-    dependencies {
-        implementation 'javazoom:jlayer:1.0.1'
-        jarJar('javazoom:jlayer:1.0.1') { version { strictly '[1.0.1,1.1)'; prefer '1.0.1' } }
-    }
-    sourceSets.main.java.srcDir(rootProject.file('src/vehicle/java'))
-    sourceSets.main.resources.srcDir(rootProject.file('src/vehicle/resources'))
-    tasks.named('processResources', ProcessResources) {
-        // 测试与发行配置必须分别处理资源，避免增量构建把离屏输入钩子装进正式包。
-        inputs.property('vehicleTest', providers.gradleProperty('vehicleTest').isPresent())
-        filesMatching('META-INF/neoforge.mods.toml') {
-            filter { line -> line == '[[mods]]' ? '[[mixins]]\nconfig="slcatcityfacilities.vehicle.mixins.json"\n[[mods]]' : line }
-        }
-    }
+    // 离屏录制夹具只针对基准开发客户端，正常发行物不引入测试入口。
     if (providers.gradleProperty('vehicleTest').isPresent()) {
         sourceSets.main.java.srcDir(rootProject.file('src/vehicleTest/java'))
         tasks.named('processResources', ProcessResources) {

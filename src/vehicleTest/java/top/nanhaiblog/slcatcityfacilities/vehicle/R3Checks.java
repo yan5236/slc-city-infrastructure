@@ -118,7 +118,7 @@ final class R3Checks {
             switch(frame){
                 case 2 -> {PoseChecks.verify();road(mc);}
                 case 8 -> board(mc,0,true);
-                case 29 -> {mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,Vehicles.SPAWN.toStack());mc.setScreen(new Garage());vehicle=CarClient.cars.iterator().next().getUUID();}
+                case 29 -> {mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(Vehicles.SPAWN.get()));mc.setScreen(new Garage());vehicle=CarClient.cars.iterator().next().getUUID();}
                 case 38 -> {shot(mc,"garage");mc.setScreen(new TuningScreen(CarClient.cars.iterator().next()));}
                 case 58 -> {shot(mc,"tuner-left");front(mc);}
                 case 78 -> {shot(mc,"tuner-front");mc.setScreen(null);board(mc,0,false);}

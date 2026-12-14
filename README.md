@@ -22,6 +22,8 @@ SLCat City Facilities (`slcat 的城市设施`) puts the hardware of a Chinese r
 
 **Signal faces** — five patterns (circle, left, straight, right, U-turn) in four states (red, yellow, green, off), with optional embedded digits in the face.
 
+**Vehicles** — All eight builds include the two-seat Yaosun S7 R and five-seat Youli S12. The [vehicle guide](docs/VEHICLES.md) covers deployment, tuning, drifting, shared music, lighting and lap timing.
+
 ## What it looks like
 
 These are real captures from the 1.21.11 NeoForge client checks, not mock-ups.

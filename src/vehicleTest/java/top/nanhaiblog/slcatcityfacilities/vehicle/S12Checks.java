@@ -77,7 +77,7 @@ final class S12Checks {
             for(int x=-10;x<=10;x++)for(int z=-12;z<30;z++)
                 level.setBlockAndUpdate(new BlockPos(x,-61,z),(Math.abs(x)==7?Blocks.WHITE_CONCRETE:Blocks.GRAY_CONCRETE).defaultBlockState());
             p.connection.teleport(.5,-60,-6,0,9);
-            p.setItemInHand(InteractionHand.MAIN_HAND,Vehicles.SPAWN.toStack());
+            p.setItemInHand(InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(Vehicles.SPAWN.get()));
         });
     }
     /** 校验虚影落点并布置上车、换座和行车场景，最后让驾驶员下车到空车位，供回收车再次部署。 */
@@ -132,7 +132,7 @@ final class S12Checks {
             if(frame==557){
                 driver.stopRiding();
                 driver.connection.teleport(3.5,-60,-10,0,9);
-                driver.setItemInHand(InteractionHand.MAIN_HAND,Vehicles.SPAWN.toStack());
+                driver.setItemInHand(InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(Vehicles.SPAWN.get()));
             }
             if(frame==528){
                 check(car.moving()&&!car.switchSeat(driver,3),"cannot leave driver seat while moving");

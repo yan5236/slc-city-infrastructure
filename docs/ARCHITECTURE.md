@@ -2,7 +2,7 @@
 
 ## 车辆驾驶与车库
 
-仅 1.21.11 NeoForge 使用 `src/vehicle`。`VehicleSpec` 从随包车型目录读取模型和底盘参数。`Garage` 与 `SeatScreen` 共用 `VehicleScreen` 的坐标换算和纹理生命周期。车库配置只保留本地草稿。进入世界预览后，`CarClient.Preview` 将车型、车漆和可选车库凭据绑定到当前玩家与快捷栏槽位，`CarRender` 按 `CarUse.placement` 绘制蓝色虚影。再次使用时才提交车型和车漆的稳定标识或车库凭据。`MotorPool` 持久化稳定车型标识。`Tune` 保存八项配件和两项微调，供 `Powertrain`、仪表与改装界面共同计算。`CarMotion` 按车身角检测碰撞，按扣除侧滑角后的航向移动。`CircuitHeat` 只在参赛车辆间共享临时起点和倒计时。`Workshop` 校验改装与车库请求，`MotorPool` 在主世界按原车主保存已回收的改装车。展车与世界模型共用原车网格和 `Wing` 尾翼几何。上海赛道引导线和自动输入只在测试源集中。
+八个目标通过 Stonecutter 编译同一份 `src/main/java/top/nanhaiblog/slcatcityfacilities/vehicle`。`VehicleSpec` 从随包车型目录读取模型和底盘参数。`Garage` 与 `SeatScreen` 共用 `VehicleScreen` 的坐标换算和纹理生命周期。车库配置只保留本地草稿。进入世界预览后，`CarClient.Preview` 将车型、车漆和可选车库凭据绑定到当前玩家与快捷栏槽位，`CarRender` 按 `CarUse.placement` 绘制蓝色虚影。再次使用时才提交车型和车漆的稳定标识或车库凭据。`MotorPool` 持久化稳定车型标识。`Tune` 保存八项配件和两项微调，供 `Powertrain`、仪表与改装界面共同计算。`CarMotion` 按车身角检测碰撞，按扣除侧滑角后的航向移动。`CircuitHeat` 只在参赛车辆间共享临时起点和倒计时。`Workshop` 校验改装与车库请求，`MotorPool` 在主世界按原车主保存已回收的改装车。展车与世界模型共用原车网格和 `Wing` 尾翼几何。上海赛道引导线和自动输入只在测试源集中。
 
 ## 车机与座位
 
@@ -12,7 +12,9 @@
 
 `RoadLights` 在原版实体绘制前选择最多三辆开灯车。`LampScene` 每刻从已加载区块获取遮挡面，每帧通过客户端 `LampModelMixin` 读取实体主模型的当前姿态，缺失时用实体盒或车身切片补齐。`ShadowMesh` 分批上传地形和实体，左右灯各绘制一张深度图，多车依次复用。合成时从观察者深度还原车辆局部坐标，按两侧可见度叠加近光和远光。光晕和路面照明均不写入世界。
 
-车辆模块位于 `src/vehicle`，仅 1.21.11 NeoForge 启用。`Cabin` 随车辆实例维护共享状态、时间轴和乘员协议，沿用原有车门与盖板控制。`DeckClient` 管理本机座位生命周期和游戏音频流，`MusicLibrary` 扫描本地文件，`CabinCodec` 在后台解码分块。MP3 使用独立嵌入的 JLayer 1.0.1，OGG 和 WAV 复用游戏及 JRE 解码器。`DrivingHud` 为所有车型绘制右下角驾驶仪表，`Dashboard` 负责车内快捷键和继电器声音，实体仪表由 `CarRender` 按车型绘制。
+车辆素材独立位于 `src/vehicle/resources`。`Vehicles` 复用平台的物品和创造分类注册。`VehiclePackets` 统一定义七条通道和编解码器，`VehicleClientPackets` 只装配客户端收发。`DriverInput` 将原版骑乘输入转换为相同的油门、转向和制动值。`VehicleEvents` 适配客户端跟踪和世界渲染时机。1.20.1 至 1.21.1 使用 OpenGL 提交网格与阴影，1.21.11 和 26.1 使用游戏 GPU 管线，关节、灯组、光束和遮挡计算共用。
+
+`Cabin` 随车辆实例维护共享状态、时间轴和乘员协议，沿用原有车门与盖板控制。`DeckClient` 管理本机座位生命周期和游戏音频流，`MusicLibrary` 扫描本地文件，`CabinCodec` 在后台解码分块。MP3 使用独立嵌入的 JLayer 1.0.1，OGG 和 WAV 复用游戏及 JRE 解码器。`DrivingHud` 为所有车型绘制右下角驾驶仪表，`Dashboard` 负责车内快捷键和继电器声音，实体仪表由 `CarRender` 按车型绘制。
 
 `DeckScreen` 处理输入，`DeckView` 统一管理顶栏、导航和媒体控件。`TouringDeck` 提供优立门盖俯视图与四窗控制，`TouringScene` 缓存静态背景。`DeckTexture` 将同一张中控纹理用于 GUI 与实车屏幕，`Showroom` 在同一后台线程独立更新展车与俯视图。`Cabin` 校验请求者的实际座位，服务端顺序处理换座，保持原版骑乘与播放会话。操作和双端录制见 [车辆文档](VEHICLES.md)。
 

@@ -20,7 +20,7 @@ final class FilmSetup {
     static void inventory(Minecraft mc){
         var screen=new CreativeModeInventoryScreen(mc.player,mc.level.enabledFeatures(),true);
         var tab=BuiltInRegistries.CREATIVE_MODE_TAB.getValue(Identifier.fromNamespaceAndPath(Vehicles.ID,"vehicles"));
-        if(!tab.contains(Vehicles.SPAWN.toStack())||!tab.contains(Vehicles.REMOVE.toStack())||!tab.contains(Vehicles.TUNER.toStack()))throw new AssertionError("tools missing");
+        if(!tab.contains(new net.minecraft.world.item.ItemStack(Vehicles.SPAWN.get()))||!tab.contains(new net.minecraft.world.item.ItemStack(Vehicles.REMOVE.get()))||!tab.contains(new net.minecraft.world.item.ItemStack(Vehicles.TUNER.get())))throw new AssertionError("tools missing");
         try{
             var field=CreativeModeInventoryScreen.class.getDeclaredField("selectedTab");
             field.setAccessible(true);

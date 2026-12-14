@@ -54,7 +54,7 @@ public final class DriveFilm {
             o.framerateLimit().set(90);
             o.guiScale().set(2);mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
             camera(mc,.5,-60,-6,0,10);
-            hand(mc,Vehicles.SPAWN.toStack());
+            hand(mc,new net.minecraft.world.item.ItemStack(Vehicles.SPAWN.get()));
             road(mc);
         }
         // 原厂新动力曲线需要更长的加速和刹车窗口，后续镜头继续沿用原来的操作时点。
@@ -127,7 +127,7 @@ public final class DriveFilm {
                     camera(mc,q.x,q.y,q.z,c.getYRot()+(tick==835?139:90),10);
                 }
             }
-            case 889 -> hand(mc,Vehicles.REMOVE.toStack());
+            case 889 -> hand(mc,new net.minecraft.world.item.ItemStack(Vehicles.REMOVE.get()));
             // 加长直道已超出旧碰撞场的加载距离，先让玩家返回附近，等区块恢复实体跟踪后再布置。
             case 961 -> camera(mc,32,-60,10,60,8);
             case 974 -> {hand(mc,ItemStack.EMPTY);ImpactChecks.setup(mc);}

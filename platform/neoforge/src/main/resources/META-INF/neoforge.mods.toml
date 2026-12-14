@@ -5,6 +5,8 @@ license="${mod_license}"
 config="slcatcityfacilities.parking.mixins.json"
 [[mixins]]
 config="slcatcityfacilities.roads.mixins.json"
+[[mixins]]
+config="slcatcityfacilities.vehicle.mixins.json"
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"

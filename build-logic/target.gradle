@@ -56,6 +56,7 @@ stonecutter {
 }
 
 apply from: rootProject.file('build-logic/resources.gradle')
+apply from: rootProject.file('build-logic/vehicles.gradle')
 
 // 规则测试复用游戏已有依赖，不另外引入 JSON 库。
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath

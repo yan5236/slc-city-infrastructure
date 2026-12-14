@@ -1,13 +1,13 @@
 # 车辆 · 曜隼 S7 R 与优立汽车 S12
 
-仅 Minecraft 1.21.11 NeoForge 启用。两车共用一个车辆实体、物理、部署器、车库、音频和座位协议。需要两端一起更新到协议 3。尚未发布的旧车辆实体、车库记录和音乐目录没有迁移代码。
+支持 `targets.json` 中全部八个目标。Minecraft 1.20.1、1.20.4 使用 Fabric，1.21.1、1.21.11、26.1 各有 Fabric 和 NeoForge 构建。两车共用一个车辆实体、物理、部署器、车库、音频和座位协议。需要两端一起更新到协议 3。尚未发布的旧车辆实体、车库记录和音乐目录没有迁移代码。
 
 | 车型 | 原厂功率与限速 | 乘员与设备 |
 | --- | --- | --- |
 | 曜隼 S7 R | 280 PS，120 km/h | 左舵双门双座，运动中控、转速灯带 |
 | 优立汽车 S12 | 145 PS，105 km/h | 左舵四门五座，舒适中控、双指针仪表、机械转向拨杆 |
 
-以上为游戏内标定。代码和独立资源在 `src/vehicle/java` 与 `src/vehicle/resources`。常规构建无需 Blender、Python 或模型源文件。
+以上为游戏内标定。代码和独立资源在 `src/main/java/top/nanhaiblog/slcatcityfacilities/vehicle` 与 `src/vehicle/resources`。常规构建无需 Blender、Python 或模型源文件。
 
 ## 使用
 
@@ -88,6 +88,8 @@
 - 预览使用实车网格，展车线程只读取姿态快照。后视镜为模拟镀膜，不显示后方实时画面。
 
 ## Windows 后台回归
+
+在 Windows 项目根目录运行 `.\gradlew.bat verifyVehicleRules assemble` 可对八个目标运行车辆规则检查并打包。检查覆盖改装编码、两车驾驶和制动、碰撞轮廓、网络往返、座舱时间轴和畸形车库消息。再用 `python tools/verify_artifacts.py` 检查每个包内的车辆资源、消息入口、Mixin 和 MP3 解码器。以下离屏回放与录制工具仍使用 1.21.11 NeoForge 开发客户端。
 
 先运行 `./tools/gradle.ps1 :1.21.11-neoforge:prepareNetworkLaunches -PvehicleTest -PvehicleNetwork --configure-on-demand`，再选择一项运行。测试使用独立的 Windows 桌面和真实图形上下文，禁止捕获或移动系统鼠标，OpenAL 混音只写文件。无法创建隔离桌面时停止。截图、录音和日志在该版本的 `build/vehicle-test` 下，测试钩子和样本不随正式包发布。
 

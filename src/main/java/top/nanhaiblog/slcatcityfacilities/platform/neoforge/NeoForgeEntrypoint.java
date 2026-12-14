@@ -32,9 +32,7 @@ public final class NeoForgeEntrypoint {
                 event.setCanceled(true);event.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
             }
         });
-        //? if =1.21.11 {
         top.nanhaiblog.slcatcityfacilities.vehicle.Vehicles.bind(modEventBus);
-        //?}
         TrafficBlocks.register();
         top.nanhaiblog.slcatcityfacilities.registry.TrafficEntities.register();
         top.nanhaiblog.slcatcityfacilities.platform.neoforge.registry.ContentRegistration.bind(modEventBus);

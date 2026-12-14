@@ -31,9 +31,9 @@ public final class RaceServer {
         for(var p:players)p.setGameMode(GameType.CREATIVE);
         driver.connection.teleport(-27,-60,21.6525,0,10);
         guest.connection.teleport(-14,-60,36,90,12);
-        driver.getInventory().setItem(0,Vehicles.SPAWN.toStack());
-        driver.getInventory().setItem(1,Vehicles.TUNER.toStack());
-        driver.getInventory().setItem(2,Vehicles.REMOVE.toStack());
+        driver.getInventory().setItem(0,new net.minecraft.world.item.ItemStack(Vehicles.SPAWN.get()));
+        driver.getInventory().setItem(1,new net.minecraft.world.item.ItemStack(Vehicles.TUNER.get()));
+        driver.getInventory().setItem(2,new net.minecraft.world.item.ItemStack(Vehicles.REMOVE.get()));
         driver.inventoryMenu.broadcastChanges();
         blue=new Car(Vehicles.CAR.get(),level);
         blue.setPos(-17,-60,36);blue.paint(1);blue.tune(Tune.RACE);blue.owner=guest.getStringUUID();
