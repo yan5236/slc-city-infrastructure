@@ -55,6 +55,10 @@ public final class NetworkNeoClientEntry {
     }
     sourceSets.main.java.srcDir(generated)
     tasks.named('compileJava') { dependsOn prepare }
+}
+// 双座车机复用独立专服启动参数，隔离原有信号灯测试用例。
+if (providers.gradleProperty('signalNetworkTests').isPresent() ||
+        (target.id == '1.21.11-neoforge' && providers.gradleProperty('vehicleNetwork').isPresent())) {
     def port = providers.gradleProperty('signalNetworkPort').getOrElse('25585')
     if (target.loader == 'fabric') {
         loom.runs {

@@ -2,6 +2,17 @@ plugins {
     id 'net.neoforged.moddev'
 }
 apply from: rootProject.file('build-logic/target.gradle')
+if (target.id == '1.21.11-neoforge') {
+    // 离屏录制夹具只针对基准开发客户端，正常发行物不引入测试入口。
+    if (providers.gradleProperty('vehicleTest').isPresent()) {
+        sourceSets.main.java.srcDir(rootProject.file('src/vehicleTest/java'))
+        tasks.named('processResources', ProcessResources) {
+            filesMatching('slcatcityfacilities.vehicle.mixins.json') {
+                filter { line -> line.replace('"CabinMusicMixin"', '"OffscreenInputMixin", "CabinMusicMixin"') }
+            }
+        }
+    }
+}
 neoForge {
     version = target.loaderVersion
     runs {
@@ -12,6 +23,9 @@ neoForge {
         }
         configureEach {
             gameDirectory = project.file("run/${name}")
+            if (name == 'client' && providers.gradleProperty('vehicleTest').isPresent()) {
+                gameDirectory = project.file('build/vehicle-test')
+            }
             // IDEA 原生 Application 配置缺少运行类路径；此处统一设置，避免覆盖 disableIdeRun() 的空名称。
             if (name in ['client', 'server']) disableIdeRun()
             else ideName = "${project.name} ${name}"

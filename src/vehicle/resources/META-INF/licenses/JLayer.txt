@@ -1,0 +1,9 @@
+JLayer 1.0.1 (javazoom:jlayer:1.0.1)
+JavaZOOM and JLayer contributors
+The MP3 decoder is distributed unmodified as a separate nested JAR.
+GNU Library General Public License version 2 or later. See JLayer-LGPL-2.0.txt.
+
+Original source archive
+https://repo.maven.apache.org/maven2/javazoom/jlayer/1.0.1/jlayer-1.0.1-sources.jar
+Original binary
+https://repo.maven.apache.org/maven2/javazoom/jlayer/1.0.1/jlayer-1.0.1.jar

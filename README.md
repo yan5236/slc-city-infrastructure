@@ -22,6 +22,8 @@ SLCat City Facilities (`slcat 的城市设施`) puts the hardware of a Chinese r
 
 **Signal faces** — five patterns (circle, left, straight, right, U-turn) in four states (red, yellow, green, off), with optional embedded digits in the face.
 
+**Vehicles** — All eight builds include the two-seat Yaosun S7 R and five-seat Youli S12. The [vehicle guide](docs/VEHICLES.md) covers deployment, tuning, drifting, shared music, lighting and lap timing.
+
 ## What it looks like
 
 These are real captures from the 1.21.11 NeoForge client checks, not mock-ups.
@@ -84,7 +86,7 @@ Every row is built and checked in CI, with the toolchain pinned per target.
 | 1.21.11 | Fabric, NeoForge | 21 |
 | 26.1 | Fabric, NeoForge | 25 |
 
-Exact loader and API versions are in [`targets.json`](targets.json). The 26.1 NeoForge row uses a beta loader.
+[`targets.json`](targets.json) lists the loader and API versions used for builds. Each NeoForge build accepts that NeoForge version or newer for the exact Minecraft version listed. The 26.1 build uses a beta loader.
 
 ## Install
 

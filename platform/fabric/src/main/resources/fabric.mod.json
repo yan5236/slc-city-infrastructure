@@ -24,6 +24,7 @@
   "mixins": [
     "slcatcityfacilities.mixins.json",
     "slcatcityfacilities.parking.mixins.json",
-    "slcatcityfacilities.roads.mixins.json"
+    "slcatcityfacilities.roads.mixins.json",
+    "slcatcityfacilities.vehicle.mixins.json"
   ]
 }

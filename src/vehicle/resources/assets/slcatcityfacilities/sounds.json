@@ -1,0 +1,60 @@
+{
+  "s7_relay": {
+    "sounds": [
+      "slcatcityfacilities:s7_relay"
+    ]
+  },
+  "s7_music": {
+    "sounds": [
+      {
+        "name": "slcatcityfacilities:s7_motor",
+        "stream": true
+      }
+    ]
+  },
+  "s7_motor": {
+    "sounds": [
+      "slcatcityfacilities:s7_motor"
+    ]
+  },
+  "s7_start": {
+    "sounds": [
+      "slcatcityfacilities:s7_start"
+    ]
+  },
+  "s7_open": {
+    "sounds": [
+      "slcatcityfacilities:s7_open"
+    ]
+  },
+  "s7_close": {
+    "sounds": [
+      "slcatcityfacilities:s7_close"
+    ]
+  },
+  "s7_brake": {
+    "sounds": [
+      "slcatcityfacilities:s7_brake"
+    ]
+  },
+  "s7_crash": {
+    "sounds": [
+      "slcatcityfacilities:s7_crash"
+    ]
+  },
+  "indicator_stalk": {
+    "sounds": [
+      "slcatcityfacilities:indicator_stalk"
+    ]
+  },
+  "indicator_return": {
+    "sounds": [
+      "slcatcityfacilities:indicator_return"
+    ]
+  },
+  "s12_relay": {
+    "sounds": [
+      "slcatcityfacilities:s12_relay"
+    ]
+  }
+}

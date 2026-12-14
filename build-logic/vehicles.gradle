@@ -1,0 +1,35 @@
+// 车型目录、网格、声音与 MP3 解码器在八个目标使用相同来源。
+repositories { mavenCentral { content { includeModule('javazoom', 'jlayer') } } }
+dependencies {
+    implementation 'javazoom:jlayer:1.0.1'
+    if (target.loader == 'fabric') include 'javazoom:jlayer:1.0.1'
+    else jarJar('javazoom:jlayer:1.0.1') { version { strictly '[1.0.1,1.1)'; prefer '1.0.1' } }
+}
+sourceSets.main.resources.srcDir(rootProject.file('src/vehicle/resources'))
+tasks.named('processResources', ProcessResources) {
+    inputs.property('vehicleTest', providers.gradleProperty('vehicleTest').isPresent())
+    filesMatching('slcatcityfacilities.vehicle.mixins.json') {
+        def legacy = target.minecraft in ['1.20.1', '1.20.4', '1.21.1']
+        filter { line ->
+            if (legacy) line = line.replace('"RiderMixin"', '"RiderMixin", "RiderInputAccess"').replace('"LampModelMixin"', '"LampModelMixin", "VehiclePixels"').replace('JAVA_21', 'JAVA_17')
+            else line = line.replace('"LampModelMixin"', '"LampModelMixin", "LampStateMixin"')
+            line
+        }
+    }
+}
+
+// 复用原有改装枚举与逐刻验算，离屏回放构建已将它编入主源集，避免重复定义。
+if (!(target.id == '1.21.11-neoforge' && providers.gradleProperty('vehicleTest').isPresent())) {
+    tasks.named('compileTestJava', JavaCompile) {
+        source rootProject.fileTree('src/vehicleTest/java') { include '**/vehicle/TuneChecks.java' }
+    }
+}
+tasks.register('verifyVehicleRules', JavaExec) {
+    dependsOn tasks.named('testClasses'), tasks.named('processResources')
+    // 游戏依赖会在当前目录创建日志，留在各自的构建目录，避免污染源码树。
+    workingDir layout.buildDirectory.get().asFile
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
+    mainClass = 'top.nanhaiblog.slcatcityfacilities.vehicle.VehicleChecks'
+    systemProperty 'java.awt.headless', 'true'
+}
+tasks.named('check') { dependsOn 'verifyVehicleRules' }

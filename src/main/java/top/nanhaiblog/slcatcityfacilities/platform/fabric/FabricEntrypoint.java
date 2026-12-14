@@ -18,6 +18,7 @@ public final class FabricEntrypoint implements ModInitializer {
     public void onInitialize() {
         TrafficBlocks.register();
         TrafficEntities.register();
+        top.nanhaiblog.slcatcityfacilities.vehicle.Vehicles.bind();
         ServerTransport.register();
         net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player,world,hand,entity,hit)->
                 top.nanhaiblog.slcatcityfacilities.item.PlateConfiguratorItem.interact(player,hand,entity)?net.minecraft.world.InteractionResult.SUCCESS:net.minecraft.world.InteractionResult.PASS);

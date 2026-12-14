@@ -21,6 +21,7 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
     /^* 在客户端注册共享响应处理、停车卡提示、数字和道闸渲染及灯面烘焙。 ^/
     @Override
     public void onInitializeClient() {
+        top.nanhaiblog.slcatcityfacilities.vehicle.VehicleEvents.bind();
         //? if >=26.1 {
         /^net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_EXTRACTION.register(context ->
                 top.nanhaiblog.slcatcityfacilities.client.RoadClient.extract(context.levelState(),context.levelState().cameraRenderState.pos));

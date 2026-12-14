@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "top.nanhaiblog.slcatcityfacilities.vehicle.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["CarCollisionMixin", "RiderMixin"],
+  "client": ["CabinMusicMixin", "CabinSoundMixin", "LampModelMixin", "CarInputMixin", "CarMouseMixin", "CarHandMixin", "CarHudMixin", "CarCameraMixin"],
+  "injectors": {"defaultRequire": 1}
+}
