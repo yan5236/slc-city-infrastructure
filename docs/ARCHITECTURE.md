@@ -53,7 +53,7 @@
 
 同源游戏测试覆盖实体序列化、拆装、控制周期和网络拒绝条件。客户端断言读取实际烘焙四边形及缓冲。`signalNetworkTests` 仅在专用构建加入真实联机夹具，独立服务器与客户端使用生产收发器完成长方案分块往返。所有测试夹具由正常发布包检查排除。
 
-CI 从同一目标清单生成独立工作目录中的构建任务，安装三个 Java 工具链并检查产物。当前实测范围以 VERIFICATION.md 与迁移任务表为准。
+CI 从同一目标清单生成独立工作目录中的构建任务，最多同时构建四个目标。每个任务安装三个 Java 工具链，按需配置指定目标并检查产物。准备阶段预热 JLayer 缓存，各任务复核 SHA-256，缓存缺失时从镜像或 Maven Central 补齐。CI 仅将该模块限定到校验过的本地目录，普通开发构建沿用原仓库。Gradle 遇到仓库 HTTP 429 时最多退避重试两次。当前实测范围以 VERIFICATION.md 与迁移任务表为准。
 
 
 平台 Java 源码也位于共享预处理源集 `src/main/java`，在 `platform/fabric`、`platform/neoforge` 包内通过加载器条件隔离。这样版本条件同时覆盖注册、传输、入口与 Mixin，避免外部源集跳过 Stonecutter；`platform/<loader>/src/main/resources` 只保存加载器元数据。

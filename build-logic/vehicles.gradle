@@ -1,5 +1,21 @@
 // 车型目录、网格、声音与 MP3 解码器在八个目标使用相同来源。
-repositories { mavenCentral { content { includeModule('javazoom', 'jlayer') } } }
+repositories {
+    if (providers.gradleProperty('ciJlayer').isPresent()) {
+        // CI 只从经过 SHA-256 校验的目录取 JLayer。它没有运行时传递依赖，不需要再请求父 POM。
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'verifiedJLayer'
+                    url = rootProject.file('.local/ci-jlayer').toURI()
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule('javazoom', 'jlayer') }
+        }
+    } else {
+        mavenCentral { content { includeModule('javazoom', 'jlayer') } }
+    }
+}
 dependencies {
     implementation 'javazoom:jlayer:1.0.1'
     if (target.loader == 'fabric') include 'javazoom:jlayer:1.0.1'

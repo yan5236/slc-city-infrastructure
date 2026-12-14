@@ -12,6 +12,12 @@ jobs:
       matrix: ${{ steps.targets.outputs.matrix }}
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/cache@v4
+        with:
+          path: .local/ci-jlayer
+          key: jlayer-${{ hashFiles('tools/ci_build.py') }}
+      - name: Prepare verified audio dependency for all targets
+        run: python3 tools/ci_build.py
       - id: targets
         shell: python
         run: |
@@ -25,9 +31,14 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
+      max-parallel: 4
       matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/cache/restore@v4
+        with:
+          path: .local/ci-jlayer
+          key: jlayer-${{ hashFiles('tools/ci_build.py') }}
       - uses: actions/setup-java@v4
         id: java17
         with:
@@ -57,7 +68,9 @@ jobs:
           paths = ",".join(os.environ[key] for key in ["JDK17", "JDK21", "JDK25"])
           Path("gradle.properties").write_text(properties + "\norg.gradle.java.installations.paths=" + paths + "\n", encoding="utf-8")
       - name: Build and check shared rules
-        run: bash gradlew ':${{ matrix.id }}:build' --no-daemon --console=plain
+        env:
+          TARGET: ${{ matrix.id }}
+        run: python3 tools/ci_build.py "$TARGET"
       - name: Verify release content and canonical assets
         run: python3 tools/verify_artifacts.py '${{ matrix.id }}'
       - uses: actions/upload-artifact@v4
